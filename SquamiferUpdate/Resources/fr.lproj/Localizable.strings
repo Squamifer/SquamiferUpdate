@@ -168,3 +168,96 @@
 "HistoryReadError" = "L’ancien historique est illisible. Son fichier d’origine a été conservé.";
 
 "HistoryWriteError" = "L’historique ne peut pas être enregistré. Vérifiez l’espace disque et les droits d’accès.";
+
+"Nav_updates" = "Mises à jour";
+
+"Nav_allApps" = "Applications";
+
+"Nav_history" = "Historique";
+
+"Nav_ignored" = "Ignorées";
+
+"Nav_settings" = "Réglages";
+
+"DiagnosticAction" = "Exporter le diagnostic…";
+
+"Summary_Current" = "À jour";
+
+"Summary_Updates" = "Disponibles";
+
+"Summary_Installable" = "Intégrées";
+
+"Summary_External" = "Actions externes";
+
+"Summary_Unknown" = "Non vérifiées";
+
+"Summary_Errors" = "Erreurs";
+
+"InventoryScanning" = "Vérification de %d applications · %d mises à jour à vérifier · %d ignorées";
+
+"InventoryReady" = "%d applications · %d mises à jour à vérifier · %d ignorées";
+
+"WindowSummary" = "%d mises à jour · %d erreurs";
+
+"UnresolvedAppsSection" = "Vérification requise";
+
+"CurrentAppsSection" = "À jour";
+
+"UpdatesEmpty" = "Aucune mise à jour répertoriée. Consultez Applications pour les logiciels non vérifiés.";
+
+"IgnoredEmpty" = "Aucune application ni version ignorée.";
+
+"HistoryEmpty" = "Aucune opération pour le moment. Vos mises à jour et actions externes apparaîtront ici.";
+
+"HistoryDescription" = "Enregistré sur ce Mac. Une action externe ne confirme pas l’installation d’une mise à jour.";
+
+"HistoryColumn_Date" = "Date";
+
+"HistoryColumn_App" = "Application";
+
+"HistoryColumn_Versions" = "Versions";
+
+"HistoryColumn_Provider" = "Source";
+
+"HistoryColumn_Result" = "Résultat";
+
+"IgnoreVersionAction" = "Ignorer cette version";
+
+"UpdateSelectedAction" = "Mettre à jour la sélection";
+
+"UpdateAllAction" = "Tout mettre à jour";
+
+"RefreshAction" = "Actualiser";
+
+"UnknownSource" = "Source inconnue";
+
+"DownloadingUnknownStatus" = "Téléchargement — taille totale inconnue";
+
+"ValidatingUpdateStatus" = "Validation de la version installée et de l’éditeur";
+
+"CapabilityExplanation_installable" = "Cette mise à jour peut être effectuée ici. La version installée et l’éditeur sont vérifiés avant de confirmer le succès.";
+
+"CapabilityExplanation_externalUpdater" = "Ouvrez le mécanisme de mise à jour de l’application. L’installation s’effectue en dehors de Squamifer Update.";
+
+"CapabilityExplanation_checkOnly" = "La version disponible est connue, mais aucun mécanisme d’installation suffisamment vérifié n’est disponible pour cette application.";
+
+"CapabilityExplanation_unsupported" = "Aucune source de mise à jour fiable n’a été identifiée. Cela ne signifie pas que l’application est à jour.";
+
+"CapabilityExplanation_downloadable" = "Une source de téléchargement vérifiée est disponible. L’installation nécessite une vérification distincte.";
+
+"AppearanceSetting" = "Apparence";
+
+"AppearanceSystem" = "Système";
+
+"AppearanceLight" = "Claire";
+
+"AppearanceDark" = "Sombre";
+
+"LaunchViewSetting" = "Vue au lancement";
+
+"CheckForUpdatesToolbarItemToolTip" = "Vérifier les mises à jour des applications installées";
+
+"UpdateAllToolbarItemToolTip" = "Mettre à jour les applications éligibles ici. Les actions externes et les simples vérifications sont exclues.";
+
+"GeneralSettingsTab" = "Général";
+"LocationsSettingsTab" = "Emplacements";

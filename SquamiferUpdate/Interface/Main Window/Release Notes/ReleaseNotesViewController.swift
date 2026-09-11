@@ -126,7 +126,7 @@ class ReleaseNotesViewController: NSViewController {
     override func viewWillAppear() {
         super.viewWillAppear()
         
-        let constraint = NSLayoutConstraint(item: self.appInfoContentView!, attribute: .top, relatedBy: .equal, toItem: self.view.window?.contentLayoutGuide, attribute: .top, multiplier: 1.0, constant: 0)
+        let constraint = NSLayoutConstraint(item: self.appInfoContentView!, attribute: .top, relatedBy: .equal, toItem: self.view, attribute: .top, multiplier: 1.0, constant: 14)
         constraint.isActive = true
 
 		self.setEmptyState()
@@ -202,12 +202,12 @@ class ReleaseNotesViewController: NSViewController {
 		self.supportStateButton.isHidden = false
 		if !self.supportStateButton.isHidden {
 			self.supportStateButton.title = app.capability.label
-			self.supportStateButton.image = app.source.supportState.statusImage
+			self.supportStateButton.image = app.capability.statusImage
 		}
 		
 		// Icon
 		IconCache.shared.icon(for: app) { (image) in
-			self.appIconImageView.image = image
+            if self.app?.identifier == app.identifier { self.appIconImageView.image = image }
 		}
 		
 		// Date
@@ -218,14 +218,9 @@ class ReleaseNotesViewController: NSViewController {
             self.appDateTextField.isHidden = true
         }
 		
-		// Update Action
-		if app.updateAvailable, let name = app.externalUpdaterName {
-			externalUpdateLabel.stringValue = String(format: NSLocalizedString("ExternalUpdateActionWithAppName", comment: "An explanatory text indicating where the update will be performed. The placeholder will be filled with the name of the external updater (App Store, App Name). The text will appear below the Update button, so that it reads: \"Update in XY\""), name)
-		} else {
-			externalUpdateLabel.stringValue = ""
-		}
-        
-        
+        externalUpdateLabel.stringValue = (app.source.sourceName ?? NSLocalizedString("UnknownSource", comment: "No update provider")) + " · " + app.capability.label
+        externalUpdateLabel.toolTip = app.fileURL.path
+
         self.updateInsets()
     }
 	

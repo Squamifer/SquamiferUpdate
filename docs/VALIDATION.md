@@ -42,3 +42,12 @@ Known remaining work: helper's broad package API must be disabled/replaced befor
 - The App Store action is external and explicitly described in Settings. The helper remains read-only and unregistered; CommerceKit/StoreFoundation installation is unavailable. No FDA requirement or arbitrary package/receipt RPC remains.
 - Static signature policy is tested; no launchd registration or live privileged XPC installation was attempted. This is an intentional product boundary, documented in SECURITY.
 - Next: native navigation, local history, accurate summaries, selection, ignored versions and diagnostics.
+# UX/history milestone — 2026-09-11
+
+- **106/106 tests passed**, no failures/skips: `.build/Test-20260911-052645.xcresult`. Includes durable history/outcomes, interrupted recovery, corrupt-file preservation, write-failure prevention of installer execution, version-specific ignoring, summary counts, scopes/bounds and redaction.
+- Debug build/signature/real launch: `.build/logs/build-20260911-052659.log`, PID 10395. Unified Logging launch confirmed; no constraint/exception messages in the inspected run. `git diff --check` passed.
+- CUA accessibility and screenshots inspected Updates, All Apps, History, Settings, light and dark appearances. Settings now show French labels and the official App Store explanation. Keyboard Shift-Down selected two applications; bulk/selection buttons remained disabled for these check-only updates. No installed application was updated.
+- Current local scan during review: 22 apps, 10 verified current, 4 check-only updates, 8 unverified, 0 check errors. Those figures are a snapshot, not a claim about future catalog state. Window subtitle now refreshes with the applied list snapshot.
+- Real Save panel diagnostic export produced `.build/Squamifer-Update-diagnostic-ui-test.txt` (3174 bytes), read back and checked for inventory/history sections, disabled self-update and absence of the full home-directory path. It remains local and ignored by Git.
+- History and ignored-version persistence were tested with UUID temporary files and isolated UserDefaults suites. No fabricated history was inserted into the user's journal. Human aesthetic/VoiceOver listening review and a real managed-app installation trial remain separate from these automated/UI inspections.
+- Next: final Sparkle trust checks, direct-download policy boundaries, third-party notice packaging and local release engineering.

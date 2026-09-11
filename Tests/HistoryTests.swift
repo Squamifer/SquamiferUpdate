@@ -72,6 +72,17 @@ final class HistoryTests: XCTestCase {
     func testDiagnosticsRedactHomeCredentialsQueriesAndTokens() {
         let result = DiagnosticRedaction.clean(FileManager.default.homeDirectoryForCurrentUser.path + " https://user:password@example.com/feed?token=abcdef secret=hidden")
         for secret in ["password", "abcdef", "hidden", FileManager.default.homeDirectoryForCurrentUser.path] { XCTAssertFalse(result.contains(secret)) }
+        XCTAssertFalse(DiagnosticRedaction.clean("Authorization: Bearer private-token").contains("private-token"))
+    }
+    func testSnapshotScopeAndBounds() throws {
+        let b = try bundle(), current = App(bundle: b, update: .success(update(b, version: "1.0")), isIgnored: false)
+        let pending = App(bundle: b, update: nil, isIgnored: false), ignored = current.with(ignoredState: true)
+        let all = AppListSnapshot(withApps: [current, pending, ignored], filterQuery: nil, scope: .allApps)
+        XCTAssertEqual(all.entries.compactMap { if case .app(let app) = $0 { app } else { nil } }.count, 3)
+        XCTAssertTrue(AppListSnapshot(withApps: [current, pending], filterQuery: nil, scope: .updates).entries.isEmpty)
+        let onlyIgnored = AppListSnapshot(withApps: [current, ignored], filterQuery: nil, scope: .ignored)
+        XCTAssertEqual(onlyIgnored.entries.compactMap { if case .app(let app) = $0 { app } else { nil } }.count, 1)
+        XCTAssertNil(all.app(at: -1)); XCTAssertNil(all.app(at: 999)); XCTAssertFalse(all.isSectionHeader(at: 999))
     }
     func testIgnoredVersionPersistsAndNewVersionReappears() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite)), b = try bundle(), store = AppDataStore(defaults: defaults)
@@ -92,6 +103,7 @@ final class HistoryTests: XCTestCase {
         let failed = App(bundle: b, update: .failure(URLError(.timedOut)), isIgnored: false)
         let current = App(bundle: b, update: .success(update(b, version: "1.0")), isIgnored: false)
         let summary = AppSummary([unknown, failed, current]); XCTAssertEqual(summary.current, 1); XCTAssertEqual(summary.errors, 1); XCTAssertEqual(summary.unknown, 1)
+        XCTAssertEqual(AppSummary([current], operationFailures: [current.identifier]).errors, 1)
     }
     func testSummarySeparatesInstallationExternalAndCheckOnly() throws {
         let b = try bundle()

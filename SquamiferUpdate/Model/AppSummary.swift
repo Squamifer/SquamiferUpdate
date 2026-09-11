@@ -11,7 +11,7 @@ struct AppSummary {
     let errors: Int
     let unknown: Int
     let ignored: Int
-    init(_ apps: [App]) {
+    init(_ apps: [App], operationFailures: Set<URL> = []) {
         total = apps.count
         current = apps.filter { $0.hasUpdateInformation && !$0.updateAvailable }.count
         let available = apps.filter { $0.updateAvailable && !$0.isIgnored }
@@ -19,7 +19,7 @@ struct AppSummary {
         installable = available.filter { $0.capability == .installable }.count
         external = available.filter { $0.capability == .externalUpdater }.count
         checkOnly = available.filter { $0.capability == .checkOnly }.count
-        errors = apps.filter { $0.hasCheckError }.count
+        errors = apps.filter { $0.hasCheckError || operationFailures.contains($0.identifier) }.count
         unknown = apps.filter { !$0.hasUpdateInformation && !$0.hasCheckError }.count
         ignored = apps.filter { $0.isIgnored }.count
     }

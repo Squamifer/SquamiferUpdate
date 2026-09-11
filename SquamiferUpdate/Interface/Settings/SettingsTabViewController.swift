@@ -33,6 +33,10 @@ class SettingsTabItemViewController: NSViewController {
 
 /// Tab bar controller handling animation transitions between tab items.
 class SettingsTabViewController: NSTabViewController {
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        for (item, key) in zip(tabViewItems, ["GeneralSettingsTab", "LocationsSettingsTab"]) { item.label = NSLocalizedString(key, comment: "Settings tab") }
+    }
 	
 	// MARK: - View Lifecycle
 	
@@ -67,7 +71,7 @@ class SettingsTabViewController: NSTabViewController {
 
 		// Cache the size of the tab item
 		if let tabViewItem = tabViewItem, let size = tabViewItem.view?.frame.size {
-			tabViewSizes[tabViewItem] = size
+			tabViewSizes[tabViewItem] = tabViewItem.viewController is GeneralSettingsViewController ? NSSize(width: 490, height: 270) : size
 		}
 	}
 	

@@ -12,8 +12,42 @@ import AppKit
 class GeneralSettingsViewController: SettingsTabItemViewController {
 	override func viewDidLoad() {
 		super.viewDidLoad()
+        configureSettings()
 		updateInstallHelperBannerVisibility()
 	}
+    private func configureSettings() {
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: 490, height: 270))
+        view = root
+        let appearanceLabel = NSTextField(labelWithString: NSLocalizedString("AppearanceSetting", comment: "App appearance"))
+        let appearance = NSSegmentedControl(labels: ["AppearanceSystem", "AppearanceLight", "AppearanceDark"].map { NSLocalizedString($0, comment: "Appearance choice") }, trackingMode: .selectOne, target: self, action: #selector(changeAppearance(_:)))
+        appearance.selectedSegment = UserDefaults.standard.integer(forKey: "AppearancePreference")
+        let launchLabel = NSTextField(labelWithString: NSLocalizedString("LaunchViewSetting", comment: "Initial navigation"))
+        let launch = NSPopUpButton(); launch.addItems(withTitles: [WorkspaceRoute.updates.title, WorkspaceRoute.allApps.title]); launch.selectItem(at: UserDefaults.standard.bool(forKey: "LaunchAllApps") ? 1 : 0)
+        launch.target = self; launch.action = #selector(changeLaunchView(_:))
+        let separator = NSBox(); separator.boxType = .separator
+        let explanation = NSTextField(wrappingLabelWithString: ""); explanation.textColor = .secondaryLabelColor
+        let info = NSButton(title: "", target: self, action: #selector(registerInstallHelper(_:)))
+        let banner = NSStackView(views: [explanation, info]); banner.orientation = .vertical; banner.alignment = .leading; banner.spacing = 10
+        let stack = NSStackView(views: [appearanceLabel, appearance, launchLabel, launch, separator, banner]); stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 10
+        stack.setCustomSpacing(16, after: appearance); stack.setCustomSpacing(16, after: launch)
+        stack.translatesAutoresizingMaskIntoConstraints = false; root.addSubview(stack)
+        let trailing = stack.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -20), bottom = stack.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -20)
+        NSLayoutConstraint.activate([stack.topAnchor.constraint(equalTo: root.topAnchor, constant: 20), stack.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 20), trailing, bottom,
+            explanation.widthAnchor.constraint(equalToConstant: 440), separator.widthAnchor.constraint(equalTo: stack.widthAnchor)])
+        animatingTrailingConstraint = trailing; animatingBottomConstraint = bottom
+        installHelperOptInView = banner; appStoreExplanation = explanation; appStoreInfoButton = info
+    }
+    @objc private func changeAppearance(_ sender: NSSegmentedControl) {
+        UserDefaults.standard.set(sender.selectedSegment, forKey: "AppearancePreference"); Self.applyAppearance()
+    }
+    static func applyAppearance() {
+        switch UserDefaults.standard.integer(forKey: "AppearancePreference") {
+        case 1: NSApp.appearance = NSAppearance(named: .aqua)
+        case 2: NSApp.appearance = NSAppearance(named: .darkAqua)
+        default: NSApp.appearance = nil
+        }
+    }
+    @objc private func changeLaunchView(_ sender: NSPopUpButton) { UserDefaults.standard.set(sender.indexOfSelectedItem == 1, forKey: "LaunchAllApps") }
 	
 	// MARK: - Check Includes
 	

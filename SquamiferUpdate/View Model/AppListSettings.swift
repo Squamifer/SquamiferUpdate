@@ -14,6 +14,8 @@ private let ShowIgnoredUpdatesKey = "ShowIgnoredUpdatesKey"
 private let IncludeUnsupportedAppsKey = "ShowUnsupportedUpdatesKey"
 private let IncludeAppsWithLimitedSupportKey = "IncludeAppsWithLimitedSupportKey"
 
+enum AppListScope: Int { case updates, allApps, ignored }
+
 /// Observable front end to app list preferences.
 struct AppListSettings: Observable {
 	
@@ -40,12 +42,16 @@ struct AppListSettings: Observable {
 
 	private init() {
 		// Show installed updates by default
-		UserDefaults.standard.register(defaults: [ShowInstalledUpdatesKey: true])
+		UserDefaults.standard.register(defaults: [ShowInstalledUpdatesKey: true, IncludeUnsupportedAppsKey: true, IncludeAppsWithLimitedSupportKey: true, SortOptionsKey: 1])
 	}
 	
 	static var shared: AppListSettings = {
 		return AppListSettings()
 	}()
+    var scope: AppListScope {
+        get { AppListScope(rawValue: UserDefaults.standard.integer(forKey: "WorkspaceScope")) ?? .updates }
+        set { set(newValue.rawValue, forKey: "WorkspaceScope") }
+    }
 	
 	/// The order the app list should be shown in.
 	var sortOrder: SortOptions {
@@ -54,7 +60,7 @@ struct AppListSettings: Observable {
 		}
 		
 		get {
-			SortOptions(rawValue: UserDefaults.standard.integer(forKey: SortOptionsKey))!
+			SortOptions(rawValue: UserDefaults.standard.integer(forKey: SortOptionsKey)) ?? .name
 		}
 	}
 	

@@ -13,6 +13,7 @@ import os
 class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
+        GeneralSettingsViewController.applyAppearance()
         Logger(subsystem: "fr.squamifer.Update", category: "updater").notice("app.launch selfUpdate=disabled")
     }
 

@@ -28,6 +28,12 @@ final class DisplayLink: NSObject {
     func start() {
         precondition(Thread.isMainThread)
         stop()
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            progress = duration == nil ? 0 : 1
+            callback(progress)
+            if duration != nil { completionHandler?() }
+            return
+        }
         started = CACurrentMediaTime()
         let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in self?.tick() }
         timer.tolerance = 0.005

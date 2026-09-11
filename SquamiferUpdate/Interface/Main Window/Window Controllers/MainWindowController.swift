@@ -12,6 +12,10 @@ import Cocoa
  This class controls the main window of the app. It includes the list of apps that have an update available as well as the release notes for the specific update.
  */
 class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDelegate, UpdateCheckProgressReporting {
+    private var workspace: WorkspaceViewController?
+    private var inventory: [App] = []
+    private var settingsController: NSWindowController?
+    private var queueObserver: NSObjectProtocol?
     
 	/// Encapsulates the main window items with their according tag identifiers
 	private enum MainMenuItem: Int {
@@ -78,7 +82,50 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 			
             let detailItem = splitViewController.splitViewItems[1]
             detailItem.collapseBehavior = .preferResizingSplitViewWithFixedSiblings
+            let workspace = WorkspaceViewController(appsController: splitViewController) { [weak self] route in self?.navigate(to: route) }
+            self.workspace = workspace
+            self.contentViewController = workspace
         }
+        window?.styleMask.remove(.fullSizeContentView)
+        window?.contentMinSize = NSSize(width: 1080, height: 620)
+        if let window, window.frame.width < 1140 { window.setContentSize(NSSize(width: 1140, height: 720)); window.center() }
+        let toolbar = NSToolbar(identifier: "fr.squamifer.Update.workspace.toolbar")
+        toolbar.delegate = self; toolbar.displayMode = .iconAndLabel; window?.toolbar = toolbar
+        navigate(to: UserDefaults.standard.bool(forKey: "LaunchAllApps") ? .allApps : .updates)
+        UpdateCheckCoordinator.shared.appProvider.addObserver(self) { [weak self] apps in
+            guard let self else { return }; inventory = apps
+            workspace?.update(apps: apps, scanning: isRunningUpdateCheck)
+            window?.toolbar?.validateVisibleItems()
+        }
+        queueObserver = NotificationCenter.default.addObserver(forName: UpdateQueue.didChange, object: UpdateQueue.shared, queue: .main) { [weak self] _ in
+            guard let self else { return }
+            workspace?.update(apps: inventory, scanning: isRunningUpdateCheck)
+            listViewController.updateTitleAndBatch()
+            window?.toolbar?.validateVisibleItems()
+        }
+        if let menu = NSApp.mainMenu?.item(at: MainMenuItem.view.rawValue)?.submenu {
+            for route in [WorkspaceRoute.updates, .allApps, .history, .ignored] {
+                let item = NSMenuItem(title: route.title, action: #selector(navigateMenu(_:)), keyEquivalent: "\(route.rawValue + 1)")
+                item.target = self; item.tag = route.rawValue; menu.addItem(item)
+            }
+        }
+    }
+    deinit { if let queueObserver { NotificationCenter.default.removeObserver(queueObserver) } }
+    private func navigate(to route: WorkspaceRoute) {
+        if route == .settings {
+            if settingsController == nil { settingsController = NSStoryboard(name: "Main", bundle: nil).instantiateController(withIdentifier: "SettingsWindow") as? NSWindowController }
+            settingsController?.showWindow(self); return
+        }
+        workspace?.select(route)
+        if route != .history {
+            AppListSettings.shared.scope = route == .allApps ? .allApps : (route == .ignored ? .ignored : .updates)
+            listViewController.updateSnapshot()
+        }
+        window?.toolbar?.validateVisibleItems()
+    }
+    @objc private func navigateMenu(_ sender: NSMenuItem) { if let route = WorkspaceRoute(rawValue: sender.tag) { navigate(to: route) } }
+    @objc func updateSelected(_ sender: Any?) {
+        listViewController.selectedApps.filter { $0.updateAvailable && $0.usesBuiltInUpdater && !$0.isIgnored }.forEach { $0.performUpdate(isBulkUpdate: true) }
     }
 
     
@@ -119,6 +166,8 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 			hasUpdatesAvailable
 		case #selector(reload(_:)):
 			!isRunningUpdateCheck
+        case #selector(updateSelected(_:)):
+            listViewController.selectedApps.contains { $0.updateAvailable && $0.usesBuiltInUpdater && !$0.isIgnored }
 		default:
 			true
 		}
@@ -152,9 +201,9 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
             
             switch action {
 			case #selector(toggleShowInstalledUpdates(_:)):
-                menuItem.state = AppListSettings.shared.showInstalledUpdates ? .on : .off
+				menuItem.state = AppListSettings.shared.scope == .allApps ? .on : .off
 			case #selector(toggleShowIgnoredUpdates(_:)):
-                menuItem.state = AppListSettings.shared.showIgnoredUpdates ? .on : .off
+				menuItem.state = AppListSettings.shared.scope == .ignored ? .on : .off
             default:
                 ()
             }
@@ -189,7 +238,7 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 		// Setup progress indicator
 		self.progressIndicator.isIndeterminate = false
         self.progressIndicator.doubleValue = 0
-        self.progressIndicator.maxValue = Double(numberOfApps - 1)
+		self.progressIndicator.maxValue = Double(max(1, numberOfApps))
 	}
     
     /// Update the progress indicator
@@ -206,15 +255,15 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 	// MARK: - Actions
 	
 	@IBAction func changeSortOrder(_ sender: NSMenuItem?) {
-		AppListSettings.shared.sortOrder = sender?.representedObject as! AppListSettings.SortOptions
+		if let option = sender?.representedObject as? AppListSettings.SortOptions { AppListSettings.shared.sortOrder = option }
 	}
 
 	@IBAction func toggleShowInstalledUpdates(_ sender: NSMenuItem?) {
-		AppListSettings.shared.showInstalledUpdates.toggle()
+		navigate(to: AppListSettings.shared.scope == .allApps ? .updates : .allApps)
 	}
 	
 	@IBAction func toggleShowIgnoredUpdates(_ sender: NSMenuItem?) {
-		AppListSettings.shared.showIgnoredUpdates.toggle()
+		navigate(to: AppListSettings.shared.scope == .ignored ? .updates : .ignored)
 	}
 
 	
@@ -230,6 +279,7 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 		didSet {
 			self.reloadTouchBarButton.isEnabled = !isRunningUpdateCheck
 			self.progressIndicator.isHidden = !isRunningUpdateCheck
+            workspace?.update(apps: inventory, scanning: isRunningUpdateCheck)
 		}
 	}
 

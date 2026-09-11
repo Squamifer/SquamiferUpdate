@@ -13,15 +13,16 @@ extension MainWindowController: NSToolbarDelegate {
 	// MARK: - Toolbar Delegate
 	
 	func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-		var items: [NSToolbarItem.Identifier] = [
+		let items: [NSToolbarItem.Identifier] = [
 			.flexibleSpace,
 			.progressIndicatorItem,
 			.checkForUpdatesActionItem,
-			.updateAllActionItem
+			 .updateSelectedActionItem,
+            .updateAllActionItem
 		]
 		
 		// Items sit in sidebar
-		items.append(.sidebarTrackingSeparator)
+
 		
 		return items
 	}
@@ -32,6 +33,7 @@ extension MainWindowController: NSToolbarDelegate {
 	
 	func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
 		let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+        item.target = self
 		
 		switch itemIdentifier {
 		case .progressIndicatorItem:
@@ -40,8 +42,14 @@ extension MainWindowController: NSToolbarDelegate {
 			item.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: nil)
 			item.toolTip = NSLocalizedString("CheckForUpdatesToolbarItemToolTip", comment: "Tool tip of a toolbar button that checks for updates")
 			item.action = #selector(reload(_:))
+            item.label = NSLocalizedString("RefreshAction", comment: "Refresh inventory")
+        case .updateSelectedActionItem:
+            item.image = NSImage(systemSymbolName: "checklist", accessibilityDescription: nil)
+            item.label = NSLocalizedString("UpdateSelectedAction", comment: "Update selected installable applications")
+            item.action = #selector(updateSelected(_:))
 		case .updateAllActionItem:
-			item.image = NSImage(named: "custom.arrow.down.square.stack")
+			item.image = NSImage(systemSymbolName: "square.stack.3d.up.badge.automatic", accessibilityDescription: nil)
+            item.label = NSLocalizedString("UpdateAllAction", comment: "Update all installable applications")
 			item.toolTip = NSLocalizedString("UpdateAllToolbarItemToolTip", comment: "Tool tip of a toolbar button that performs updates for all apps with update available")
 			item.action = #selector(updateAll(_:))
 		default:
@@ -54,6 +62,7 @@ extension MainWindowController: NSToolbarDelegate {
 }
 
 private extension NSToolbarItem.Identifier {
+    static let updateSelectedActionItem = NSToolbarItem.Identifier("fr.squamifer.Update.updateSelected")
 	/// The item showing the progress indicator.
 	static let progressIndicatorItem = NSToolbarItem.Identifier("fr.squamifer.Update.reloadProgressIndicatorItem")
 

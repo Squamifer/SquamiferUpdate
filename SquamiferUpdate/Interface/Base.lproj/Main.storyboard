@@ -1206,7 +1206,7 @@
         <!--Window Controller-->
         <scene sceneID="O9L-oX-9DW">
             <objects>
-                <windowController showSeguePresentationStyle="single" id="FYj-Dr-V87" sceneMemberID="viewController">
+                <windowController storyboardIdentifier="SettingsWindow" showSeguePresentationStyle="single" id="FYj-Dr-V87" sceneMemberID="viewController">
                     <window key="window" title="Settings" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" restorable="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" frameAutosaveName="SettingsWindow" animationBehavior="default" id="DfQ-ss-Qv2">
                         <windowStyleMask key="styleMask" titled="YES" closable="YES" miniaturizable="YES"/>
                         <rect key="contentRect" x="976" y="544" width="480" height="270"/>

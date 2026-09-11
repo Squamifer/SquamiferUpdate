@@ -91,13 +91,14 @@ class UpdateCell: NSTableCellView {
         self.currentVersionTextField.stringValue = versionInformation.current
 		self.newVersionTextField.stringValue = versionInformation.new ?? ""
         self.newVersionTextField.isHidden = !app.updateAvailable
-		self.dateTextField.stringValue = dateFormatter.string(from: app.updateDate)
+        dateTextField.isHidden = app.latestUpdateDate == nil
+        dateTextField.stringValue = app.latestUpdateDate.map { dateFormatter.string(from: $0) } ?? ""
 		
 		// Support state
 		supportStateImageView.isHidden = !showSupportState
 		if showSupportState {
-			supportStateImageView.image = app.source.supportState.statusImage
-			supportStateImageView.toolTip = app.source.supportState.label
+			supportStateImageView.image = app.hasCheckError ? NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: app.error?.localizedDescription) : app.capability.statusImage
+			supportStateImageView.toolTip = app.hasCheckError ? app.error?.localizedDescription : app.capability.label
 		}
 	}
 	

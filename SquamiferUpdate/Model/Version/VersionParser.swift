@@ -32,7 +32,7 @@ enum VersionParser {
 		.init(pattern: "Build (.*)", components: [.versionNumber: 1]),
 		
 		// Version prefix (v1234)
-		.init(pattern: "v(.*)", components: [.versionNumber: 1]),
+		.init(pattern: "^(?:[Vv]ersion\\s+|[Vv])([0-9].*)$", components: [.versionNumber: 1]),
 		
 		// Commit postfix (1.2-HEAD-123abc / 1.2-stable.123abc)
 		.init(pattern: "(.*)-HEAD-.*", components: [.versionNumber: 1]),

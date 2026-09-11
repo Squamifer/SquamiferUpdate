@@ -223,3 +223,92 @@
 "HistoryReadError" = "The previous history could not be read. Its original file has been preserved.";
 
 "HistoryWriteError" = "The operation history could not be saved. Check available disk space and permissions.";
+
+"Nav_updates" = "Updates";
+
+"Nav_allApps" = "All Apps";
+
+"Nav_history" = "History";
+
+"Nav_ignored" = "Ignored";
+
+"Nav_settings" = "Settings";
+
+"DiagnosticAction" = "Export diagnostic…";
+
+"Summary_Current" = "Up to date";
+
+"Summary_Updates" = "Available";
+
+"Summary_Installable" = "In-app updates";
+
+"Summary_External" = "External actions";
+
+"Summary_Unknown" = "Unverified";
+
+"Summary_Errors" = "Errors";
+
+"InventoryScanning" = "Checking %d applications · %d check-only updates · %d ignored";
+
+"InventoryReady" = "%d applications · %d check-only updates · %d ignored";
+
+"WindowSummary" = "%d updates · %d errors";
+
+"UnresolvedAppsSection" = "Verification required";
+
+"CurrentAppsSection" = "Up to date";
+
+"UpdatesEmpty" = "No available updates are listed. See All Apps for unverified applications.";
+
+"IgnoredEmpty" = "No ignored applications or versions.";
+
+"HistoryEmpty" = "No operations yet. Your updates and external actions will appear here.";
+
+"HistoryDescription" = "Stored on this Mac. External actions do not confirm that an update was installed.";
+
+"HistoryColumn_Date" = "Date";
+
+"HistoryColumn_App" = "Application";
+
+"HistoryColumn_Versions" = "Versions";
+
+"HistoryColumn_Provider" = "Provider";
+
+"HistoryColumn_Result" = "Result";
+
+"IgnoreVersionAction" = "Ignore This Version";
+
+"UpdateSelectedAction" = "Update Selection";
+
+"UpdateAllAction" = "Update All";
+
+"RefreshAction" = "Refresh";
+
+"UnknownSource" = "Unknown source";
+
+"DownloadingUnknownStatus" = "Downloading — total size unavailable";
+
+"ValidatingUpdateStatus" = "Validating the installed version and publisher";
+
+"CapabilityExplanation_installable" = "This update can run here. Its installed version and publisher are verified before success is recorded.";
+
+"CapabilityExplanation_externalUpdater" = "Open the application’s own updater. Its installation is performed outside Squamifer Update.";
+
+"CapabilityExplanation_checkOnly" = "Version information is available, but there is no sufficiently verified installation mechanism for this application.";
+
+"CapabilityExplanation_unsupported" = "No reliable update source has been identified. This does not mean the application is up to date.";
+
+"CapabilityExplanation_downloadable" = "A verified download source is available. Installation needs a separate review.";
+
+"AppearanceSetting" = "Appearance";
+
+"AppearanceSystem" = "System";
+
+"AppearanceLight" = "Light";
+
+"AppearanceDark" = "Dark";
+
+"LaunchViewSetting" = "Show at launch";
+
+"GeneralSettingsTab" = "General";
+"LocationsSettingsTab" = "Locations";

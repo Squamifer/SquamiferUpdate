@@ -150,6 +150,11 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(count, 1)
     }
     func testOverlongVersionIsUnavailable() { XCTAssertNil(VersionParser.parse(versionNumber: String(repeating: "1", count: 513))) }
+    func testVersionWordPrefixDoesNotLeaveTruncatedText() {
+        XCTAssertEqual(VersionParser.parse(versionNumber: "Version 6000.5.8f1"), "6000.5.8f1")
+        XCTAssertEqual(VersionParser.parse(versionNumber: "version 6000.5.8f1"), "6000.5.8f1")
+        XCTAssertEqual(VersionParser.parse(versionNumber: "development"), "development")
+    }
 
     func testAsynchronousOperationWaitsForExplicitFinish() {
         let op = ControlledOperation(); op.start(); XCTAssertTrue(op.isExecuting); XCTAssertFalse(op.isFinished)

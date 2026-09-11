@@ -100,6 +100,8 @@
 		2DA25B2BC4F7EE23D80F6E79 /* OperationHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3274B9A84DFFEFF28DC10BA0; };
 		BD73E3EDF4FB59F2E46BFF04 /* AppSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4A080534DEED9A89CCA094B; };
 		44917A3E9E08614E1A12CAE2 /* HistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC4EEC9D0DFC9B3B4CF2831D; };
+		300BABA33C478F6FA00EF835 /* WorkspaceViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA8DF5C46888E63537709D21; };
+		BFDE2D36DC4E7270310F4798 /* HistoryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F9F728DB44C0E8F3394DD97; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -407,6 +409,8 @@
 		3274B9A84DFFEFF28DC10BA0 /* OperationHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/OperationHistory.swift"; sourceTree = SOURCE_ROOT; };
 		E4A080534DEED9A89CCA094B /* AppSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/AppSummary.swift"; sourceTree = SOURCE_ROOT; };
 		CC4EEC9D0DFC9B3B4CF2831D /* HistoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/HistoryTests.swift"; sourceTree = SOURCE_ROOT; };
+		EA8DF5C46888E63537709D21 /* WorkspaceViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Interface/WorkspaceViewController.swift"; sourceTree = SOURCE_ROOT; };
+		7F9F728DB44C0E8F3394DD97 /* HistoryViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Interface/HistoryViewController.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -449,6 +453,8 @@
 		50290E681E53EB6A00133E3D = {
 			isa = PBXGroup;
 			children = (
+				7F9F728DB44C0E8F3394DD97 /* HistoryViewController.swift */,
+				EA8DF5C46888E63537709D21 /* WorkspaceViewController.swift */,
 				CC4EEC9D0DFC9B3B4CF2831D /* HistoryTests.swift */,
 				E4A080534DEED9A89CCA094B /* AppSummary.swift */,
 				3274B9A84DFFEFF28DC10BA0 /* OperationHistory.swift */,
@@ -1088,6 +1094,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BFDE2D36DC4E7270310F4798 /* HistoryViewController.swift in Sources */,
+				300BABA33C478F6FA00EF835 /* WorkspaceViewController.swift in Sources */,
 				BD73E3EDF4FB59F2E46BFF04 /* AppSummary.swift in Sources */,
 				2DA25B2BC4F7EE23D80F6E79 /* OperationHistory.swift in Sources */,
 				DE8EEC53B76B1C673A507619 /* CallerIdentityPolicy.swift in Sources */,

@@ -93,6 +93,8 @@ class UpdateButton: NSButton {
 		self.action = #selector(performAction(_:))
 		
 		self.isBordered = false
+		self.title = ""
+        self.isHidden = !showActionButton
 		self.contentTintColor = .controlAccentColor
 	}
 	
@@ -123,6 +125,7 @@ class UpdateButton: NSButton {
 	private func updateInterface(with state: UpdateOperation.ProgressState) {
 		switch state {
 		case .none:
+            error = nil; toolTip = nil
 			if let app = self.app, self.showActionButton {
 				self.updateInterfaceVisibility(with: app.updateAvailable && app.capability != .checkOnly && app.capability != .unsupported ? .update : .open)
 			} else {
@@ -138,9 +141,9 @@ class UpdateButton: NSButton {
 			self.toolTip = NSLocalizedString("InitializingUpdateStatus", comment: "Update progress state of initializing an update")
 		
 		case .downloading(let loadedSize, let totalSize):
-			self.updateInterfaceVisibility(with: .progress)
+			self.updateInterfaceVisibility(with: totalSize > 0 ? .progress : .indeterminate)
 			
-			// Downloading goes to 75% of the progress
+			// Byte progress belongs only to this download phase.
 			self.contentCell.updateProgress = totalSize > 0 ? min(1, Double(loadedSize) / Double(totalSize)) : 0
 			
 			let byteFormatter = ByteCountFormatter()
@@ -148,26 +151,31 @@ class UpdateButton: NSButton {
 			
 			let formatString = NSLocalizedString("DownloadingUpdateStatus", comment: "Update progress state of downloading an update. The first %@ stands for the already downloaded bytes, the second one for the total amount of bytes. One expected output would be 'Downloading 3 MB of 21 MB'")
 			self.toolTip = String.localizedStringWithFormat(formatString, byteFormatter.string(fromByteCount: loadedSize), byteFormatter.string(fromByteCount: totalSize))
+            if totalSize <= 0 { toolTip = NSLocalizedString("DownloadingUnknownStatus", comment: "Download with no total size") }
 		
 		case .extracting(let progress):
 			self.updateInterfaceVisibility(with: .progress)
 			
-			// Extracting goes to 95%
+			// Sparkle's actual extraction progress.
 			self.contentCell.updateProgress = min(1, max(0, progress))
 			self.toolTip = NSLocalizedString("ExtractingUpdateStatus", comment: "Update progress state of extracting the downloaded update")
 		
-		case .installing, .validating:
+		case .installing:
 			self.updateInterfaceVisibility(with: .indeterminate)
 			self.toolTip = NSLocalizedString("InstallingUpdateStatus", comment: "Update progress state of installing an update")
+        case .validating:
+            updateInterfaceVisibility(with: .indeterminate)
+            toolTip = NSLocalizedString("ValidatingUpdateStatus", comment: "Validating the installed bundle")
 		
 		case .error(let error):
-			self.updateInterfaceVisibility(with: self.showActionButton ? .error : .none)
+			self.updateInterfaceVisibility(with: .error)
 			self.error = error
 		
 		case .cancelling:
 			self.updateInterfaceVisibility(with: .indeterminate)
 			self.toolTip = NSLocalizedString("CancellingUpdateStatus", comment: "Update progress state of cancelling an update")
 		}
+        setAccessibilityLabel(toolTip ?? (title.isEmpty ? NSLocalizedString("ErrorButtonAccessibilityTitle", comment: "Update error") : title))
 	}
 	
 	/// Updates the visibility of single views with the given state.
@@ -176,12 +184,8 @@ class UpdateButton: NSButton {
 		self.isHidden = (state == .none)
 
 		// Nothing to update
-		guard self.interfaceState != state || self.contentCell.contentType != state.contentType else {
-			return
-		}
-		
 		self.interfaceState = state
-		self.contentCell.contentType = state.contentType
+		if self.contentCell.contentType != state.contentType { self.contentCell.contentType = state.contentType }
 		
 		var title: String?
 		var image: NSImage?

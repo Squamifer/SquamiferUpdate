@@ -96,7 +96,7 @@ actor HomebrewProvider {
     static let shared = HomebrewProvider()
     private let executableOverride: URL?
     private let signatureCheck: @Sendable (URL) throws -> String
-    init(executable: URL? = nil, signatureCheck: @escaping @Sendable (URL) throws -> String = InstallationValidator.teamIdentifier) {
+    init(executable: URL? = nil, signatureCheck: @escaping @Sendable (URL) throws -> String = { try InstallationValidator.teamIdentifier(at: $0) }) {
         executableOverride = executable; self.signatureCheck = signatureCheck
     }
     private var cached: (date: Date, executable: URL, caskroom: URL, casks: [ManagedCask])?

@@ -13,6 +13,7 @@ import Foundation
 /// Retains terminal errors after an Operation leaves the system queue.
 final class UpdateQueue: OperationQueue, @unchecked Sendable {
     static let shared = UpdateQueue()
+    static let didChange = Notification.Name("fr.squamifer.Update.queueChanged")
     private let lock = NSRecursiveLock()
     private var active: [URL: UpdateOperation] = [:]
     private var generations: [URL: UUID] = [:]
@@ -26,6 +27,7 @@ final class UpdateQueue: OperationQueue, @unchecked Sendable {
     func cancelUpdate(for identifier: URL) { lock.withLock { active[identifier] }?.cancel() }
     func contains(_ identifier: URL) -> Bool { lock.withLock { active[identifier]?.isFinished == false } }
     func state(for identifier: URL) -> UpdateOperation.ProgressState { lock.withLock { states[identifier] ?? .none } }
+    var failedIdentifiers: Set<URL> { lock.withLock { Set(states.compactMap { if case .error = $0.value { $0.key } else { nil } }) } }
     override func addOperation(_ op: Operation) {
         guard let operation = op as? UpdateOperation else { return }
         lock.lock()
@@ -85,6 +87,10 @@ final class UpdateQueue: OperationQueue, @unchecked Sendable {
             guard let self else { return }
             let (current, handlers) = self.lock.withLock { (self.states[identifier] ?? .none, Array(self.observers[identifier]?.values ?? [:].values)) }
             handlers.forEach { $0(current) }
+            switch current {
+            case .none, .pending, .error: NotificationCenter.default.post(name: Self.didChange, object: self)
+            default: break
+            }
         }
     }
 }

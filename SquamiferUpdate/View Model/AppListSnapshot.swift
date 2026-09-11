@@ -22,10 +22,10 @@ struct AppListSnapshot {
 	let apps: [App]
 	
 	/// Initializes the snapshot with the given list of apps and filter query.
-	init(withApps apps: [App], filterQuery: String?) {
+	init(withApps apps: [App], filterQuery: String?, scope: AppListScope = AppListSettings.shared.scope) {
 		self.filterQuery = filterQuery
 		self.apps = apps
-		self.entries = Self.generateEntries(from: apps, filterQuery: filterQuery)
+		self.entries = Self.generateEntries(from: apps, filterQuery: filterQuery, scope: scope)
 	}
 	
 	/// Returns a new snapshot containing an updated filter query.
@@ -42,7 +42,7 @@ struct AppListSnapshot {
 	let entries: [Entry]
 	
 	/// Sorts and filters all available apps based on the given filter criteria.
-	private static func generateEntries(from apps: [App], filterQuery: String?) -> [Entry] {
+	private static func generateEntries(from apps: [App], filterQuery: String?, scope: AppListScope) -> [Entry] {
 		// Mutable copy
 		var visibleApps = apps
 		
@@ -52,25 +52,11 @@ struct AppListSnapshot {
 				return false
 			}
 
-			// Filter installed updates
-			if !AppListSettings.shared.showInstalledUpdates && !(app.updateAvailable || app.isIgnored) {
-				return false
-			}
-						
-			// Filter ignored apps
-			if !AppListSettings.shared.showIgnoredUpdates && app.isIgnored {
-				return false
-			}
-
-			// Filter unsupported apps
-			if !AppListSettings.shared.includeUnsupportedApps && !app.supported {
-				return false
-			}
-			
-			// Filter apps not using the builtin updater
-			if !AppListSettings.shared.includeAppsWithLimitedSupport && app.updateAvailable && !app.usesBuiltInUpdater {
-				return false
-			}
+            switch scope {
+            case .updates: return !app.isIgnored && (app.updateAvailable || app.hasCheckError || app.isUpdating)
+            case .ignored: return app.isIgnored
+            case .allApps: break
+            }
 			
 			return true
 		}
@@ -91,7 +77,7 @@ struct AppListSnapshot {
 			availableUpdates = [.section(Self.updatableAppsSection(withCount: availableUpdates.count))] + availableUpdates
 		}
 		
-		var installedUpdates = filteredApps.filter({ !$0.updateAvailable && !$0.isIgnored }).map({ Entry.app($0) })
+		var installedUpdates = filteredApps.filter({ $0.hasUpdateInformation && !$0.updateAvailable && !$0.isIgnored }).map({ Entry.app($0) })
 		if !installedUpdates.isEmpty {
 			installedUpdates = [.section(Self.updatedAppsSection(withCount: installedUpdates.count))] + installedUpdates
 		}
@@ -101,7 +87,12 @@ struct AppListSnapshot {
 			ignoredUpdates = [.section(Self.ignoredAppsSection(withCount: ignoredUpdates.count))] + ignoredUpdates
 		}
 		
-		return availableUpdates + installedUpdates + ignoredUpdates
+        var unresolved = filteredApps.filter { !$0.hasUpdateInformation && !$0.isIgnored }.map { Entry.app($0) }
+        if !unresolved.isEmpty {
+            let label = NSLocalizedString("UnresolvedAppsSection", comment: "Apps without verified update information")
+            unresolved.insert(.section(Section(title: label, shortTitle: label, numberOfApps: unresolved.count)), at: 0)
+        }
+		return availableUpdates + installedUpdates + unresolved + ignoredUpdates
 	}
 	
 
@@ -109,6 +100,7 @@ struct AppListSnapshot {
 	
 	/// Returns the app at the given index, if any.
 	func app(at index: Int) -> App? {
+        guard entries.indices.contains(index) else { return nil }
 		if case .app(let app) = self.entries[index] {
 			return app
 		}
@@ -126,6 +118,7 @@ struct AppListSnapshot {
 	
 	/// Returns whether there is a section at the given index
 	func isSectionHeader(at index: Int) -> Bool {
+        guard entries.indices.contains(index) else { return false }
 		if case .section(_) = self.entries[index] {
 			return true
 		}
@@ -143,7 +136,7 @@ struct AppListSnapshot {
 	}
 	
 	private static func updatedAppsSection(withCount numberOfApps: Int) -> Section {
-		let title = NSLocalizedString("InstalledAppsSection", comment: "Table Section Header for already installed apps")
+		let title = NSLocalizedString("CurrentAppsSection", comment: "Apps with a completed current-version check")
 		let shortTitle = NSLocalizedString("InstalledSection", comment: "Touch Bar section title for installed apps")
 		return Section(title: title, shortTitle: shortTitle, numberOfApps: numberOfApps)
 	}

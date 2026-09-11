@@ -37,7 +37,7 @@ class SupportStatusInfoViewController: NSViewController {
 	private func updateUI() {
 		guard let app else { return }
 		
-		statusImageView.image = app.source.supportState.statusImage
+		statusImageView.image = app.capability.statusImage
 		titleLabel.stringValue = app.capability.label
 		
         if app.source == .appStore {
@@ -45,17 +45,8 @@ class SupportStatusInfoViewController: NSViewController {
             reportIssueButton.isHidden = true
             return
         }
-        switch app.source.supportState {
-		case .none:
-			descriptionLabel.stringValue = NSLocalizedString("NoSupportDescription", comment: "Description for apps without support.")
-			reportIssueButton.isHidden = true
-		case .limited:
-			descriptionLabel.stringValue = NSLocalizedString("LimitedSupportDescription", comment: "Description for apps with limited support.")
-			reportIssueButton.isHidden = true
-		case .full:
-			descriptionLabel.stringValue = NSLocalizedString("FullSupportDescription", comment: "Description for apps with full support.")
-			reportIssueButton.isHidden = false
-		}
+        descriptionLabel.stringValue = app.capability.explanation
+        reportIssueButton.isHidden = true
 	}
 	
 	// MARK: - Actions

@@ -110,7 +110,7 @@ final class OperationHistory: @unchecked Sendable {
 enum DiagnosticRedaction {
     static func clean(_ text: String) -> String {
         var output = String(text.prefix(4096)).replacingOccurrences(of: FileManager.default.homeDirectoryForCurrentUser.path, with: "~")
-        for pattern in ["(?i)(https?://)[^\\s/@]+:[^\\s/@]+@", "(?i)(token|password|secret|authorization|api[_-]?key)\\s*[:=]\\s*[^\\s&]+", "[?][^\\s]+"] {
+        for pattern in ["(?im)(?:proxy-)?authorization\\s*[:=]\\s*[^\\r\\n]+", "(?i)(https?://)[^\\s/@]+:[^\\s/@]+@", "(?i)(token|password|secret|api[_-]?key)\\s*[:=]\\s*[^\\s&]+", "[?][^\\s]+"] {
             output = output.replacingOccurrences(of: pattern, with: "[redacted]", options: .regularExpression)
         }
         return output
