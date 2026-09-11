@@ -1,0 +1,8 @@
+/* The name of the app. Should only be translated if "Squamifer Update" feels "wrong" for a given language and if a better alternative exists. I.e. the app is not localized in German as english app names are common and no "good sounding" alternatives exist. */
+"CFBundleName" = "Squamifer Update";
+
+/* The name of the app. Should only be translated if "Squamifer Update" feels "wrong" for a given language and if a better alternative exists. I.e. the app is not localized in German as english app names are common and no "good sounding" alternatives exist. */
+"CFBundleDisplayName" = "Squamifer Update";
+
+/* Copyright (human-readable) */
+"NSHumanReadableCopyright" = "Copyright © 2026 Squamifer — squamifer.fr. Based on Latest by Max Langer. GNU GPL v3. Copyright © 2026 Max Langer. Wszelkie prawa zastrzeżone.";

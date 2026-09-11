@@ -19,8 +19,8 @@ DerivedData/
 !default.perspectivev3
 xcuserdata/
 
-Latest.xcodeproj/xcuserdata/*
-Latest.xcodeproj/project.xcworkspace
+SquamiferUpdate.xcodeproj/xcuserdata/*
+
 
 ## Other
 *.moved-aside
@@ -69,3 +69,8 @@ iOSInjectionProject/
 *.xcbkptlist
 /Frameworks/Cartfile.resolved
 Frameworks/Carthage/Checkouts
+
+.build/
+.local/
+*.xcresult
+dist/

@@ -7,7 +7,7 @@
 //
 
 import XCTest
-@testable import Latest
+@testable import SquamiferUpdate
 
 
 final class VersionParserTest: XCTestCase {
