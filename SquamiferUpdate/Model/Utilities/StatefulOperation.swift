@@ -24,7 +24,7 @@ class StatefulOperation: Operation, @unchecked Sendable {
     override final func start() {
         lock.lock()
         guard !storedFinished, !storedExecuting else { lock.unlock(); return }
-        if isCancelled { lock.unlock(); finish(); return }
+        if isCancelled || storedError != nil { lock.unlock(); finish(); return }
         willChangeValue(forKey: "isExecuting")
         storedExecuting = true
         didChangeValue(forKey: "isExecuting")

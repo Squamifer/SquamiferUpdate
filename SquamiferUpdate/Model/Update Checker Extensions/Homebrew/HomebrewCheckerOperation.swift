@@ -35,7 +35,8 @@ class HomebrewCheckerOperation: StatefulOperation, UpdateCheckerOperation, @unch
 		
 		super.init()
 		
-		self.completionBlock = {
+		self.completionBlock = { [weak self] in
+            guard let self, !self.isCancelled else { return }
 			if let update = self.update {
 				completionBlock(.success(update))
 			} else {

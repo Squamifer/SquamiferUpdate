@@ -16,13 +16,17 @@ For a future privileged installer, require an Apple-anchored exact app signing i
 
 ## Network and self update
 
-Remove global ATS exceptions. Refuse insecure executable sources. Latest's self-update feed and public keys must not ship or instantiate an updater. Future Squamifer feed/key configuration is explicit and disabled until configured; do not generate or store a private signing key in the repository. Upstream copyright/source links may remain as attribution, never as an operational update source.
+Global ATS exceptions are removed. Latest's self-update feed and public keys do not ship or instantiate an updater. Squamifer self-update remains disabled; never store a private signing key in the repository. Upstream copyright/source links remain attribution only.
+
+Sparkle 2.9.6 performs its official cryptographic verification and installation. In-app eligibility additionally requires an HTTPS archive, a valid 32-byte Ed25519 public key, a verified installed publisher team and a non-major update. The original bundle/version/team are verified before the updater starts; the newly fetched appcast must still match the selected version and build. Success checks the installed signature (including nested code), identity, version and team again. Other Sparkle applications expose an external action. Checks time out after 60 seconds. A failure already recorded before an operation starts prevents execution even when main-thread completion is deferred.
+
+Remote release notes use an ephemeral, cancellable HTTPS request with bounded response size and timeouts. They render as inert plain text, without WebKit, JavaScript, HTML image loading or external resources. Rich HTML layout and pages requiring JavaScript are deliberately unsupported.
 
 ## Homebrew and direct download
 
 Homebrew commands run as the logged-in user with a validated executable and token, separate arguments, controlled environment and captured status/output. Require local ownership proof and revalidate immediately before execution. Ambiguous or multi-app/package casks remain limited. A cask can execute upstream-maintained code: only explicitly requested updates of proven managed casks are permitted.
 
-Direct download installation is disabled until source HTTPS, integrity, bundle ID, expected version, existing publisher Team ID, valid signature and Gatekeeper/notarization are checked. Mismatches fail closed. No fallback to arbitrary shell/pkg execution.
+Direct download installation is disabled. `DirectUpdateMetadata` and `DirectDownloadPolicy` define a future extension boundary: HTTPS, required SHA-256, ZIP/DMG magic, bundle ID, newer expected version, existing publisher Team ID, valid nested signature and explicit Gatekeeper notarization evidence. PKG is not an accepted metadata type; security-disabled overrides are not notarization evidence. Tests exercise policy with temporary files. No catalog, archive extractor, race-safe staging/replacement transaction or executable download UI is implemented. The policy functions alone do not establish safe installation; these missing components require further implementation and adversarial validation before activation.
 
 ## Diagnostics and release
 

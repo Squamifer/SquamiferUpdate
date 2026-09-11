@@ -261,3 +261,17 @@
 
 "GeneralSettingsTab" = "Général";
 "LocationsSettingsTab" = "Emplacements";
+
+"SparklePlanChangedTitle" = "La mise à jour a changé";
+
+"SparklePlanChangedMessage" = "Actualisez la liste avant de réessayer, ou utilisez le mécanisme de mise à jour de l’application.";
+
+"DirectError_invalidMetadata" = "Les métadonnées sont incomplètes ou ne décrivent pas une version plus récente.";
+
+"DirectError_identityMismatch" = "L’identité de l’application ou de l’éditeur ne correspond pas.";
+
+"DirectError_integrityMismatch" = "L’archive ne correspond pas à son empreinte SHA-256 attendue.";
+
+"DirectError_packageMismatch" = "Le type d’archive n’est pas autorisé par cette politique de mise à jour.";
+
+"DirectError_notNotarized" = "Aucune validation Developer ID notarisée n’a été obtenue.";

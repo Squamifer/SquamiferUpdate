@@ -33,7 +33,7 @@ enum InstallationValidator {
     static func teamIdentifier(at url: URL) throws -> String {
         var code: SecStaticCode?
         guard url.isFileURL, SecStaticCodeCreateWithPath(url as CFURL, [], &code) == errSecSuccess, let code,
-              SecStaticCodeCheckValidity(code, SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckAllArchitectures), nil) == errSecSuccess else {
+              SecStaticCodeCheckValidity(code, SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckAllArchitectures | kSecCSCheckNestedCode), nil) == errSecSuccess else {
             throw InstallationValidationError.invalidSignature
         }
         var information: CFDictionary?

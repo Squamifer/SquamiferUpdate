@@ -51,3 +51,9 @@ Known remaining work: helper's broad package API must be disabled/replaced befor
 - Real Save panel diagnostic export produced `.build/Squamifer-Update-diagnostic-ui-test.txt` (3174 bytes), read back and checked for inventory/history sections, disabled self-update and absence of the full home-directory path. It remains local and ignored by Git.
 - History and ignored-version persistence were tested with UUID temporary files and isolated UserDefaults suites. No fabricated history was inserted into the user's journal. Human aesthetic/VoiceOver listening review and a real managed-app installation trial remain separate from these automated/UI inspections.
 - Next: final Sparkle trust checks, direct-download policy boundaries, third-party notice packaging and local release engineering.
+
+## Runtime trust hardening — 2026-09-11
+
+- **118/118 tests passed**, no failures/skips: `.build/Test-20260911-054057.xcresult`. Added Sparkle publisher/key/version preflight, deferred-operation failure, inert release-note rendering, direct metadata/archive rejection and Gatekeeper override regressions.
+- Debug build and real launch: `.build/logs/build-20260911-054119.log`, PID 11592; strict deep signature verification passed; Unified Logging confirms disabled self-update. `git diff --check` passed.
+- Direct download remains a disabled policy boundary; no extractor, catalog or replacement is enabled. Rich release-note HTML now renders as bounded plain text. See SECURITY for the exact limits.

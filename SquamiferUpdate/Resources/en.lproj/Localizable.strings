@@ -312,3 +312,17 @@
 
 "GeneralSettingsTab" = "General";
 "LocationsSettingsTab" = "Locations";
+
+"SparklePlanChangedTitle" = "The update changed";
+
+"SparklePlanChangedMessage" = "Refresh the list before retrying, or open the application’s own updater.";
+
+"DirectError_invalidMetadata" = "The update metadata is incomplete or does not describe a newer version.";
+
+"DirectError_identityMismatch" = "The application or publisher identity does not match.";
+
+"DirectError_integrityMismatch" = "The archive does not match its expected SHA-256.";
+
+"DirectError_packageMismatch" = "The archive type is not allowed by this update policy.";
+
+"DirectError_notNotarized" = "A valid notarized Developer ID assessment was not obtained.";

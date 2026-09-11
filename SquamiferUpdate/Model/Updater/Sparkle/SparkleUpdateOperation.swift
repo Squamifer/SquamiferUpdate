@@ -23,6 +23,10 @@ class SparkleUpdateOperation: UpdateOperation, @unchecked Sendable {
 
     override func execute() {
         super.execute()
+        do {
+            guard let originalVersion, let expectedTeamIdentifier else { throw InstallationValidationError.invalidSignature }
+            _ = try InstallationValidator.validate(at: appIdentifier, bundleIdentifier: bundleIdentifier, version: originalVersion, teamIdentifier: expectedTeamIdentifier)
+        } catch { finish(with: error); return }
         DispatchQueue.main.async {
             guard !self.isCancelled, !self.isFinished else { self.finish(); return }
             guard let bundle = Bundle(url: self.appIdentifier), bundle.bundleIdentifier == self.bundleIdentifier else {
@@ -97,9 +101,10 @@ extension SparkleUpdateOperation: SPUUserDriver {
 	}
 	
 	func showUpdateFound(with appcastItem: SUAppcastItem, state: SPUUserUpdateState, reply: @escaping (SPUUserUpdateChoice) -> Void) {
-		guard appcastItem.fileURL?.scheme == "https", !appcastItem.isMajorUpgrade else {
+		guard let url = appcastItem.fileURL, NetworkPolicy.isHTTPS(url), !appcastItem.isMajorUpgrade,
+              SparkleInstallationPolicy.matches(expected: expectedVersion, displayVersion: appcastItem.displayVersionString, buildVersion: appcastItem.versionString) else {
             reply(.dismiss)
-            self.finish(with: UpdateError.custom(title: "External updater required", description: "Open the application to complete this update."))
+            self.finish(with: UpdateError.custom(title: NSLocalizedString("SparklePlanChangedTitle", comment: "Update changed"), description: NSLocalizedString("SparklePlanChangedMessage", comment: "Refresh before retrying")))
             return
         }
         reply(self.isCancelled ? .dismiss : .install)

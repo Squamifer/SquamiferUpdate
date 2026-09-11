@@ -6,91 +6,42 @@
 //  Copyright © 2023 Max Langer. All rights reserved.
 //
 
-import WebKit
+// Modified for Squamifer Update, 2026. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+import Foundation
 
-/// Object that loads websites for given URLs and returns their content as HTML.
-class WebContentLoader: NSObject {
-	
-	/// Loads contents for the given URL.
-	///
-	/// The update handler may be called multiple times, if contents change. The caller is responsible for determining whether updates are still relevant.
-	func load(from url: URL, contentUpdateHandler: @escaping(Result<String, Error>) -> Void) {
-		currentUpdateHandler = contentUpdateHandler
-		currentNavigation = webView.load(URLRequest(url: url))
-	}
-
-
-	// MARK: - Accessors
-	
-	/// The web view actually loading the web contents.
-	///
-	/// Required for some websites that use scripts to populate the sites contents.
-	private lazy var webView: WKWebView = {
-		let config = WKWebViewConfiguration()
-		
-		// Setup observation script
-		let source = """
-			let observer = new MutationObserver(function(mutations) {
-			window.webkit.messageHandlers.updateHandler.postMessage("contentsUpdated");
-			});
-			
-			observer.observe(document, { childList: true, subtree: true	});
-		"""
-		
-		let script = WKUserScript(source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: false)
-		config.userContentController.addUserScript(script)
-		config.userContentController.add(self, name: "updateHandler")
-		
-		// Setup web view
-		let webView = WKWebView(frame: .zero, configuration: config)
-		webView.navigationDelegate = self
-		
-		// Ensure the web view renders with full performance
-		if #available(macOS 14.0, *) {
-			webView.configuration.preferences.inactiveSchedulingPolicy = .none
-		}
-		
-		return webView
-	}()
-	
-	/// The current navigation object.
-	private var currentNavigation: WKNavigation?
-	
-	/// The current update handler.
-	private var currentUpdateHandler: ((Result<String, Error>) -> Void)?
-	
-	
-	// MARK: - Utilities
-	
-	/// Forwards the current page contents to the caller of the load method.
-	fileprivate func notifyContentUpdate() {
-		webView.evaluateJavaScript("document.documentElement.outerHTML.toString()") { html, error in
-			DispatchQueue.main.async {
-				if let html = html as? String, !html.isEmpty {
-					self.currentUpdateHandler?(.success(html))
-				} else if let error = error {
-					self.currentUpdateHandler?(.failure(error))
-				}
-			}
-		}
-	}
-	
-}
-
-extension WebContentLoader: WKNavigationDelegate {
-	
-	func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-		guard navigation == currentNavigation else { return }
-		notifyContentUpdate()
-	}
-	
-}
-
-extension WebContentLoader: WKScriptMessageHandler {
-	
-	func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-		guard message.name == "updateHandler" else { return }
-		notifyContentUpdate()
-	}
-	
+/// Bounded HTTPS fetcher. Release notes do not execute publisher JavaScript or load third-party resources.
+final class WebContentLoader {
+    private var task: Task<Void, Never>?
+    private var requestID = UUID()
+    deinit { task?.cancel() }
+    func load(from url: URL, contentUpdateHandler: @escaping (Result<String, Error>) -> Void) {
+        guard Thread.isMainThread else { DispatchQueue.main.async { self.load(from: url, contentUpdateHandler: contentUpdateHandler) }; return }
+        task?.cancel()
+        let id = UUID(); requestID = id
+        guard NetworkPolicy.isHTTPS(url) else { contentUpdateHandler(.failure(URLError(.secureConnectionFailed))); return }
+        task = Task {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.timeoutIntervalForRequest = 30; configuration.timeoutIntervalForResource = 45
+            let session = URLSession(configuration: configuration)
+            defer { session.invalidateAndCancel() }
+            let result: Result<String, Error>
+            do {
+                let (bytes, response) = try await session.bytes(for: URLRequest(url: url))
+                guard response.expectedContentLength <= 2_000_000 else { throw URLError(.dataLengthExceedsMaximum) }
+                var data = Data()
+                for try await byte in bytes {
+                    try Task.checkCancellation()
+                    guard data.count < 2_000_000 else { throw URLError(.dataLengthExceedsMaximum) }
+                    data.append(byte)
+                }
+                let content = try NetworkPolicy.validate(data: data, response: response, error: nil, maximumBytes: 2_000_000)
+                guard let html = String(data: content, encoding: .utf8) ?? String(data: content, encoding: .isoLatin1) else { throw URLError(.cannotDecodeContentData) }
+                result = .success(html)
+            } catch { result = .failure(error) }
+            await MainActor.run {
+                guard self.requestID == id else { return }
+                contentUpdateHandler(result)
+            }
+        }
+    }
 }

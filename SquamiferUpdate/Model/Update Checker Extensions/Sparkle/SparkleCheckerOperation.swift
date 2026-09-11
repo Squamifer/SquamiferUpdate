@@ -29,8 +29,8 @@ class SparkleUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation, 
 		
 		super.init()
 
-		self.completionBlock = {
-			guard !self.isCancelled else { return }
+		self.completionBlock = { [weak self] in
+			guard let self, !self.isCancelled else { return }
 			if let update = self.update {
 				completionBlock(.success(update))
 			} else {
@@ -56,6 +56,9 @@ class SparkleUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation, 
 
 	/// The updater used to check for updates to this app.
 	private var updater: SPUUpdater?
+    private var publisherTeam: String?
+    private var timeout: DispatchWorkItem?
+    private var cancellation: (() -> Void)?
 
 	
 	// MARK: - Operation
@@ -67,8 +70,12 @@ class SparkleUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation, 
 			return
 		}
 		
+        publisherTeam = try? InstallationValidator.teamIdentifier(at: app.fileURL)
 		DispatchQueue.main.async {
 			guard !self.isCancelled, !self.isFinished else { self.finish(); return }
+            let timeout = DispatchWorkItem { [weak self] in self?.finish(with: URLError(.timedOut)) }
+            self.timeout = timeout
+            DispatchQueue.main.asyncAfter(deadline: .now() + 60, execute: timeout)
             // Instantiate a new updater that performs the update
 			let updater = SPUUpdater(hostBundle: bundle, applicationBundle: Bundle.main, userDriver: self, delegate: self)
 			
@@ -88,12 +95,17 @@ class SparkleUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation, 
 	
     override func finish() {
         guard Thread.isMainThread else { DispatchQueue.main.async { self.finish() }; return }
+        guard !isFinished else { return }
+        timeout?.cancel(); timeout = nil
+        let cancel = cancellation; cancellation = nil
         updater = nil
         super.finish()
+        cancel?()
     }
     override func cancel() { super.cancel(); finish() }
 
 	fileprivate func finish(with appcastItem: SUAppcastItem) {
+        guard !isFinished else { return }
 		let version = Version(versionNumber: appcastItem.displayVersionString, buildNumber: appcastItem.versionString)
 		
 		// OS Version
@@ -111,14 +123,14 @@ class SparkleUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation, 
 		}
 		
         let action: App.Update.Action
-        if appcastItem.fileURL?.scheme == "https", !appcastItem.isMajorUpgrade,
-           let host = Bundle(url: app.fileURL), host.object(forInfoDictionaryKey: "SUPublicEDKey") is String {
+        if let host = Bundle(url: app.fileURL), let publisherTeam,
+           SparkleInstallationPolicy.canInstall(url: appcastItem.fileURL, publicKey: host.object(forInfoDictionaryKey: "SUPublicEDKey") as? String, publisherTeam: publisherTeam, isMajorUpgrade: appcastItem.isMajorUpgrade) {
             action = .builtIn(block: { app in
                 let op = SparkleUpdateOperation(bundleIdentifier: app.bundleIdentifier, appIdentifier: app.identifier)
                 op.expectedVersion = version
                 op.originalVersion = app.version
                 op.provider = .sparkle
-                op.expectedTeamIdentifier = try? InstallationValidator.teamIdentifier(at: app.fileURL)
+                op.expectedTeamIdentifier = publisherTeam
                 UpdateQueue.shared.addOperation(op)
             })
         } else {
@@ -170,7 +182,7 @@ extension SparkleUpdateCheckerOperation: SPUUserDriver {
 
 	
 	// MARK: - Ignored Methods
-	func showUserInitiatedUpdateCheck(cancellation: @escaping () -> Void) {}
+	func showUserInitiatedUpdateCheck(cancellation: @escaping () -> Void) { self.cancellation = cancellation }
 	func showUpdateReleaseNotes(with downloadData: SPUDownloadData) {}
 	func showUpdateReleaseNotesFailedToDownloadWithError(_ error: Error) {}
 

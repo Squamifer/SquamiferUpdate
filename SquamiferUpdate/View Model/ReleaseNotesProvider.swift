@@ -89,47 +89,25 @@ class ReleaseNotesProvider {
 	
 	
 	/// Returns rich text from the given HTML string.
-	private func releaseNotes(from html: String, baseURL: URL?) -> ReleaseNotes {
-		guard let data = html.data(using: .utf16) else {
-			return .failure(UpdateError.releaseNotesUnavailable)
-		}
-		
-		if let baseURL, let string = NSAttributedString(html: data, baseURL: baseURL, documentAttributes: nil) {
-			return .success(string)
-		}
-		
-		guard let string = NSAttributedString(html: data, documentAttributes: nil) else {
-			return .failure(UpdateError.releaseNotesUnavailable)
-		}
-		
-		return .success(string)
-	}
+    private func releaseNotes(from html: String, baseURL: URL?) -> ReleaseNotes {
+        .success(NSAttributedString(string: ReleaseNotesText.plain(html)))
+    }
+    private func releaseNotes(from data: Data) -> ReleaseNotes {
+        guard data.count <= 2_000_000, let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .utf16) else { return .failure(UpdateError.releaseNotesUnavailable) }
+        return .success(NSAttributedString(string: ReleaseNotesText.plain(text)))
+    }
+}
 
-	/// Extracts release notes from the given data.
-	private func releaseNotes(from data: Data) -> ReleaseNotes {
-		var options : [NSAttributedString.DocumentReadingOptionKey: Any] = [.documentType: NSAttributedString.DocumentType.html]
-		
-		var string: NSAttributedString
-		do {
-			string = try NSAttributedString(data: data, options: options, documentAttributes: nil)
-		} catch let error {
-			return .failure(error)
-		}
-
-		// Having only one line means that the text was no HTML but plain text. Therefore we instantiate the attributed string as plain text again.
-		// The initialization with HTML enabled removes all new lines
-		// If anyone has a better idea for checking if the data is valid HTML or plain text, feel free to fix.
-		if string.string.split(separator: "\n").count == 1 {
-			options[.documentType] = NSAttributedString.DocumentType.plain
-			
-			do {
-				string = try NSAttributedString(data: data, options: options, documentAttributes: nil)
-			} catch let error {
-				return .failure(error)
-			}
-		}
-		
-		return .success(string)
-	}
-
+/// Text-only rendering has no active URLs, scripts, images, stylesheets or external entity resolution.
+enum ReleaseNotesText {
+    static func plain(_ html: String) -> String {
+        var text = String(html.prefix(200_000))
+        for tag in ["script", "style", "iframe", "object"] {
+            text = text.replacingOccurrences(of: "(?is)<" + tag + "\\b[^>]*>.*?</" + tag + "\\s*>", with: "", options: .regularExpression)
+        }
+        text = text.replacingOccurrences(of: "(?i)<(?:br\\s*/?|/p|/div|/li|/h[1-6])>", with: "\n", options: .regularExpression)
+        text = text.replacingOccurrences(of: "(?s)<[^>]*>", with: "", options: .regularExpression)
+        for (entity, character) in [("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&#39;", "'"), ("&apos;", "'"), ("&nbsp;", " "), ("&amp;", "&")] { text = text.replacingOccurrences(of: entity, with: character) }
+        return text.replacingOccurrences(of: "\n{3,}", with: "\n\n", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 }
