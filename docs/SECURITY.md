@@ -6,7 +6,7 @@ This is a development fork. No production distribution or privileged installatio
 
 Application bundles, remote feeds, Homebrew metadata, package paths and XPC requests are untrusted inputs. A filename is not an identity. TLS is transport security, not proof that an executable belongs to the expected publisher.
 
-The upstream helper accepts package/target/receipt parameters broad enough to permit arbitrary privileged writes. It must fail closed while that API is retired. FDA cannot establish a package's publisher or bind it to the installed application. Do not request FDA merely to reactivate an unsafe path. Official App Store external updates avoid this requirement in Squamifer Update.
+The upstream package/target/receipt API has been removed. The helper exposes only a read-only status callback and registration is disabled. FDA cannot establish a package's publisher or bind it to the installed application. Official App Store external updates avoid this requirement in Squamifer Update. The private Apple frameworks are no longer linked.
 
 For a future privileged installer, require an Apple-anchored exact app signing identifier and the actual signed helper's team; authenticate the helper symmetrically; validate a bounded request; reject symlinks and traversal; pin file identity across verification/use; stage into root-owned storage; verify package origin, payload bundle ID, version and team; never accept an arbitrary receipt destination or delete a caller-selected directory. Production use requires adversarial tests of the entire protocol, not only path string checks.
 

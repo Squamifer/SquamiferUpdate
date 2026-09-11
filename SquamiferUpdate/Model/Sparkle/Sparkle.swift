@@ -17,7 +17,7 @@ struct Sparke {
 		}
 
 		if let urlString = information["SUFeedURL"] as? String, let feedURL = URL(string: urlString.unquoted)  {
-			return feedURL
+			return NetworkPolicy.isHTTPS(feedURL) ? feedURL : nil
 		} else { // Maybe the app is built using DevMate
 			// Check for the DevMate framework
 			let frameworksURL = URL(fileURLWithPath: bundle.bundlePath, isDirectory: true).appendingPathComponent("Contents").appendingPathComponent("Frameworks")

@@ -6,86 +6,82 @@
 //  Copyright © 2019 Max Langer. All rights reserved.
 //
 
+// Modified for Squamifer Update, 2026-09-11. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+
 import Foundation
+import os
 
-/// The abstract update operation used for updating apps.
 class UpdateOperation: StatefulOperation, @unchecked Sendable {
-	
-	/// Encapsulates different states that may be active during the update process.
-	enum ProgressState {
-		/// No update is occurring at the moment.
-		case none
-		
-		/// The update is currently waiting to be executed. This may happen due to external constraints like the Mac App Store update queue.
-		case pending
-		
-		/// The download is currently initializing. This may be fetching update information from a server.
-		case initializing
-		
-		/// The new version is currently downloading. Loaded size defines the already downloaded bytes. Total size defines the final size of the download.
-		case downloading(loadedSize: Int64, totalSize: Int64)
-		
-		/// The update is being extracted. The extraction progress is given.
-		case extracting(progress: Double)
-		
-		/// The update is currently installing.
-		case installing
-		
-		/// An error occurred during updating.
-		case error(Error)
-		
-		/// The update is currently being cancelled.
-		case cancelling
-	}
-	
-	/// The app that is updated by this operation.
-	let bundleIdentifier: String
-	
-	/// The identifier of the updated app.
-	let appIdentifier: App.Bundle.Identifier
-	
-	/// The handler forwarding the current progress state.
-	var progressHandler: UpdateQueue.ProgressHandler? {
-		didSet {
-			// Notify immediately
-			self.progressHandler?(self.appIdentifier)
-		}
-	}
-	
-		/// The current update state.
-	var progressState: UpdateOperation.ProgressState = .pending {
-		didSet {
-			self.progressHandler?(self.appIdentifier)
-		}
-	}
+    enum ProgressState {
+        case none, pending, initializing
+        case downloading(loadedSize: Int64, totalSize: Int64)
+        case extracting(progress: Double)
+        case installing, validating
+        case error(Error)
+        case cancelling
+    }
+    let bundleIdentifier: String
+    let appIdentifier: App.Bundle.Identifier
+    var expectedVersion: Version?
+    var expectedTeamIdentifier: String?
+    var provider: App.Source = .none
+    var originalVersion: Version?
+    private(set) var validatedBundle: App.Bundle?
+    private var validationStarted = false
+    private let progressLock = NSLock()
+    private var storedState: ProgressState = .pending
+    private var generation = 0
+    var progressHandler: UpdateQueue.ProgressHandler?
+    var progressState: ProgressState {
+        get { progressLock.withLock { storedState } }
+        set {
+            guard !isFinished else { return }
+            let token = progressLock.withLock {
+                storedState = newValue
+                generation += 1
+                return generation
+            }
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.progressLock.withLock({ self.generation == token }) else { return }
+                self.progressHandler?(self.appIdentifier, newValue)
+            }
+        }
+    }
+    init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier) {
+        self.bundleIdentifier = bundleIdentifier
+        self.appIdentifier = appIdentifier
+        super.init()
+    }
+    override func execute() { progressState = .initializing }
+    override func cancel() {
+        guard !isFinished else { return }
+        super.cancel()
+        progressState = .cancelling
+    }
+    override func finish() {
+        guard Thread.isMainThread else { DispatchQueue.main.async { self.finish() }; return }
+        guard !isFinished else { return }
+        if error == nil, !isCancelled, let expectedVersion, !validationStarted {
+            validationStarted = true
+            progressState = .validating
+            DispatchQueue.global(qos: .utility).async {
+                do {
+                    let bundle = try InstallationValidator.validate(at: self.appIdentifier, bundleIdentifier: self.bundleIdentifier, version: expectedVersion, teamIdentifier: self.expectedTeamIdentifier)
+                    DispatchQueue.main.async {
+                        self.validatedBundle = bundle
+                        NotificationCenter.default.post(name: .squamiferDidValidateInstallation, object: bundle)
+                        self.finish()
+                    }
+                } catch { self.finish(with: error) }
+            }
+            return
+        }
+        progressState = error.map { .error($0) } ?? .none
+        Logger(subsystem: "fr.squamifer.Update", category: "updater").notice("operation.finish failed=\(self.error != nil) cancelled=\(self.isCancelled)")
+        super.finish()
+    }
+}
 
-	
-	/// Initializes the operation with the given app and progress handler.
-	init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier) {
-		self.bundleIdentifier = bundleIdentifier
-		self.appIdentifier = appIdentifier
-	}
-	
-	
-	// MARK: - Operation sub-classing
-	
-	override func execute() {
-		self.progressState = .initializing
-	}
-	
-	override func cancel() {
-		super.cancel()
-		self.progressState = .cancelling
-	}
-		
-	override func finish() {
-		if let error = self.error {
-			self.progressState = .error(error)
-		} else {
-			self.progressState = .none
-		}
-		
-		super.finish()
-	}
-	
+extension Notification.Name {
+    static let squamiferDidValidateInstallation = Notification.Name("fr.squamifer.Update.didValidateInstallation")
 }

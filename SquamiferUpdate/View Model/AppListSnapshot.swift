@@ -1,3 +1,4 @@
+import AppKit
 //
 //  AppListSnapshot.swift
 //  Latest

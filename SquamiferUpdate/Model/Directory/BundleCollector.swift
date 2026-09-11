@@ -6,98 +6,40 @@
 //  Copyright © 2024 Max Langer. All rights reserved.
 //
 
+// Modified for Squamifer Update, 2026-09-11. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+
 import Foundation
-import UniformTypeIdentifiers
 
-/// Gathers apps at a given URL.
+/// Reads fresh on-disk metadata without private CFBundle cache flushing.
 enum BundleCollector {
-	
-	/// Excluded subfolders that won't be checked.
-	private static let excludedSubfolders = Set(["Setapp"])
-	
-	/// Set of bundles that should not be included in Latest.
-	private static let excludedBundleIdentifiers = Set([
-		// Safari Web Apps
-		"com.apple.Safari.WebApp"
-	])
-	
-	@available(macOS 11.0, *)
-	private static let appExtension = UTType.applicationBundle.preferredFilenameExtension
-	
-	/// Returns a list of application bundles at the given URL.
-	static func collectBundles(at url: URL) -> [App.Bundle] {
-		let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles, .skipsPackageDescendants])
-		
-		var bundles = [App.Bundle]()
-		while let bundleURL = enumerator?.nextObject() as? URL {
-			guard !excludedSubfolders.contains(where: { bundleURL.path.contains($0) }) else {
-				enumerator?.skipDescendants()
-				continue
-			}
-			
-			if bundleURL.pathExtension == appExtension, let bundle = bundle(forAppAt: bundleURL) {
-				bundles.append(bundle)
-			}
-		}
+    static func collectBundles(at url: URL) -> [App.Bundle] {
+        let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles, .skipsPackageDescendants])
+        var results: [URL: App.Bundle] = [:]
+        while let candidate = enumerator?.nextObject() as? URL {
+            if candidate.lastPathComponent == "Setapp" { enumerator?.skipDescendants(); continue }
+            if let bundle = bundle(forAppAt: candidate) { results[bundle.identifier] = bundle }
+        }
+        return Array(results.values)
+    }
 
-		return bundles
-	}
-	
-	
-	// MARK: - Utilities
-		
-	/// Returns a bundle representation for the app at the given url, without Spotlight Metadata.
-	static private func bundle(forAppAt url: URL) -> App.Bundle? {
-		guard let appBundle = Bundle(url: url),
-			  let buildNumber = appBundle.uncachedBundleVersion,
-			  let identifier = appBundle.bundleIdentifier,
-			  let versionNumber = appBundle.versionNumber,
-			  let appName = appBundle.bundleName else {
-			return nil
-		}
-		
-		// Find update source
-		guard let source = UpdateCheckCoordinator.source(forAppAt: url) else {
-			return nil
-		}
-		
-		// Skip bundles which are explicitly excluded
-		guard !excludedBundleIdentifiers.contains(where: { identifier.contains($0) }) else {
-			return nil
-		}
-		
-		// Build version. Skip bundle if no version is provided.
-		let version = Version(versionNumber: VersionParser.parse(versionNumber: versionNumber), buildNumber: VersionParser.parse(buildNumber: buildNumber))
-		guard !version.isEmpty else {
-			return nil
-		}
-		
-		// Create bundle
-		return App.Bundle(version: version, name: appName, bundleIdentifier: identifier, fileURL: url, source: source)
-	}
-
-}
-
-fileprivate extension Bundle {
-	
-	/// Returns the bundle version which is guaranteed to be current.
-	var uncachedBundleVersion: String? {
-		let bundleRef = CFBundleCreate(.none, self.bundleURL as CFURL)
-		
-		// (NS)Bundle has a cache for (all?) properties, presumably to reduce disk access. Therefore, after updating an app, the old bundle version may be
-		// returned. Flushing the cache (private method) resolves this.
-		_CFBundleFlushBundleCaches(bundleRef)
-		
-		return infoDictionary?["CFBundleVersion"] as? String
-	}
-	
-	/// Returns the bundle name when working without Spotlight.
-	var bundleName: String? {
-		return infoDictionary?["CFBundleName"] as? String
-	}
-	
-	/// Returns the short version string when working without Spotlight.
-	var versionNumber: String? {
-		return infoDictionary?["CFBundleShortVersionString"] as? String
-	}
+    static func bundle(forAppAt input: URL) -> App.Bundle? {
+        guard input.isFileURL, input.pathExtension.lowercased() == "app" else { return nil }
+        let url = input.standardizedFileURL.resolvingSymlinksInPath()
+        let plist = url.appendingPathComponent("Contents/Info.plist")
+        guard let size = try? plist.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= 2_097_152,
+              let data = try? Data(contentsOf: plist),
+              let info = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+              let identifier = info["CFBundleIdentifier"] as? String, !identifier.isEmpty,
+              info["CFBundlePackageType"] as? String == "APPL" else { return nil }
+        // Isolate both the running manager and upstream's own self-update infrastructure.
+        guard identifier != "fr.squamifer.Update", identifier != "com.max-langer.Latest",
+              !identifier.hasPrefix("com.apple.Safari.WebApp") else { return nil }
+        let short = (info["CFBundleShortVersionString"] as? String).flatMap { VersionParser.parse(versionNumber: $0) }
+        let build = (info["CFBundleVersion"] as? String).flatMap { VersionParser.parse(buildNumber: $0) }
+        let version = Version(versionNumber: short, buildNumber: build)
+        guard !version.isEmpty else { return nil }
+        let name = (info["CFBundleDisplayName"] as? String) ?? (info["CFBundleName"] as? String) ?? url.deletingPathExtension().lastPathComponent
+        let source = UpdateCheckCoordinator.source(forAppAt: url) ?? .none
+        return App.Bundle(version: version, name: name, bundleIdentifier: identifier, fileURL: url, source: source)
+    }
 }

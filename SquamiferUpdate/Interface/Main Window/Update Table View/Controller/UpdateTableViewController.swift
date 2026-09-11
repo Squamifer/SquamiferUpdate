@@ -161,11 +161,7 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 		guard row >= 0 && row < self.apps.count else { return nil }
 		
 		if self.snapshot.isSectionHeader(at: row) {
-			guard let view = tableView.rowView(atRow: row, makeIfNecessary: false) else {
-				return UpdateGroupRowView()
-			}
-			
-			return view
+            return UpdateGroupRowView()
 		}
 		
 		return nil

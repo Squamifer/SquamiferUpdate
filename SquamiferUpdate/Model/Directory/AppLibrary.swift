@@ -6,94 +6,48 @@
 //  Copyright © 2022 Max Langer. All rights reserved.
 //
 
+// Modified for Squamifer Update, 2026-09-11. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+
 import Foundation
 
-/// Observes the local collection of apps and notifies its owner of changes.
-class AppLibrary {
-	
-	/// The handler to be called when apps change locally.
-	typealias UpdateHandler = ([App.Bundle]) -> Void
-	let updateHandler: UpdateHandler
-	
-	/// A list of all application bundles that are available locally.
-	var bundles: [App.Bundle] {
-		directories.flatMap { $0.value.bundles}
-	}
-		
-	private var directories = [URL: AppDirectory]()
-	
-	/// Initializes the library with the given handler for updates.
-	init(handler: @escaping UpdateHandler) {
-		self.updateHandler = handler
-	}
-	
-	private lazy var updateScheduler: DispatchSourceUserDataAdd = {
-		let scheduler = DispatchSource.makeUserDataAddSource(queue: .global())
-		
-		scheduler.setEventHandler() { [weak self] in
-			guard let self else { return }
-			
-			// Multiple content changes can, coalesc futher updates
-			Thread.sleep(forTimeInterval: 10)
-			
-			self.performUpdate()
-		}
-		
-		scheduler.activate()
-		return scheduler
-	}()
+/// Serial ownership and non-blocking coalescing of directory events.
+final class AppLibrary {
+    typealias UpdateHandler = ([App.Bundle]) -> Void
+    let updateHandler: UpdateHandler
+    private let queue = DispatchQueue(label: "fr.squamifer.Update.scanner.library", qos: .utility)
+    private var directories: [URL: AppDirectory] = [:]
+    private var pending: DispatchWorkItem?
+    private lazy var directoryStore = AppDirectoryStore { [weak self] in self?.startQuery() }
+    var bundles: [App.Bundle] { queue.sync { snapshot() } }
 
-	
-	// MARK: - Actions
-	
-	/// Starts the update checking process
-	func startQuery() {
-		DispatchQueue.global().async {
-			self.setupDirectoryObservers()
-		}
-	}
-		
-	private func setupDirectoryObservers() {
-		// Use a dispatch group for the initial setup to get contents for all directories before gathering apps
-		var dispatchGroup: DispatchGroup? = self.directories.isEmpty ? DispatchGroup() : nil
-		
-		// Setup directories
-		directories = Dictionary(uniqueKeysWithValues: directoryStore.URLs.compactMap { url in
-			// Skip unreachable directories
-			guard directoryStore.isReachable(url) else { return nil }
-			
-			dispatchGroup?.enter()
-			
-			// Reuse existing directory observations if possible
-			return (url, directories[url] ?? AppDirectory(url: url) {
-				if let dispatchGroup {
-					// Initial mode, notify dispatch group
-					dispatchGroup.leave()
-				} else {
-					// Schedule update
-					self.updateScheduler.add(data: 1)
-				}
-			})
-		})
-		
-		dispatchGroup?.notify(queue: .global()) {
-			// Call update immediately. Using the scheduler delays the update.
-			self.performUpdate()
-			dispatchGroup = nil
-		}
-	}
-	
-	private func performUpdate() {
-		updateHandler(bundles)
-	}
-
-	
-	
-	// MARK: - Directory Handling
-	
-	/// The store handling application directories.
-	private lazy var directoryStore = {
-		AppDirectoryStore(updateHandler: self.startQuery)
-	}()
-	
+    init(handler: @escaping UpdateHandler) { updateHandler = handler }
+    deinit { pending?.cancel() }
+    func startQuery() {
+        queue.async { [weak self] in
+            guard let self else { return }
+            let urls = Set(self.directoryStore.URLs.map { $0.standardizedFileURL.resolvingSymlinksInPath() })
+            self.directories = self.directories.filter { urls.contains($0.key) }
+            for url in urls where self.directories[url] == nil && self.directoryStore.isReachable(url) {
+                self.directories[url] = AppDirectory(url: url) { [weak self] in self?.schedule() }
+            }
+            self.schedule()
+        }
+    }
+    private func snapshot() -> [App.Bundle] {
+        var unique: [URL: App.Bundle] = [:]
+        directories.values.flatMap { $0.bundles }.forEach { unique[$0.identifier] = $0 }
+        return Array(unique.values)
+    }
+    private func schedule() {
+        queue.async { [weak self] in
+            guard let self else { return }
+            self.pending?.cancel()
+            let work = DispatchWorkItem { [weak self] in
+                guard let self else { return }
+                self.updateHandler(self.snapshot())
+            }
+            self.pending = work
+            self.queue.asyncAfter(deadline: .now() + .milliseconds(250), execute: work)
+        }
+    }
 }

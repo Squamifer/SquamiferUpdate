@@ -50,6 +50,16 @@ class UpdateCheckCoordinator {
 	static let shared = UpdateCheckCoordinator()
 	
 	
+    private var installationObserver: NSObjectProtocol?
+    init() {
+        installationObserver = NotificationCenter.default.addObserver(forName: .squamiferDidValidateInstallation, object: nil, queue: nil) { [weak self] notification in
+            guard let self, let bundle = notification.object as? App.Bundle else { return }
+            self.dataStore.refresh(bundle)
+            self.runUpdateCheck(on: [bundle])
+        }
+    }
+    deinit { if let installationObserver { NotificationCenter.default.removeObserver(installationObserver) } }
+
 	// MARK: - Update Checking
 	
 	/// Whether the checker is currently waiting for the initial update check.

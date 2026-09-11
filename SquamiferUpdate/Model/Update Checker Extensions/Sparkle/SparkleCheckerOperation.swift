@@ -62,19 +62,22 @@ class SparkleUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation, 
 	
 	override func execute() {
 		// Gather app and app bundle
-		guard let bundle = Bundle(identifier: self.app.bundleIdentifier) else {
+		guard let bundle = Bundle(url: self.app.fileURL) else {
 			self.finish(with: UpdateError.updateInfoUnavailable)
 			return
 		}
 		
 		DispatchQueue.main.async {
-			// Instantiate a new updater that performs the update
-			let updater = SPUUpdater(hostBundle: bundle, applicationBundle: bundle, userDriver: self, delegate: self)
+			guard !self.isCancelled, !self.isFinished else { self.finish(); return }
+            // Instantiate a new updater that performs the update
+			let updater = SPUUpdater(hostBundle: bundle, applicationBundle: Bundle.main, userDriver: self, delegate: self)
 			
+            self.updater = updater
 			do {
 				try updater.start()
 			} catch let error {
 				self.finish(with: error)
+                return
 			}
 			
 			updater.checkForUpdates()
@@ -83,6 +86,13 @@ class SparkleUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation, 
 		}
 	}
 	
+    override func finish() {
+        guard Thread.isMainThread else { DispatchQueue.main.async { self.finish() }; return }
+        updater = nil
+        super.finish()
+    }
+    override func cancel() { super.cancel(); finish() }
+
 	fileprivate func finish(with appcastItem: SUAppcastItem) {
 		let version = Version(versionNumber: appcastItem.displayVersionString, buildNumber: appcastItem.versionString)
 		
@@ -100,10 +110,21 @@ class SparkleUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation, 
 			releaseNotes = .url(url: url)
 		}
 		
-		// Build update
-		self.update = App.Update(app: self.app, remoteVersion: version, minimumOSVersion: minimumOSVersion, source: .sparkle, date: appcastItem.date, releaseNotes: releaseNotes, updateAction: .builtIn(block: { app in
-			UpdateQueue.shared.addOperation(SparkleUpdateOperation(bundleIdentifier: app.bundleIdentifier, appIdentifier: app.identifier))
-		}))
+        let action: App.Update.Action
+        if appcastItem.fileURL?.scheme == "https", !appcastItem.isMajorUpgrade,
+           let host = Bundle(url: app.fileURL), host.object(forInfoDictionaryKey: "SUPublicEDKey") is String {
+            action = .builtIn(block: { app in
+                let op = SparkleUpdateOperation(bundleIdentifier: app.bundleIdentifier, appIdentifier: app.identifier)
+                op.expectedVersion = version
+                op.originalVersion = app.version
+                op.provider = .sparkle
+                op.expectedTeamIdentifier = try? InstallationValidator.teamIdentifier(at: app.fileURL)
+                UpdateQueue.shared.addOperation(op)
+            })
+        } else {
+            action = .external(label: app.name, block: { $0.open() })
+        }
+        self.update = App.Update(app: self.app, remoteVersion: version, minimumOSVersion: minimumOSVersion, source: .sparkle, date: appcastItem.date, releaseNotes: releaseNotes, updateAction: action)
 
 		DispatchQueue.main.async(execute: {
 			self.finish()
@@ -121,13 +142,16 @@ extension SparkleUpdateCheckerOperation: SPUUserDriver {
 	}
 	
 	func showUpdateFound(with appcastItem: SUAppcastItem, state: SPUUserUpdateState, reply: @escaping (SPUUserUpdateChoice) -> Void) {
-		self.finish(with: appcastItem)
+		reply(.dismiss)
+        self.finish(with: appcastItem)
 	}
 		
 	func showUpdateNotFoundWithError(_ error: Error, acknowledgement: @escaping () -> Void) {
 		let nsError = error as NSError
 		if nsError.domain == SUSparkleErrorDomain && nsError.code == SUError.noUpdateError.rawValue, let appcastItem = nsError.userInfo[SPULatestAppcastItemFoundKey] as? SUAppcastItem {
 			self.finish(with: appcastItem)
+            acknowledgement()
+            return
 		}
 		
 		self.finish(with: error)

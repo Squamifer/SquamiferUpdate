@@ -1,3 +1,4 @@
+import AppKit
 //
 //  AppStoreUpdateCheckerOperation.swift
 //  Latest

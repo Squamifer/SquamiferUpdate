@@ -1,3 +1,4 @@
+import AppKit
 //
 //  AppListSettings.swift
 //  Latest

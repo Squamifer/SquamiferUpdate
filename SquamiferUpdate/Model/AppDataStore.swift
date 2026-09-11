@@ -38,39 +38,20 @@ class AppDataStore: AppProviding {
 	private var updateQueue = DispatchQueue(label: "DataStoreQueue")
 	
 	
-	init() {
-		self.updateScheduler = DispatchSource.makeUserDataAddSource(queue: .global())
-		self.setupScheduler()
-	}
+    init() {}
+    private var pendingNotification: DispatchWorkItem?
+    deinit { pendingNotification?.cancel() }
+    private func scheduleFilterUpdate() {
+        pendingNotification?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.notifyObservers(Array(self.apps))
+        }
+        pendingNotification = work
+        updateQueue.asyncAfter(deadline: .now() + .milliseconds(100), execute: work)
+    }
 
-	
-	// MARK: - Delegate Scheduling
 
-	/// Schedules an update notification.
-	private let updateScheduler: DispatchSourceUserDataAdd
-	
-	/// Sets up the scheduler.
-	private func setupScheduler() {
-		// Delay notifying observers to only let that notification occur in a certain interval
-		updateScheduler.setEventHandler() { [unowned self] in
-			updateQueue.sync {
-				let apps = Array(self.apps)
-				self.notifyObservers(apps)
-			}
-		
-			// Delay the next call for 0.6 seconds
-			Thread.sleep(forTimeInterval: 0.6)
-		}
-		
-		updateScheduler.activate()
-	}
-	
-	/// Schedules an filter update and notifies observers of the updated app list
-	private func scheduleFilterUpdate() {
-		self.updateScheduler.add(data: 1)
-	}
-	
-	
 	// MARK: - App Providing
 	
 	/// The collection holding all apps that have been found.
@@ -116,9 +97,11 @@ class AppDataStore: AppProviding {
 	/// Sets the given update for the given bundle and returns the combined object.
 	func set(_ update: Result<App.Update, Error>?, for bundle: App.Bundle) -> App {
 		self.updateQueue.sync {
-			guard let oldApp = self.apps.first(where: { $0.bundle == bundle }) else {
-				fatalError("App not in data store")
-			}
+			guard let oldApp = self.apps.first(where: { $0.identifier == bundle.identifier }) else {
+                // A scan may remove the app while its network request is finishing.
+                return App(bundle: bundle, update: update, isIgnored: false)
+            }
+            guard oldApp.bundle == bundle else { return oldApp }
 			
 			let app = App(bundle: bundle, update: update, isIgnored: oldApp.isIgnored)
 			self.update(app)
@@ -127,6 +110,14 @@ class AppDataStore: AppProviding {
 		}
 	}
 	
+    /// Explicit verified post-install refresh, independent of filesystem watcher delivery.
+    func refresh(_ bundle: App.Bundle) {
+        updateQueue.sync {
+            guard let old = apps.first(where: { $0.identifier == bundle.identifier }) else { return }
+            update(old.with(bundle: bundle))
+        }
+    }
+
 	/// Replaces an existing app entry in the data store with the given one.
 	private func update(_ app: App) {
 		if let oldApp = self.apps.first(where: { $0.identifier == app.identifier }) {

@@ -51,13 +51,17 @@ class HomebrewCheckerOperation: StatefulOperation, UpdateCheckerOperation, @unch
 			return
 		}
 		
-		repository.updateInfo(for: bundle) { bundle, version, minimumOSVersion in
-			defer { self.finish() }
-			guard let version else { return }
-			self.update = App.Update(app: bundle, remoteVersion: version, minimumOSVersion: minimumOSVersion, source: .homebrew, date: nil, releaseNotes: nil, updateAction: .external(label: bundle.name, block: { app in
-				app.open()
-			}))
-		}
+        repository.updateInfo(for: bundle) { result in
+            guard !self.isCancelled else { self.finish(); return }
+            switch result {
+            case .success(let entry):
+                if let entry {
+                    self.update = App.Update(app: self.bundle, remoteVersion: entry.version, minimumOSVersion: entry.minimumOSVersion, source: .homebrew, date: nil, releaseNotes: nil, updateAction: .checkOnly)
+                }
+                self.finish()
+            case .failure(let error): self.finish(with: error)
+            }
+        }
 	}
 	
 }

@@ -124,7 +124,7 @@ class UpdateButton: NSButton {
 		switch state {
 		case .none:
 			if let app = self.app, self.showActionButton {
-				self.updateInterfaceVisibility(with: app.updateAvailable ? .update : .open)
+				self.updateInterfaceVisibility(with: app.updateAvailable && app.capability != .checkOnly && app.capability != .unsupported ? .update : .open)
 			} else {
 				self.updateInterfaceVisibility(with: .none)
 			}
@@ -141,7 +141,7 @@ class UpdateButton: NSButton {
 			self.updateInterfaceVisibility(with: .progress)
 			
 			// Downloading goes to 75% of the progress
-			self.contentCell.updateProgress = (Double(loadedSize) / Double(totalSize)) * 0.75
+			self.contentCell.updateProgress = totalSize > 0 ? min(1, Double(loadedSize) / Double(totalSize)) : 0
 			
 			let byteFormatter = ByteCountFormatter()
 			byteFormatter.countStyle = .file
@@ -153,10 +153,10 @@ class UpdateButton: NSButton {
 			self.updateInterfaceVisibility(with: .progress)
 			
 			// Extracting goes to 95%
-			self.contentCell.updateProgress = 0.75 + (progress * 0.25)
+			self.contentCell.updateProgress = min(1, max(0, progress))
 			self.toolTip = NSLocalizedString("ExtractingUpdateStatus", comment: "Update progress state of extracting the downloaded update")
 		
-		case .installing:
+		case .installing, .validating:
 			self.updateInterfaceVisibility(with: .indeterminate)
 			self.toolTip = NSLocalizedString("InstallingUpdateStatus", comment: "Update progress state of installing an update")
 		
@@ -187,7 +187,7 @@ class UpdateButton: NSButton {
 		var image: NSImage?
 		switch state {
 		case .update:
-			title = NSLocalizedString("UpdateAction", comment: "Action to update a given app.")
+			title = self.app?.usesBuiltInUpdater == true ? NSLocalizedString("UpdateAction", comment: "Update") : String(format: NSLocalizedString("ExternalUpdateAction", comment: "Open external updater"), self.app?.externalUpdaterName ?? self.app?.name ?? "")
 		case .open:
 			title = NSLocalizedString("OpenAction", comment: "Action to open a given app.")
 		case .error:
@@ -214,7 +214,7 @@ class UpdateButton: NSButton {
 			self.app?.performUpdate()
 		case .open:
 			self.app?.open()
-		case .progress:
+		case .progress, .indeterminate:
 			self.app?.cancelUpdate()
 		case .error:
 			self.presentErrorModally()

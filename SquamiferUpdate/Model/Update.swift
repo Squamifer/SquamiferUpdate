@@ -65,7 +65,7 @@ extension App {
 		
 		/// Whether the update is performed using a built in updater.
 		var usesBuiltInUpdater: Bool {
-			externalUpdaterName == nil || source == .appStore
+			if case .builtIn = updateAction { true } else { false }
 		}
 		
 		/// The name of the external updater used to update this app.
@@ -79,11 +79,11 @@ extension App {
 		/// Updates the app.
 		final func perform(isBulkUpdate: Bool) {
 			guard !self.isUpdating else {
-				fatalError("Attempt to perform update on app that is already updating.")
+				return
 			}
 			
 			guard self.updateAvailable else {
-				fatalError("Attempt to perform update on app that is already up to date.")
+				return
 			}
 			
 			self.updateAction.perform(with: self.app, isBulkUpdate: isBulkUpdate)
@@ -100,10 +100,10 @@ extension App {
 		/// Returns a sanitized update for the given app bundle.
 		func sanitized(for bundle: App.Bundle) -> Update {
 			let version = remoteVersion.sanitize(with: bundle.version)
-			guard version != remoteVersion else { return self }
+			guard version != remoteVersion || app !== bundle else { return self }
 			
 			// Modify just the remote version
-			return Update(app: app, remoteVersion: version, minimumOSVersion: minimumOSVersion, source: source, date: date, releaseNotes: releaseNotes, updateAction: updateAction)
+			return Update(app: bundle, remoteVersion: version, minimumOSVersion: minimumOSVersion, source: source, date: date, releaseNotes: releaseNotes, updateAction: updateAction)
 		}
 		
 		
@@ -151,6 +151,7 @@ extension App.Update {
 		
 		/// The update will be performed within this app.
 		case builtIn(block: UpdateAction)
+        case checkOnly
 		
 		/// No updater is available to update this app. An external program will be launched to perform the update.
 		case external(label: String, block: UpdateAction)
@@ -160,6 +161,7 @@ extension App.Update {
 			switch self {
 			case .builtIn(let block):
 				block(bundle)
+            case .checkOnly: break
 			case .external(_, let block):
 				if !isBulkUpdate { block(bundle) }
 			}

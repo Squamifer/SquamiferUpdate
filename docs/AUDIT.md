@@ -37,3 +37,13 @@ Public issue reports are signals, not proof of reproduction on this Mac. Reviewe
 ## Validation boundaries
 
 Read-only scanning is allowed. Builds and tests must not register a daemon, acquire privileges, install packages, modify real applications, publish, or access remote credentials. Successful Debug execution is not proof of Developer ID distribution, notarization, App Store private API compatibility, or human visual acceptance.
+
+## Remediation — scanner and engine milestone
+
+The broad helper RPC and its shell/pkg/receipt writes have been removed. Only `serviceStatus` remains. Registration is disabled; App Store actions are explicitly external. CommerceKit and StoreFoundation are no longer linked by the app; historical headers remain available for the audit.
+
+Sparkle is pinned to **2.9.6**, verified against the [official release](https://github.com/sparkle-project/Sparkle/releases/tag/2.9.6), which includes installer security fixes. Fresh target URLs, main-thread lifecycle, at-most-once cancellation callbacks and invalidated delayed progress replace the upstream races. Major upgrades or missing publisher EdDSA configuration use an external action. Successful operations validate the exact installed bundle/version and publisher team when provided, then explicitly refresh the store.
+
+Fresh public plist reads replace private CFBundle flushing; scanner directory state is serialized, callbacks coalesced without sleeps, file descriptors closed, and paths deduplicated. App/bundle equality and hashing use consistent installed identity/version. The retained Version type compares incomplete provider metadata and is no longer Hashable; ordering delegates normalized numerals to Sparkle's comparator. UI row reuse and the unsafe CVDisplayLink allocation path were replaced.
+
+Catalog loading is serialized, parses entries independently, preserves HTTP errors, requires name plus identifier for a catalog association and uses a local exclusion list. This still provides check-only metadata, not Homebrew ownership proof. 62 tests passed; see VALIDATION.

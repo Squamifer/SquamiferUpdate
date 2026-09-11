@@ -6,64 +6,39 @@
 //  Copyright © 2018 Max Langer. All rights reserved.
 //
 
-import Cocoa
+// Modified for Squamifer Update, 2026-09-11. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
 
-/// The folder listener listens for changes in the given directory and then runs the update checker on changes
-class AppDirectory {
-	
-	/// The url on which the listener reacts to changes on
-	let url : URL
-	
-	/// The bundles collected within this directory.
-	var bundles = [App.Bundle]() {
-		didSet {
-			handler()
-		}
-	}
-	
-	typealias UpdateHandler = () -> Void
-	
-	/// The handler to be called once the directory contents change.
-	let handler: UpdateHandler
-	
-	/// The queue on which updates to the collection are being performed.
-	private var collectionQueue = DispatchQueue(label: "DataStoreQueue")
+import Foundation
+import os
 
-	
-	/// The file system listener
-	private lazy var listener : DispatchSourceFileSystemObject = {
-		let descriptor = open((self.url as NSURL).fileSystemRepresentation, O_EVTONLY)
-		guard descriptor != -1 else { fatalError("Unable to open folder at url") }
-		
-		let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: descriptor,
-															   eventMask: .write)
-		
-		source.setEventHandler(handler: collectBundles)
-		
-		return source
-	}()
-	
-	/// Initializes the class and resumes the listener automatically
-	init(url: URL, updateHandler: @escaping UpdateHandler) {
-		self.url = url
-		self.handler = updateHandler
-		
-		resumeTracking()
-	}
-	
-	deinit {
-		listener.cancel()
-	}
-	
-	/// Resumes tracking if it is not already running
-	private func resumeTracking() {
-		listener.activate()
-		collectBundles()
-	}
-	
-	/// Triggers an update run
-	private func collectBundles() {
-		bundles = BundleCollector.collectBundles(at: self.url)
-	}
-	
+/// All directory state lives on its serial collection queue.
+final class AppDirectory {
+    let url: URL
+    private let queue = DispatchQueue(label: "fr.squamifer.Update.scanner.directory", qos: .utility)
+    private var storedBundles: [App.Bundle] = []
+    private var listener: DispatchSourceFileSystemObject?
+    private let handler: () -> Void
+    var bundles: [App.Bundle] { queue.sync { storedBundles } }
+
+    init(url: URL, updateHandler: @escaping () -> Void) {
+        self.url = url
+        self.handler = updateHandler
+        let descriptor = open(url.path, O_EVTONLY | O_CLOEXEC)
+        if descriptor >= 0 {
+            let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: descriptor, eventMask: [.write, .rename, .delete], queue: queue)
+            source.setEventHandler { [weak self] in self?.collect() }
+            source.setCancelHandler { close(descriptor) }
+            listener = source
+            source.activate()
+        } else {
+            Logger(subsystem: "fr.squamifer.Update", category: "scanner").error("scanner.directory.open_failed errno=\(errno)")
+        }
+        queue.async { [weak self] in self?.collect() }
+    }
+    deinit { listener?.cancel() }
+    private func collect() {
+        storedBundles = BundleCollector.collectBundles(at: url)
+        // Never invoke the owner while holding the directory executor.
+        DispatchQueue.global(qos: .utility).async(execute: handler)
+    }
 }

@@ -77,12 +77,13 @@ enum VersionParser {
 	}
 
 	private static func parse(_ versionString: String, using patterns: [Pattern]) -> Version {
-		patterns.reduce(Version(versionNumber: nil, buildNumber: nil)) { partialResult, pattern in
+		guard versionString.utf16.count <= 512 else { return Version(versionNumber: nil, buildNumber: nil) }
+        return patterns.reduce(Version(versionNumber: nil, buildNumber: nil)) { partialResult, pattern in
 			if partialResult.versionNumber != nil || partialResult.buildNumber != nil {
 				return partialResult
 			}
 			
-			guard let match = pattern.regex.firstMatch(in: versionString, range: .init(location: 0, length: versionString.count)) else {
+			guard let match = pattern.regex.firstMatch(in: versionString, range: .init(location: 0, length: versionString.utf16.count)) else {
 				return partialResult
 			}
 	
@@ -125,7 +126,9 @@ extension VersionParser {
 				return nil
 			}
 			
-			return (versionString as NSString).substring(with: match.range(at: index))
+			let range = match.range(at: index)
+            guard range.location != NSNotFound else { return nil }
+            return (versionString as NSString).substring(with: range)
 		}
 	}
 

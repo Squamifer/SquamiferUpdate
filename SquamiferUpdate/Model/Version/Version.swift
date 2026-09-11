@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import Sparkle
 
 /**
  A Version represents a single version of an app. It contains both the version number and the build number to uniquely
@@ -15,7 +16,7 @@ import Foundation
  Also, if the two versions are the same, or the strings are not parsable, the build numbers get compared.
  This class is very much work in progress and needs some deep thoughts on edge cases and a more clever implementation
  */
-struct Version : Hashable, Comparable {
+struct Version : Comparable {
 	
 	/// The version number itself
 	let versionNumber : String?
@@ -49,14 +50,6 @@ struct Version : Hashable, Comparable {
 	}
 	
 	
-	// MARK: - Hashing
-	
-	func hash(into hasher: inout Hasher) {
-		hasher.combine(versionNumber)
-		hasher.combine(buildNumber)
-	}
-	
-	
 	// MARK: - Private
 	
 	/// An enum describing the result of an comparison.
@@ -70,7 +63,7 @@ struct Version : Hashable, Comparable {
 		var v2 : String?
 		
 		// Only allow build number checks if build- and version number actually differ
-		let allowBuildNumberCheck = lhs.buildNumber != lhs.versionNumber
+		let allowBuildNumberCheck = lhs.buildNumber != lhs.versionNumber && rhs.buildNumber != rhs.versionNumber
 		if allowBuildNumberCheck, let b1 = lhs.buildNumber, let b2 = rhs.buildNumber {
 			v1 = b1
 			v2 = b2
@@ -79,84 +72,15 @@ struct Version : Hashable, Comparable {
 			v2 = rhs.versionNumber
 		}
 		
-		guard let c1 = v1?.components(), let c2 = v2?.components() else {
-			return .undefined
-		}
-		
-		let count1 = c1.count
-		let count2 = c2.count
-		for i in 0..<min(count1, count2) {
-			guard case .component(let component1) = c1[i], case .component(let component2) = c2[i] else { continue }
-			
-			let atomsCount1 = component1.count
-			let atomsCount2 = component2.count
-			for i in 0..<min(atomsCount1, atomsCount2) {
-				let component1 = component1[i]
-				let component2 = component2[i]
-				
-				// Compare numbers
-				if case .number(let value1) = component1, case .number(let value2) = component2 {
-					if value1 > value2 {
-						return .newer // Think "1.3" vs "1.2"
-					} else if value2 > value1 {
-						return .older // Think "1.2" vs "1.3"
-					}
-				}
-				
-				// Compare letters
-				else if case .string(let value1) = component1, case .string(let value2) = component2 {
-					switch value1.compare(value2) {
-					case .orderedAscending:
-						return .older // Think "1.2A" vs "1.2B"
-					case .orderedDescending:
-						return .newer // Think "1.2B" vs "1.2A"
-					default: ()
-					}
-				}
-				
-				
-				// Not the same type? Now we have to do some validity checking
-				else if case .string(_) = component1 {
-					return .older // Think "1.2A" vs "1.2.2"
-				}
-				
-				else if case .string(_) = component2 {
-					return .newer // Think "1.2.3" vs "1.2A"
-				}
-				
-				
-				// One is a number and the other is a period. The period is invalid
-				else if case .number(_) = component1 {
-					return .older // Think "1.2.." vs "1.2.0"
-				}
-				
-				else if case .number(_) = component2 {
-					return .newer // Think "1.2.3" vs "1.2.."
-				}
-			}
-		}
-		
-		// The versions are equal up to the point where they both still have parts
-		// Lets check to see if one is larger than the other
-		if count1 != count2 {
-			let l = count1 > count2
-			let longerComponents = (l ? c1 : c2)[(l ? count2 : count1)...]
-			guard case .component(let atoms) = longerComponents.first(where: { if case .component(_) = $0 { true } else { false } }) else {
-				return .equal // Think "1.2" vs "1.2."
-			}
-			
-			if case .number(let number) = atoms.first {
-				if number == 0 {
-					return .equal // Think "1.2" vs "1.2.0"
-				}
-				
-				return l ? .newer : .older // Think "1.2" vs "1.2.2"
-			}
-			
-			return l ? .older : .newer // Think "1.2" vs "1.2A"
-		}
-		
-		return .equal // Think "1.2" vs "1.2"
+        guard let v1, let v2, !v1.isEmpty, !v2.isEmpty else { return .undefined }
+        let normalized1 = v1.map { $0.wholeNumberValue.map(String.init) ?? String($0) }.joined()
+        let normalized2 = v2.map { $0.wholeNumberValue.map(String.init) ?? String($0) }.joined()
+        switch SUStandardVersionComparator.default.compareVersion(normalized1, toVersion: normalized2) {
+        case .orderedAscending: return .older
+        case .orderedDescending: return .newer
+        case .orderedSame: return .equal
+        }
+
 	}
 }
 
@@ -201,7 +125,11 @@ fileprivate extension String {
 			}
 			
 			else {
-				fatalError("Unable to parse version string: \(self)")
+				// Consume an unrecognized character instead of trapping on publisher metadata.
+                let index = scanner.currentIndex
+                let next = self.index(after: index)
+                currentAtoms.append(.string(value: String(self[index..<next])))
+                scanner.currentIndex = next
 			}
 		}
 		

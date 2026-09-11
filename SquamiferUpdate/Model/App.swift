@@ -264,7 +264,7 @@ extension App {
 extension App: Hashable {
 	
 	static func ==(lhs: App, rhs: App) -> Bool {
-		return lhs.identifier == rhs.identifier && lhs.version == rhs.version
+		return lhs.identifier == rhs.identifier && lhs.version.versionNumber == rhs.version.versionNumber && lhs.version.buildNumber == rhs.version.buildNumber
 	}
 	
 	/// Exclude the number of apps from the function

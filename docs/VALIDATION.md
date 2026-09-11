@@ -17,3 +17,13 @@
 Workflow fixes found during validation: tests need private module include paths; build products in Documents acquired FinderInfo attributes that prevented codesign. Products now live under Library/Caches. No stripping of source files or system security changes required.
 
 Known remaining work: helper's broad package API must be disabled/replaced before installation use; Sparkle lifecycle/scanner/hash/repository defects listed in AUDIT; capabilities/history/Homebrew installation not implemented yet; visual design not human approved; no Developer ID/notarization/distribution validation. The foundation build is not a claim that those later milestones are complete.
+
+## Scanner/engine milestone — 2026-09-11
+
+- `./script/build_and_run.sh --test`: **62 passed / 0 failed / 0 skipped**, result `.build/Test-20260911-043925.xcresult`, confirmed by xcresulttool.
+- All 25 original tests retained; 37 additional tests cover temporary-bundle scanning, symlink deduplication, version refresh, equality/hash, late network results, capabilities, external bulk exclusion, metadata/publisher validation rejection, HTTP failures, malformed/ambiguous catalog data, Unicode/long versions, async lifecycle, cancellation, persistent terminal errors and Sparkle progress/cancellation regressions.
+- Sparkle 2.9.6 requires a clean precompiled-module cache after replacing 2.5.1. Previous generated caches were moved aside; source and user applications untouched.
+- Real Debug launch verified; native accessibility/screenshot inspection shows the completed scan. No actual application update was initiated.
+- Build warns only about skipped AppIntents metadata in the incremental validation run. No test skips or suppressed failures.
+- Capability policy limits App Store to its official external updater and catalog associations to check-only. Installation helper cannot write files or execute packages.
+- Integration limitation: installation on real third-party applications, privileged XPC registration, power/sleep stress and human visual review remain untested. Version/signature tests use controlled fixtures; they do not prove every publisher's feed works.

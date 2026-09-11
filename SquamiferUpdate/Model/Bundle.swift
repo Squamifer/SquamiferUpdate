@@ -81,7 +81,7 @@ extension App {
 			coder.encode(self.version.versionNumber, forKey: "versionNumber")
 			coder.encode(self.version.buildNumber, forKey: "buildNumber")
 			coder.encode(self.name, forKey: "name")
-			coder.encode(self.identifier, forKey: "bundleIdentifier")
+			coder.encode(self.bundleIdentifier, forKey: "bundleIdentifier")
 			coder.encode(self.fileURL, forKey: "fileURL")
 			coder.encode(self.source.rawValue, forKey: "source")
 		}
@@ -92,14 +92,15 @@ extension App {
 extension App.Bundle: Equatable {
     /// Compares two apps on equality
     static func ==(lhs: App.Bundle, rhs: App.Bundle) -> Bool {
-        return lhs.fileURL == rhs.fileURL
+        return lhs.fileURL == rhs.fileURL && lhs.version.versionNumber == rhs.version.versionNumber && lhs.version.buildNumber == rhs.version.buildNumber
     }
 }
 
 extension App.Bundle: Hashable {
 	func hash(into hasher: inout Hasher) {
 		hasher.combine(self.identifier)
-		hasher.combine(self.version)
+		hasher.combine(self.version.versionNumber)
+		hasher.combine(self.version.buildNumber)
 	}
 }
 

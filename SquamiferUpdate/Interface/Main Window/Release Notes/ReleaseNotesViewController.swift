@@ -199,9 +199,9 @@ class ReleaseNotesViewController: NSViewController {
 		}
 		
 		// Support state
-		self.supportStateButton.isHidden = !(AppListSettings.shared.includeUnsupportedApps || AppListSettings.shared.includeAppsWithLimitedSupport)
+		self.supportStateButton.isHidden = false
 		if !self.supportStateButton.isHidden {
-			self.supportStateButton.title = app.source.supportState.compactLabel
+			self.supportStateButton.title = app.capability.label
 			self.supportStateButton.image = app.source.supportState.statusImage
 		}
 		

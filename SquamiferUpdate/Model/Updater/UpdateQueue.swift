@@ -6,113 +6,55 @@
 //  Copyright © 2019 Max Langer. All rights reserved.
 //
 
+// Modified for Squamifer Update, 2026-09-11. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+
 import Foundation
 
-/// The queue where update operations are scheduled on.
-class UpdateQueue: OperationQueue, @unchecked Sendable {
-	
-	// MARK: - Initialization
-	private override init() {
-		super.init()
-		
-		self.maxConcurrentOperationCount = 3
-	}
-	
-	/// The shared instance of the queue.
-	static let shared = UpdateQueue()
-	
-	
-	// MARK: - Public Methods
-	
-	/// The handler forwarding the current progress state.
-	typealias ProgressHandler = (_: App.Bundle.Identifier) -> Void
-	
-	/// Cancels the update operation for the given app.
-	func cancelUpdate(for identifier: App.Bundle.Identifier) {
-		guard let operation = self.operation(for: identifier) else { return }
-		operation.cancel()
-	}
-	
-	/// Whether the queue contains an update operation for the given app.
-	func contains(_ identifier: App.Bundle.Identifier) -> Bool {
-		return self.operation(for: identifier) != nil
-	}
-	
-	/// Returns the state for a given app.
-	func state(for identifier: App.Bundle.Identifier) -> UpdateOperation.ProgressState {
-		return self.operation(for: identifier)?.progressState ?? .none
-	}
-	
-	override func addOperation(_ op: Operation) {
-		// Abort if the operation is of an unknown type
-		guard let operation = op as? UpdateOperation else {
-			assertionFailure("Added unknown operation \(op.self) to update queue.")
-			return
-		}
-		
-		// Abort if the app is already in the queue
-		if !self.contains(operation.appIdentifier) {
-			super.addOperation(op)
-			
-			operation.progressHandler = { identifier in
-				self.notifyObservers(for: identifier)
-			}
-		}
-	}
-	
-	
-	// MARK: - Observer Handling
-	
-	/// The handler for notifying observers about changes to the update state.
-	typealias ObserverHandler = (_: UpdateOperation.ProgressState) -> Void
-
-	/// A mapping of observers associated with apps.
-	private var observers = [App.Bundle.Identifier : [NSObject: ObserverHandler]]()
-	
-	/// Adds the observer if it is not already registered.
-	func addObserver(_ observer: NSObject, to identifier: App.Bundle.Identifier, handler: @escaping ObserverHandler) {
-		var observers = self.observers[identifier] ?? [:]
-		
-		// Only add the observer, if it is not already installed.
-		guard observers[observer] == nil else {
-			return
-		}
-		
-		observers[observer] = handler
-		
-		// Call handler immediately to propagate initial state
-		handler(self.state(for: identifier))
-		
-		// Update observers
-		self.observers[identifier] = observers
-	}
-	
-	/// Removes the observer.
-	func removeObserver(_ observer: NSObject, for identifier: App.Bundle.Identifier) {
-		self.observers[identifier]?.removeValue(forKey: observer)
-	}
-		
-	/// Notifies observers about state changes.
-	private func notifyObservers(for identifier: App.Bundle.Identifier) {
-		let state = self.state(for: identifier)
-		
-		DispatchQueue.main.async {
-			self.observers[identifier]?.forEach { (key: NSObject, handler: UpdateQueue.ObserverHandler) in
-				handler(state)
-			}
-		}
-	}
-	
-	
-	// MARK: - Helper
-	
-	/// Returns the operation for the given app.
-	private func operation(for identifier: App.Bundle.Identifier) -> UpdateOperation? {
-		guard let updateOperations = self.operations as? [UpdateOperation] else {
-			fatalError("Unknown operations in update queue")
-		}
-				
-		return updateOperations.first(where: { $0.appIdentifier == identifier })
-	}
-		
+/// Retains terminal errors after an Operation leaves the system queue.
+final class UpdateQueue: OperationQueue, @unchecked Sendable {
+    static let shared = UpdateQueue()
+    private let lock = NSRecursiveLock()
+    private var active: [URL: UpdateOperation] = [:]
+    private var states: [URL: UpdateOperation.ProgressState] = [:]
+    private var observers: [URL: [NSObject: ObserverHandler]] = [:]
+    typealias ProgressHandler = (URL, UpdateOperation.ProgressState) -> Void
+    typealias ObserverHandler = (UpdateOperation.ProgressState) -> Void
+    override init() { super.init(); maxConcurrentOperationCount = 3; name = "fr.squamifer.Update.queue" }
+    func cancelUpdate(for identifier: URL) { lock.withLock { active[identifier] }?.cancel() }
+    func contains(_ identifier: URL) -> Bool { lock.withLock { active[identifier]?.isFinished == false } }
+    func state(for identifier: URL) -> UpdateOperation.ProgressState { lock.withLock { states[identifier] ?? .none } }
+    override func addOperation(_ op: Operation) {
+        guard let operation = op as? UpdateOperation else { return }
+        lock.lock()
+        guard active[operation.appIdentifier] == nil else { lock.unlock(); return }
+        active[operation.appIdentifier] = operation
+        states[operation.appIdentifier] = .pending
+        operation.progressHandler = { [weak self] id, state in self?.publish(state, for: id) }
+        let completion = operation.completionBlock
+        operation.completionBlock = { [weak self, weak operation] in
+            completion?()
+            guard let self, let operation else { return }
+            let state = operation.progressState
+            self.lock.withLock { _ = self.active.removeValue(forKey: operation.appIdentifier) }
+            self.publish(state, for: operation.appIdentifier)
+        }
+        // Install callbacks before starting, under one admission lock.
+        super.addOperation(operation)
+        lock.unlock()
+        publish(.pending, for: operation.appIdentifier)
+    }
+    func addObserver(_ observer: NSObject, to identifier: URL, handler: @escaping ObserverHandler) {
+        lock.withLock { observers[identifier, default: [:]][observer] = handler }
+        let value = state(for: identifier)
+        DispatchQueue.main.async { handler(value) }
+    }
+    func removeObserver(_ observer: NSObject, for identifier: URL) { lock.withLock { _ = observers[identifier]?.removeValue(forKey: observer) } }
+    private func publish(_ state: UpdateOperation.ProgressState, for identifier: URL) {
+        lock.withLock { states[identifier] = state }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let (current, handlers) = self.lock.withLock { (self.states[identifier] ?? .none, Array(self.observers[identifier]?.values ?? [:].values)) }
+            handlers.forEach { $0(current) }
+        }
+    }
 }

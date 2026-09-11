@@ -38,9 +38,14 @@ class SupportStatusInfoViewController: NSViewController {
 		guard let app else { return }
 		
 		statusImageView.image = app.source.supportState.statusImage
-		titleLabel.stringValue = app.source.supportState.label
+		titleLabel.stringValue = app.capability.label
 		
-		switch app.source.supportState {
+        if app.source == .appStore {
+            descriptionLabel.stringValue = NSLocalizedString("AppStoreExternalExplanation", comment: "External App Store updates")
+            reportIssueButton.isHidden = true
+            return
+        }
+        switch app.source.supportState {
 		case .none:
 			descriptionLabel.stringValue = NSLocalizedString("NoSupportDescription", comment: "Description for apps without support.")
 			reportIssueButton.isHidden = true

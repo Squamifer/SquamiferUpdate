@@ -26,8 +26,6 @@
 		5039DE8D22CAA2790088B39B /* AppStoreUpdateOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5039DE8C22CAA2790088B39B /* AppStoreUpdateOperation.swift */; };
 		503A5C0D2F14528500471DAA /* UpdateInstallHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 503A5C0B2F14527800471DAA /* UpdateInstallHelper.swift */; };
 		5040D45C28DBB753009BF379 /* HomebrewCheckerOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5040D45A28DBB753009BF379 /* HomebrewCheckerOperation.swift */; };
-		5048574022C81DD000C52C48 /* CommerceKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5048573F22C81DCF00C52C48 /* CommerceKit.framework */; };
-		5048574222C81DF900C52C48 /* StoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5048574122C81DF800C52C48 /* StoreFoundation.framework */; };
 		504FB4AC2B76CA77009C73E9 /* AppLocationViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504FB4AB2B76CA77009C73E9 /* AppLocationViewController.swift */; };
 		505062232F0DBECC00998F84 /* UpdateInstallerProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 505062222F0DBECC00998F84 /* UpdateInstallerProtocol.swift */; };
 		505062242F0DBECC00998F84 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 505062202F0DBECC00998F84 /* main.swift */; };
@@ -89,6 +87,10 @@
 		50FEB87D2B1BE630006FB75D /* OSVersionTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50FEB87C2B1BE630006FB75D /* OSVersionTest.swift */; };
 		50FEB87F2B1BE67F006FB75D /* VersionSanitizationTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50FEB87E2B1BE67E006FB75D /* VersionSanitizationTest.swift */; };
 		50FEB8812B1D2402006FB75D /* ExcludedAppIdentifiers.plist in Resources */ = {isa = PBXBuildFile; fileRef = 50FEB8802B1D2402006FB75D /* ExcludedAppIdentifiers.plist */; };
+		7170A1BF2FA91E42DD562DE8 /* InstallationValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB3BAF6000A25464544E5016; };
+		075B853EB5CF6B572B8533EA /* UpdateCapability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8234C3CDDF2DBE83F6EEB84B; };
+		6F4E0F18BB6F864C9CD27B05 /* NetworkPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE297FE24F547817C43906DC; };
+		9B42F0D610AD01273BFF4E50 /* EngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8993647EB887C19CC01F67EC; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -384,6 +386,10 @@
 		50FEB87C2B1BE630006FB75D /* OSVersionTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSVersionTest.swift; sourceTree = "<group>"; };
 		50FEB87E2B1BE67E006FB75D /* VersionSanitizationTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VersionSanitizationTest.swift; sourceTree = "<group>"; };
 		50FEB8802B1D2402006FB75D /* ExcludedAppIdentifiers.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = ExcludedAppIdentifiers.plist; sourceTree = "<group>"; };
+		DB3BAF6000A25464544E5016 /* InstallationValidator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/InstallationValidator.swift"; sourceTree = SOURCE_ROOT; };
+		8234C3CDDF2DBE83F6EEB84B /* UpdateCapability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/UpdateCapability.swift"; sourceTree = SOURCE_ROOT; };
+		CE297FE24F547817C43906DC /* NetworkPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/NetworkPolicy.swift"; sourceTree = SOURCE_ROOT; };
+		8993647EB887C19CC01F67EC /* EngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/EngineTests.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -391,9 +397,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				5048574222C81DF900C52C48 /* StoreFoundation.framework in Frameworks */,
 				509B30EE28DBB17D00DDAA2E /* Sparkle in Frameworks */,
-				5048574022C81DD000C52C48 /* CommerceKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -428,6 +432,10 @@
 		50290E681E53EB6A00133E3D = {
 			isa = PBXGroup;
 			children = (
+				8993647EB887C19CC01F67EC /* EngineTests.swift */,
+				CE297FE24F547817C43906DC /* NetworkPolicy.swift */,
+				8234C3CDDF2DBE83F6EEB84B /* UpdateCapability.swift */,
+				DB3BAF6000A25464544E5016 /* InstallationValidator.swift */,
 				50290E731E53EB6A00133E3D /* SquamiferUpdate */,
 				50C81D6A1FBADC5900324C2E /* Tests */,
 				5050621E2F0DBEB700998F84 /* UpdateInstaller */,
@@ -1055,6 +1063,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6F4E0F18BB6F864C9CD27B05 /* NetworkPolicy.swift in Sources */,
+				075B853EB5CF6B572B8533EA /* UpdateCapability.swift in Sources */,
+				7170A1BF2FA91E42DD562DE8 /* InstallationValidator.swift in Sources */,
 				509735502798D17E00FFE809 /* Observable.swift in Sources */,
 				509512141FF362A1003D2D7F /* Version.swift in Sources */,
 				50737559278B0A7400F371D8 /* AppListSettings.swift in Sources */,
@@ -1134,6 +1145,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9B42F0D610AD01273BFF4E50 /* EngineTests.swift in Sources */,
 				50C81D741FBADC9100324C2E /* VersionTest.swift in Sources */,
 				50FEB87D2B1BE630006FB75D /* OSVersionTest.swift in Sources */,
 				50FEB87F2B1BE67F006FB75D /* VersionSanitizationTest.swift in Sources */,
@@ -1676,7 +1688,7 @@
 			repositoryURL = "https://github.com/sparkle-project/Sparkle";
 			requirement = {
 				kind = exactVersion;
-				version = 2.5.1;
+				version = 2.9.6;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

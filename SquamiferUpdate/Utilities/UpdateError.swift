@@ -1,3 +1,4 @@
+import AppKit
 //
 //  UpdateError.swift
 //  Latest

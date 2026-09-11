@@ -75,9 +75,9 @@ extension App.Source {
 		switch self {
 		case .none:
 			return .none
-		case .sparkle, .appStore:
+		case .sparkle:
 			return .full
-		case .homebrew:
+		case .homebrew, .appStore:
 			return .limited
 		}
 	}

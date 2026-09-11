@@ -6,248 +6,80 @@
 //  Copyright © 2023 Max Langer. All rights reserved.
 //
 
-import AppKit
+// Modified for Squamifer Update, 2026-09-11. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+import Foundation
+import os
 
-/// User defaults key for storing the last cache update date.
-private let UpdateDateKey = "UpdateDateKey"
-
-/// A storage that fetches update information from an online source.
-///
-/// Can be asked for update version information for a given application bundle.
-class UpdateRepository {
-	
-	/// Duration after which the cache will be invalidated. (1 hour in seconds)
-	private static let cacheInvalidationDuration: Double = 1 * 60 * 60
-	
-	/// Queue on which requests will be handled.
-	private var queue = DispatchQueue(label: "repositoryQueue")
-
-	// MARK: - Init
-	
-	let fetchCompletedGroup = DispatchGroup()
-	
-	private init() {
-		fetchCompletedGroup.enter()
-		fetchCompletedGroup.notify(queue: .main) { [weak self] in
-			self?.finalize()
-		}
-	}
-	
-	/// Returns a new repository with up to date update information.
-	static func newRepository() -> UpdateRepository {
-		let repository = UpdateRepository()
-		repository.load()
-		repository.fetchCompletedGroup.leave()
-		
-		return repository
-	}
-	
-	
-	// MARK: - Accessors
-	
-	/// Returns update information for the given bundle.
-	func updateInfo(for bundle: App.Bundle, handler: @escaping (_ bundle: App.Bundle, _ version: Version?, _ minimumOSVersion: OperatingSystemVersion?) -> Void) {
-		let checkApp = { [weak self] in
-			guard let self, let entry = self.entry(for: bundle) else {
-				handler(bundle, nil, nil)
-				return
-			}
-			
-			return handler(bundle, entry.version, entry.minimumOSVersion)
-		}
-		
-		/// Entries are still being fetched, add the request to the queue.
-		queue.async { [weak self] in
-			guard let self else { return }
-			
-			if self.pendingRequests != nil {
-				self.pendingRequests?.append(checkApp)
-			} else {
-				checkApp()
-			}
-		}
-	}
-	
-	/// List of entries stored within the repository.
-	private var entries = [Entry]()
-	
-	/// A list of requests being performed while the repository was still fetching data.
-	///
-	/// It also acts as a flag for whether initialization finished. The array is initialized when the repository is created. It will be set to nil once `finalize()` is being called.
-	private var pendingRequests: [() -> Void]? = []
-	
-	/// A set of bundle identifiers for which update checking is currently not supported.
-	private var unsupportedBundleIdentifiers: Set<String>!
-	
-	/// Sets the given entries and performs pending requests.
-	private func finalize() {
-		queue.async { [weak self] in
-			guard let self else { return }
-			guard let pendingRequests else {
-				fatalError("Finalize must only be called once!")
-			}
-			
-			// Perform any pending requests
-			pendingRequests.forEach { request in
-				request()
-			}
-			
-			// Mark repository as loaded.
-			self.pendingRequests = nil
-		}
-	}
-	
-	/// Returns a repository entry for the given name, if available.
-	private func entry(for bundle: App.Bundle) -> Entry? {
-		// Don't return an entry for unsupported apps
-		guard !unsupportedBundleIdentifiers.contains(bundle.bundleIdentifier) else { return nil }
-		
-		// Finding the correct entry is not trivial as there is no bundle identifier stored in an entry. We have a list of app names (could be ambiguous) and a list of bundle identifier guesses.
-		// However, both app names and bundle identifiers may occur in more than one entry:
-		// - App Names: Might occur multiple times for similar apps (Telegram.app for Desktop vs. Telegram.app for Mac)
-		// - Bundle Identifiers: Might occur multiple times for apps in bundles (com.microsoft.word in Word.app and Office bundle)
-		//
-		// Strategy: Find all entries that point to the given app name. If only one entry comes up, return that. Otherwise, try to match bundle identifiers to narrow it down.
-		let name = bundle.fileURL.lastPathComponent
-		var possibleEntries = entries.filter { entry in
-			return entry.names.contains { n in
-				return n.caseInsensitiveCompare(name) == .orderedSame
-			}
-		}
-		
-		guard !possibleEntries.isEmpty else { return nil }
-		if possibleEntries.count == 1 {
-			return possibleEntries.first
-		}
-		
-		// Match bundle identifier
-		possibleEntries = possibleEntries.filter { entry in
-			entry.bundleIdentifiers.contains(bundle.bundleIdentifier)
-		}
-		
-		// Only return an entry if we fixed the disambiguation
-		return (possibleEntries.count == 1 ? possibleEntries.first : nil)
-	}
-	
-	
-	// MARK: - Cache Handling
-	
-	/// Loads the repository data.
-	private func load() {
-		RemoteURL.allCases.forEach { urlType in
-			self.fetchCompletedGroup.enter()
-			
-			func handle(_ data: Data) {
-				switch urlType {
-				case .repository:
-					parse(data)
-				case .unsupportedApps:
-					loadUnsupportedApps(from: data)
-				}
-				
-				self.fetchCompletedGroup.leave()
-			}
-			
-			// Check for valid cache file
-			let timeInterval = UserDefaults.standard.double(forKey: urlType.userDefaultsKey) as TimeInterval
-			if timeInterval > 0, timeInterval.distance(to: Date.timeIntervalSinceReferenceDate) < Self.cacheInvalidationDuration,
-			   let cacheURL = urlType.cacheURL, let data = try? Data(contentsOf: cacheURL)  {
-				handle(data)
-				return
-			}
-			
-			// Fetch data from server
-			let session = URLSession(configuration: .default)
-			let task = session.dataTask(with: urlType.url) { [weak self] data, response, error in
-				guard let self else { return }
-				guard let data = data ?? urlType.fallbackData else {
-					self.fetchCompletedGroup.leave()
-					return
-				}
-				
-				handle(data)
-				
-				// Store in cache
-				if let cacheURL = urlType.cacheURL {
-					try? data.write(to: cacheURL)
-					UserDefaults.standard.setValue(Date.timeIntervalSinceReferenceDate, forKey: urlType.userDefaultsKey)
-				}
-			}
-			task.resume()
-
-		}
-	}
-	
-	/// Parses the given repository data and finishes loading.
-	private func parse(_ repositoryData: Data) {
-		do {
-			let entries = try JSONDecoder().decode([Entry].self, from: repositoryData)
-		
-			// Filter out any entries without application name
-			self.entries = entries.filter { !$0.names.isEmpty }
-		} catch {
-			self.entries = []
-		}
-	}
-	
-	private func loadUnsupportedApps(from data: Data) {
-		let propertyList = try! PropertyListSerialization.propertyList(from: data, format: nil) as! [String]
-		unsupportedBundleIdentifiers = Set(propertyList)
-	}
-
-	
-	// MARK: - Repository URL
-	
-	private enum RemoteURL: String, CaseIterable {
-		
-		/// The URL update information is being fetched from.
-		case repository = "RepositoryCache"
-		
-		/// Duration after which the cache will be invalidated. (1 hour in seconds)
-		case unsupportedApps = "UnsupportedApps"
-		
-		/// The actual remote URL the information can be fetched from.
-		var url: URL {
-			let urlString = switch self {
-			case .repository:
-				"https://formulae.brew.sh/api/cask.json"
-			case .unsupportedApps:
-				"https://raw.githubusercontent.com/mangerlahn/Latest/main/Latest/Resources/ExcludedAppIdentifiers.plist"
-			}
-			
-			return URL(string: urlString)!
-		}
-		
-		/// The URL where the cached data will be stored.
-		var cacheURL: URL? {
-			let name = rawValue
-			let pathExtension = switch self {
-			case .repository:
-				"json"
-			case .unsupportedApps:
-				"plist"
-			}
-			
-			return FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
-				.appendingPathComponent(Bundle.main.bundleIdentifier!)
-				.appendingPathComponent(name).appendingPathExtension(pathExtension)
-		}
-		
-		/// Possible fallback data within the binary if the remote content could not be fetched.
-		var fallbackData: Data? {
-			switch self {
-			case .repository:
-				return nil
-			case .unsupportedApps:
-				return try! Data(contentsOf: Bundle.main.url(forResource: "ExcludedAppIdentifiers", withExtension: "plist")!)
-			}
-		}
-		
-		/// The user defaults key used for storing the cache access information.
-		var userDefaultsKey: String {
-			rawValue + UpdateDateKey
-		}
-		
-	}
-
+/// Serialized catalog loading. Association is never proof of Homebrew ownership.
+final class UpdateRepository {
+    private let queue = DispatchQueue(label: "fr.squamifer.Update.repository", qos: .utility)
+    private var entries: [Entry] = []
+    private var loadError: Error?
+    private var pending: [() -> Void]? = []
+    private var exclusions: Set<String> = []
+    static let catalogURL = URL(string: "https://formulae.brew.sh/api/cask.json")!
+    init(data: Data, exclusions: Set<String> = []) {
+        self.exclusions = exclusions
+        do { entries = try Self.parse(data) } catch { loadError = error }
+        pending = nil
+    }
+    private init() {
+        if let url = Bundle.main.url(forResource: "ExcludedAppIdentifiers", withExtension: "plist"),
+           let data = try? Data(contentsOf: url),
+           let values = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String] { exclusions = Set(values) }
+    }
+    static func newRepository() -> UpdateRepository {
+        let repository = UpdateRepository()
+        repository.queue.async { repository.load() }
+        return repository
+    }
+    static func parse(_ data: Data) throws -> [Entry] {
+        try JSONDecoder().decode([FailableDecodable<Entry>].self, from: data).compactMap(\.base).filter { !$0.names.isEmpty && !$0.version.isEmpty }
+    }
+    static func match(_ bundle: App.Bundle, entries: [Entry]) -> Entry? {
+        let matches = entries.filter { entry in
+            entry.names.contains { $0.caseInsensitiveCompare(bundle.fileURL.lastPathComponent) == .orderedSame } && entry.bundleIdentifiers.contains(bundle.bundleIdentifier)
+        }
+        return matches.count == 1 ? matches[0] : nil
+    }
+    func updateInfo(for bundle: App.Bundle, handler: @escaping (Result<Entry?, Error>) -> Void) {
+        queue.async {
+            let lookup = {
+                if let error = self.loadError { handler(.failure(error)) }
+                else if self.exclusions.contains(bundle.bundleIdentifier) { handler(.success(nil)) }
+                else { handler(.success(Self.match(bundle, entries: self.entries))) }
+            }
+            if self.pending != nil { self.pending?.append(lookup) } else { lookup() }
+        }
+    }
+    private var cacheURL: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("fr.squamifer.Update/RepositoryCache.json")
+    }
+    private func load() {
+        let cache = cacheURL
+        if let date = try? cache.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+           Date().timeIntervalSince(date) >= 0, Date().timeIntervalSince(date) < 3600,
+           let data = try? Data(contentsOf: cache), let parsed = try? Self.parse(data), !parsed.isEmpty {
+            entries = parsed; complete(); return
+        }
+        URLSession.shared.dataTask(with: URLRequest(url: Self.catalogURL, timeoutInterval: 30)) { data, response, error in
+            self.queue.async {
+                do {
+                    let data = try NetworkPolicy.validate(data: data, response: response, error: error)
+                    self.entries = try Self.parse(data)
+                    try? FileManager.default.createDirectory(at: cache.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try? data.write(to: cache, options: .atomic)
+                } catch {
+                    self.loadError = error
+                    Logger(subsystem: "fr.squamifer.Update", category: "network").error("catalog.failed code=\((error as NSError).code)")
+                }
+                self.complete()
+            }
+        }.resume()
+    }
+    private func complete() {
+        let callbacks = pending ?? []
+        pending = nil
+        callbacks.forEach { $0() }
+    }
 }
