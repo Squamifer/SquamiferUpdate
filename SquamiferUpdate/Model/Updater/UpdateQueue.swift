@@ -15,6 +15,7 @@ final class UpdateQueue: OperationQueue, @unchecked Sendable {
     static let shared = UpdateQueue()
     private let lock = NSRecursiveLock()
     private var active: [URL: UpdateOperation] = [:]
+    private var generations: [URL: UUID] = [:]
     private var states: [URL: UpdateOperation.ProgressState] = [:]
     private var observers: [URL: [NSObject: ObserverHandler]] = [:]
     typealias ProgressHandler = (URL, UpdateOperation.ProgressState) -> Void
@@ -27,21 +28,29 @@ final class UpdateQueue: OperationQueue, @unchecked Sendable {
         guard let operation = op as? UpdateOperation else { return }
         lock.lock()
         guard active[operation.appIdentifier] == nil else { lock.unlock(); return }
+        if operation.provider == .homebrew {
+            active.values.filter { $0.provider == .homebrew }.forEach { operation.addDependency($0) }
+        }
+        let generation = UUID()
+        generations[operation.appIdentifier] = generation
         active[operation.appIdentifier] = operation
         states[operation.appIdentifier] = .pending
-        operation.progressHandler = { [weak self] id, state in self?.publish(state, for: id) }
+        operation.progressHandler = { [weak self] id, state in self?.publish(state, for: id, generation: generation) }
         let completion = operation.completionBlock
         operation.completionBlock = { [weak self, weak operation] in
             completion?()
             guard let self, let operation else { return }
             let state = operation.progressState
-            self.lock.withLock { _ = self.active.removeValue(forKey: operation.appIdentifier) }
-            self.publish(state, for: operation.appIdentifier)
+            self.lock.withLock {
+                guard self.active[operation.appIdentifier] === operation else { return }
+                self.publish(state, for: operation.appIdentifier, generation: generation)
+                self.active.removeValue(forKey: operation.appIdentifier)
+            }
         }
         // Install callbacks before starting, under one admission lock.
+        publish(.pending, for: operation.appIdentifier, generation: generation)
         super.addOperation(operation)
         lock.unlock()
-        publish(.pending, for: operation.appIdentifier)
     }
     func addObserver(_ observer: NSObject, to identifier: URL, handler: @escaping ObserverHandler) {
         lock.withLock { observers[identifier, default: [:]][observer] = handler }
@@ -49,8 +58,13 @@ final class UpdateQueue: OperationQueue, @unchecked Sendable {
         DispatchQueue.main.async { handler(value) }
     }
     func removeObserver(_ observer: NSObject, for identifier: URL) { lock.withLock { _ = observers[identifier]?.removeValue(forKey: observer) } }
-    private func publish(_ state: UpdateOperation.ProgressState, for identifier: URL) {
-        lock.withLock { states[identifier] = state }
+    private func publish(_ state: UpdateOperation.ProgressState, for identifier: URL, generation: UUID) {
+        let accepted = lock.withLock {
+            guard generations[identifier] == generation else { return false }
+            states[identifier] = state
+            return true
+        }
+        guard accepted else { return }
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             let (current, handlers) = self.lock.withLock { (self.states[identifier] ?? .none, Array(self.observers[identifier]?.values ?? [:].values)) }

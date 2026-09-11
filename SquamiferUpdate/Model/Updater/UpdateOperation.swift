@@ -28,6 +28,7 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
     var originalVersion: Version?
     private(set) var validatedBundle: App.Bundle?
     private var validationStarted = false
+    private var validationCompleted = false
     private let progressLock = NSLock()
     private var storedState: ProgressState = .pending
     private var generation = 0
@@ -61,6 +62,7 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
     override func finish() {
         guard Thread.isMainThread else { DispatchQueue.main.async { self.finish() }; return }
         guard !isFinished else { return }
+        if validationStarted && !validationCompleted && error == nil && !isCancelled { return }
         if error == nil, !isCancelled, let expectedVersion, !validationStarted {
             validationStarted = true
             progressState = .validating
@@ -68,11 +70,15 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
                 do {
                     let bundle = try InstallationValidator.validate(at: self.appIdentifier, bundleIdentifier: self.bundleIdentifier, version: expectedVersion, teamIdentifier: self.expectedTeamIdentifier)
                     DispatchQueue.main.async {
+                        self.validationCompleted = true
+                        guard !self.isFinished, self.error == nil, !self.isCancelled else { self.finish(); return }
                         self.validatedBundle = bundle
                         NotificationCenter.default.post(name: .squamiferDidValidateInstallation, object: bundle)
                         self.finish()
                     }
-                } catch { self.finish(with: error) }
+                } catch {
+                    DispatchQueue.main.async { self.validationCompleted = true; self.finish(with: error) }
+                }
             }
             return
         }

@@ -178,6 +178,31 @@ final class EngineTests: XCTestCase {
         op.finish(); wait(for: [done], timeout: 3)
         XCTAssertNotNil(op.error); XCTAssertNil(op.validatedBundle)
     }
+    func testRepeatedFinishCannotBypassPostInstallValidation() throws {
+        let op = UpdateOperation(bundleIdentifier: "fr.fixture.app", appIdentifier: try fixture())
+        op.expectedVersion = Version(versionNumber: "2.0", buildNumber: "20")
+        let done = expectation(description: "validation failed"); op.completionBlock = { done.fulfill() }
+        op.finish(); op.finish()
+        XCTAssertFalse(op.isFinished)
+        wait(for: [done], timeout: 3); XCTAssertNotNil(op.error)
+    }
+    func testLateProgressFromOldOperationCannotOverwriteRetry() {
+        let queue = UpdateQueue(), url = directory.appendingPathComponent("Retry.app")
+        let first = ImmediateUpdate(bundleIdentifier: "fr.fixture.app", appIdentifier: url)
+        let retry = UpdateOperation(bundleIdentifier: "fr.fixture.app", appIdentifier: url)
+        let done = expectation(description: "first complete")
+        let observer = NSObject(); var admitted = false
+        queue.addObserver(observer, to: url) { state in
+            if case .error = state, !admitted, !queue.contains(url) {
+                admitted = true; queue.addOperation(retry)
+                first.progressHandler?(url, .error(URLError(.cancelled)))
+                if case .error = queue.state(for: url) { XCTFail("Old failure overwrote retry") }
+                done.fulfill()
+            }
+        }
+        queue.addOperation(first); wait(for: [done], timeout: 3)
+        retry.cancel(); retry.finish(); queue.removeObserver(observer, for: url)
+    }
 }
 
 private final class ControlledOperation: StatefulOperation, @unchecked Sendable {
