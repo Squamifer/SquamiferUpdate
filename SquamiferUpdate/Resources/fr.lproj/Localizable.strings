@@ -139,3 +139,13 @@
 "Capability_checkOnly" = "Vérification uniquement";
 "Capability_externalUpdater" = "Mise à jour externe";
 "Capability_unsupported" = "Non pris en charge";
+
+"BrewUnavailable" = "Homebrew est introuvable. Seule la vérification est disponible.";
+
+"BrewInvalidMetadata" = "Les métadonnées Homebrew sont inconnues ou ne permettent pas une installation sûre.";
+
+"BrewOwnershipChanged" = "L’application ou son reçu Homebrew a changé. Actualisez la liste avant de réessayer.";
+
+"BrewBusy" = "Une mise à jour Homebrew est déjà en cours. Réessayez une fois celle-ci terminée.";
+
+"BrewCommandFailed" = "Homebrew s’est arrêté avec le code %d. Exécutez brew doctor dans Terminal, puis actualisez et réessayez.";

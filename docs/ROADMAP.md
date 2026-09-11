@@ -1,8 +1,8 @@
 # Roadmap and validation ledger
 
 1. **Foundation v0.1.0-dev — validated locally.** Verified upstream baseline; rebrand app/tests/helper; remove old update feed and keys; original icon; legal/security/architecture audit; reproducible build/run and Codex action; 25 existing tests passed; real launch and logs. See [VALIDATION](VALIDATION.md).
-2. **Scanner and engine reliability.** Public fresh bundle metadata; consistent identity/hash; lifecycle/cancellation; repository parsing/network errors; exact post-install rescan; capabilities and regressions.
-3. **Homebrew installable.** Discover executable; local installed cask/artifact ownership; safe Process invocation; capture output/status/cancellation; validate rescan. Test only fixtures/fake executables.
+2. **Scanner and engine reliability — validated locally (`026ef27`).** Public fresh bundle metadata; consistent identity/hash; lifecycle/cancellation; repository parsing/network errors; exact post-install rescan; capabilities and regressions.
+3. **Homebrew installable — fixture-validated locally.** Discover executable; local installed cask/artifact ownership; safe Process invocation; capture output/status/cancellation; validate rescan. Test only fixtures/fake executables.
 4. **Mac App Store/helper.** Controlled external App Store path; retire unsafe package RPC; authenticated minimal helper. Re-enable privileged install only with verifiable package provenance and full adversarial validation.
 5. **UX/history.** Updates / All Apps / History / Ignored / Settings; counts, accurate support/action labels, real progress, useful errors, ignore version, multi-selection, Update All; French and accessibility.
 6. **Security/release engineering.** Direct download policy architecture; network hardening; diagnostics; signed/notarized release tooling; own Sparkle configuration. No remote publication.

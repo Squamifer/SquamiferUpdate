@@ -8,6 +8,8 @@
 
 import Cocoa
 
+// Modified for Squamifer Update, 2026. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+
 /// The operation for checking for updates via Homebrew.
 class HomebrewCheckerOperation: StatefulOperation, UpdateCheckerOperation, @unchecked Sendable {
 	
@@ -46,6 +48,19 @@ class HomebrewCheckerOperation: StatefulOperation, UpdateCheckerOperation, @unch
 	// MARK: - Operation
 
 	override func execute() {
+		Task {
+            if let plan = try? await HomebrewProvider.shared.plan(for: bundle) {
+                guard !isCancelled else { finish(); return }
+                update = App.Update(app: bundle,
+                    remoteVersion: plan.cask.outdated ? VersionParser.parse(combinedVersionNumber: plan.cask.version) : bundle.version,
+                    minimumOSVersion: nil, source: .homebrew, date: nil, releaseNotes: nil,
+                    updateAction: .builtIn(block: { _ in UpdateQueue.shared.addOperation(HomebrewUpdateOperation(plan: plan)) }))
+                finish()
+            } else { checkCatalogue() }
+        }
+    }
+
+    private func checkCatalogue() {
 		guard let repository else {
 			self.finish()
 			return

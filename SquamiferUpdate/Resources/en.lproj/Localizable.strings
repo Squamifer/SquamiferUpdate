@@ -194,3 +194,13 @@
 "Capability_checkOnly" = "Check Only";
 "Capability_externalUpdater" = "External Updater";
 "Capability_unsupported" = "Unsupported";
+
+"BrewUnavailable" = "Homebrew was not found. This application can only be checked.";
+
+"BrewInvalidMetadata" = "Homebrew returned unrecognized or unsafe cask metadata.";
+
+"BrewOwnershipChanged" = "The application or its Homebrew receipt changed. Refresh the list before retrying.";
+
+"BrewBusy" = "Another Homebrew update is running. Retry when it finishes.";
+
+"BrewCommandFailed" = "Homebrew stopped with exit status %d. Run brew doctor in Terminal, then refresh and retry.";

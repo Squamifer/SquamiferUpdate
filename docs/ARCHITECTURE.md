@@ -8,7 +8,7 @@ Squamifer Update is an incremental fork, preserving Latest's AppKit/storyboard U
 
 `App.Update.Action → UpdateQueue → UpdateOperation → provider installer → refresh installed bundle`.
 
-The last refresh currently relies too much on filesystem events. It must become an explicit verified completion step. Bundle URL identifies a specific installation; bundle ID identifies publisher application identity and cannot distinguish duplicate installations.
+Completion explicitly rereads the bundle and validates its identifier, expected version fields and publisher before refreshing the store. A validation in flight cannot be bypassed by a repeated completion callback. Bundle URL identifies a specific installation; bundle ID identifies publisher application identity and cannot distinguish duplicate installations.
 
 ## Target contracts
 

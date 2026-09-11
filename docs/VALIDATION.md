@@ -27,3 +27,11 @@ Known remaining work: helper's broad package API must be disabled/replaced befor
 - Build warns only about skipped AppIntents metadata in the incremental validation run. No test skips or suppressed failures.
 - Capability policy limits App Store to its official external updater and catalog associations to check-only. Installation helper cannot write files or execute packages.
 - Integration limitation: installation on real third-party applications, privileged XPC registration, power/sleep stress and human visual review remain untested. Version/signature tests use controlled fixtures; they do not prove every publisher's feed works.
+# Homebrew milestone — 2026-09-11
+
+- `script/build_and_run.sh --test`: **83/83 passed**, no failures/skips, `.build/Test-20260911-045634.xcresult`.
+- `script/build_and_run.sh --verify`: Debug Apple Development signed build succeeded, strict deep signature check passed, app launched as PID 7845 from the cache DerivedData products. Build log `.build/logs/build-20260911-045713.log`.
+- Unified Logging verified `app.launch selfUpdate=disabled`; test-only Homebrew `fixture` operation emitted start/exit 0. `git diff --check` passed.
+- Initial fixture integration failed because directory URL equality distinguished a trailing slash. Production matching now compares resolved standardized paths. No assertion was removed to mask the failure.
+- Engine follow-up `f95554d`: repeated completion cannot skip validation; old progress cannot overwrite a retry; Homebrew operations serialize.
+- Scope and limitations: [HOMEBREW](HOMEBREW.md). No installed Homebrew or real application update was used. UI modernization, history, diagnostics and release tooling are next.
