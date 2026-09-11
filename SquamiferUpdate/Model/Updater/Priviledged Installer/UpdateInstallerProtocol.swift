@@ -6,10 +6,11 @@
 //  Copyright © 2026 Max Langer. All rights reserved.
 //
 
+// Modified for Squamifer Update, 2026-09-11. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+
 import Foundation
 
-/// The protocol that this service will vend as its API. This protocol will also need to be visible to the process hosting the service.
+/// No caller-supplied paths, commands, receipts or privileged writes are accepted.
 @objc protocol UpdateInstallerProtocol {
-    /// Replace the API of this protocol with an API appropriate to the service you are vending.
-	func performInstallation(ofPackageAt url: URL, targetURL: String, receiptData: Data, receiptURL: URL, reply: @escaping (Error?) -> Void)
+    func serviceStatus(reply: @escaping (String) -> Void)
 }

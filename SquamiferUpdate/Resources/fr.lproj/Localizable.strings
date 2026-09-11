@@ -125,3 +125,17 @@
 
 "SelfUpdateDisabledTitle" = "Les mises à jour de Squamifer Update ne sont pas configurées";
 "SelfUpdateDisabledMessage" = "Cette version de développement ne dispose pas encore de son propre flux signé. Utilisez Run pour compiler les sources locales.";
+
+"AppStoreExternalExplanation" = "Les mises à jour App Store sont effectuées dans l’App Store. L’installation privée de paquets est désactivée, car leur éditeur et leur destination ne peuvent pas être vérifiés de manière sûre. Cette action ne nécessite pas l’Accès complet au disque pour Squamifer Update.";
+
+"ValidationUnreadable" = "L’application installée est illisible. Relancez l’analyse ou vérifiez son emplacement.";
+"ValidationBundleID" = "L’identifiant de l’application a changé. La mise à jour est refusée.";
+"ValidationVersion" = "La version attendue n’est pas installée. Relancez l’analyse avant de réessayer.";
+"ValidationSignature" = "La signature de l’éditeur n’a pas pu être vérifiée. Utilisez son outil de mise à jour.";
+"ValidationTeam" = "L’éditeur a changé. La mise à jour est refusée.";
+"HTTPError" = "Le serveur de mises à jour a renvoyé HTTP %d. Réessayez ultérieurement.";
+"Capability_installable" = "Installation intégrée";
+"Capability_downloadable" = "Téléchargement disponible";
+"Capability_checkOnly" = "Vérification uniquement";
+"Capability_externalUpdater" = "Mise à jour externe";
+"Capability_unsupported" = "Non pris en charge";

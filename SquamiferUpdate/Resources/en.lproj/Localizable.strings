@@ -180,3 +180,17 @@
 
 "SelfUpdateDisabledTitle" = "Self-updates are not configured";
 "SelfUpdateDisabledMessage" = "This development build has no Squamifer Update feed or signing key. Build the latest local sources using Run.";
+
+"AppStoreExternalExplanation" = "App Store updates are performed in the App Store. Private package installation is disabled because its publisher and destination cannot be verified safely. Squamifer Update does not require Full Disk Access for this action.";
+
+"ValidationUnreadable" = "The installed application could not be read. Rescan or check its location.";
+"ValidationBundleID" = "The application identifier changed. The update was refused.";
+"ValidationVersion" = "The expected version is not installed. Rescan before retrying.";
+"ValidationSignature" = "The publisher signature could not be verified. Use the publisher’s updater.";
+"ValidationTeam" = "The publisher changed. The update was refused.";
+"HTTPError" = "The update server returned HTTP %d. Please try again later.";
+"Capability_installable" = "Installable";
+"Capability_downloadable" = "Downloadable";
+"Capability_checkOnly" = "Check Only";
+"Capability_externalUpdater" = "External Updater";
+"Capability_unsupported" = "Unsupported";

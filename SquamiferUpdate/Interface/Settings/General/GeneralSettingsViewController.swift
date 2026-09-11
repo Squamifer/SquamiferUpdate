@@ -52,10 +52,10 @@ class GeneralSettingsViewController: SettingsTabItemViewController {
 	}
 	
 	@IBAction func registerInstallHelper(_ sender: Any) {
-		AppStoreUpdateSettings.alwaysPerformManualUpdates.active = false
-		try? InstallHelper.installHelper()
-		
-		updateInstallHelperBannerVisibility()
+        let alert = NSAlert()
+        alert.messageText = NSLocalizedString("AppStoreSource", comment: "App Store")
+        alert.informativeText = NSLocalizedString("AppStoreExternalExplanation", comment: "Official App Store updates")
+        alert.runModal()
 	}
 
 }
