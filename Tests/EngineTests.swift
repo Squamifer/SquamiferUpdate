@@ -161,7 +161,7 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual((op.error as NSError?)?.code, NSURLErrorTimedOut)
     }
     func testQueueKeepsTerminalFailure() {
-        let queue = UpdateQueue(); let op = ImmediateUpdate(bundleIdentifier: "fr.fixture.app", appIdentifier: directory.appendingPathComponent("Fixture.app"))
+        let queue = UpdateQueue(history: nil); let op = ImmediateUpdate(bundleIdentifier: "fr.fixture.app", appIdentifier: directory.appendingPathComponent("Fixture.app"))
         let done = expectation(description: "terminal error")
         let observer = NSObject(); var notified = false
         queue.addObserver(observer, to: op.appIdentifier) { state in
@@ -187,7 +187,7 @@ final class EngineTests: XCTestCase {
         wait(for: [done], timeout: 3); XCTAssertNotNil(op.error)
     }
     func testLateProgressFromOldOperationCannotOverwriteRetry() {
-        let queue = UpdateQueue(), url = directory.appendingPathComponent("Retry.app")
+        let queue = UpdateQueue(history: nil), url = directory.appendingPathComponent("Retry.app")
         let first = ImmediateUpdate(bundleIdentifier: "fr.fixture.app", appIdentifier: url)
         let retry = UpdateOperation(bundleIdentifier: "fr.fixture.app", appIdentifier: url)
         let done = expectation(description: "first complete")

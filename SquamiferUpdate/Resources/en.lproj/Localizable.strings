@@ -207,3 +207,19 @@
 
 "AppStoreSettingsSummary" = "App Store updates use Apple’s official application. No privileged helper is required.";
 "LearnMoreAction" = "Learn More";
+
+"History_running" = "In progress";
+
+"History_succeeded" = "Validated";
+
+"History_failed" = "Failed";
+
+"History_cancelled" = "Cancelled";
+
+"History_interrupted" = "Interrupted — check the application";
+
+"History_externalRequested" = "External updater opened";
+
+"HistoryReadError" = "The previous history could not be read. Its original file has been preserved.";
+
+"HistoryWriteError" = "The operation history could not be saved. Check available disk space and permissions.";

@@ -152,3 +152,19 @@
 
 "AppStoreSettingsSummary" = "Les mises à jour App Store utilisent l’application Apple. Aucun assistant privilégié n’est nécessaire.";
 "LearnMoreAction" = "En savoir plus";
+
+"History_running" = "En cours";
+
+"History_succeeded" = "Validée";
+
+"History_failed" = "Échec";
+
+"History_cancelled" = "Annulée";
+
+"History_interrupted" = "Interrompue — vérifiez l’application";
+
+"History_externalRequested" = "Action externe demandée";
+
+"HistoryReadError" = "L’ancien historique est illisible. Son fichier d’origine a été conservé.";
+
+"HistoryWriteError" = "L’historique ne peut pas être enregistré. Vérifiez l’espace disque et les droits d’accès.";

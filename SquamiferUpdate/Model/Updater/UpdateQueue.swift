@@ -18,9 +18,11 @@ final class UpdateQueue: OperationQueue, @unchecked Sendable {
     private var generations: [URL: UUID] = [:]
     private var states: [URL: UpdateOperation.ProgressState] = [:]
     private var observers: [URL: [NSObject: ObserverHandler]] = [:]
+    private let history: OperationHistory?
     typealias ProgressHandler = (URL, UpdateOperation.ProgressState) -> Void
     typealias ObserverHandler = (UpdateOperation.ProgressState) -> Void
-    override init() { super.init(); maxConcurrentOperationCount = 3; name = "fr.squamifer.Update.queue" }
+    override convenience init() { self.init(history: .shared) }
+    init(history: OperationHistory?) { self.history = history; super.init(); maxConcurrentOperationCount = 3; name = "fr.squamifer.Update.queue" }
     func cancelUpdate(for identifier: URL) { lock.withLock { active[identifier] }?.cancel() }
     func contains(_ identifier: URL) -> Bool { lock.withLock { active[identifier]?.isFinished == false } }
     func state(for identifier: URL) -> UpdateOperation.ProgressState { lock.withLock { states[identifier] ?? .none } }
@@ -32,6 +34,18 @@ final class UpdateQueue: OperationQueue, @unchecked Sendable {
             active.values.filter { $0.provider == .homebrew }.forEach { operation.addDependency($0) }
         }
         let generation = UUID()
+        let historyID = UUID()
+        var preparation: Operation?
+        if let history, operation.provider != .none {
+            let entry = HistoryEntry(id: historyID, date: Date(), appName: operation.appIdentifier.deletingPathExtension().lastPathComponent, bundleIdentifier: operation.bundleIdentifier,
+                oldVersion: HistoryEntry.version(operation.originalVersion), targetVersion: HistoryEntry.version(operation.expectedVersion), provider: String(describing: operation.provider), outcome: .running)
+            let journal = BlockOperation { [weak operation] in
+                do { try history.beginAndWait(entry) }
+                catch { operation?.cancel(); operation?.finish(with: error) }
+            }
+            operation.addDependency(journal)
+            preparation = journal
+        }
         generations[operation.appIdentifier] = generation
         active[operation.appIdentifier] = operation
         states[operation.appIdentifier] = .pending
@@ -40,6 +54,7 @@ final class UpdateQueue: OperationQueue, @unchecked Sendable {
         operation.completionBlock = { [weak self, weak operation] in
             completion?()
             guard let self, let operation else { return }
+            self.history?.finish(id: historyID, outcome: operation.error != nil ? .failed : (operation.isCancelled ? .cancelled : .succeeded), error: operation.error)
             let state = operation.progressState
             self.lock.withLock {
                 guard self.active[operation.appIdentifier] === operation else { return }
@@ -49,6 +64,7 @@ final class UpdateQueue: OperationQueue, @unchecked Sendable {
         }
         // Install callbacks before starting, under one admission lock.
         publish(.pending, for: operation.appIdentifier, generation: generation)
+        if let preparation { super.addOperation(preparation) }
         super.addOperation(operation)
         lock.unlock()
     }

@@ -97,6 +97,9 @@
 		DE8EEC53B76B1C673A507619 /* CallerIdentityPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B801826C5CE85855F3E2E4CF; };
 		F4EB98151A2AE4DB034E8A62 /* CallerIdentityPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B801826C5CE85855F3E2E4CF; };
 		0EAB807C36AEE3FA7EEDE8B8 /* AppStoreSecurityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DA79E4A9B2280AD81CE97FD; };
+		2DA25B2BC4F7EE23D80F6E79 /* OperationHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3274B9A84DFFEFF28DC10BA0; };
+		BD73E3EDF4FB59F2E46BFF04 /* AppSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4A080534DEED9A89CCA094B; };
+		44917A3E9E08614E1A12CAE2 /* HistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC4EEC9D0DFC9B3B4CF2831D; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -401,6 +404,9 @@
 		40A607DFF4F46485A4B7503E /* HomebrewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/HomebrewTests.swift"; sourceTree = SOURCE_ROOT; };
 		B801826C5CE85855F3E2E4CF /* CallerIdentityPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/CallerIdentityPolicy.swift"; sourceTree = SOURCE_ROOT; };
 		6DA79E4A9B2280AD81CE97FD /* AppStoreSecurityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/AppStoreSecurityTests.swift"; sourceTree = SOURCE_ROOT; };
+		3274B9A84DFFEFF28DC10BA0 /* OperationHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/OperationHistory.swift"; sourceTree = SOURCE_ROOT; };
+		E4A080534DEED9A89CCA094B /* AppSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/AppSummary.swift"; sourceTree = SOURCE_ROOT; };
+		CC4EEC9D0DFC9B3B4CF2831D /* HistoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/HistoryTests.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -443,6 +449,9 @@
 		50290E681E53EB6A00133E3D = {
 			isa = PBXGroup;
 			children = (
+				CC4EEC9D0DFC9B3B4CF2831D /* HistoryTests.swift */,
+				E4A080534DEED9A89CCA094B /* AppSummary.swift */,
+				3274B9A84DFFEFF28DC10BA0 /* OperationHistory.swift */,
 				6DA79E4A9B2280AD81CE97FD /* AppStoreSecurityTests.swift */,
 				B801826C5CE85855F3E2E4CF /* CallerIdentityPolicy.swift */,
 				40A607DFF4F46485A4B7503E /* HomebrewTests.swift */,
@@ -1079,6 +1088,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BD73E3EDF4FB59F2E46BFF04 /* AppSummary.swift in Sources */,
+				2DA25B2BC4F7EE23D80F6E79 /* OperationHistory.swift in Sources */,
 				DE8EEC53B76B1C673A507619 /* CallerIdentityPolicy.swift in Sources */,
 				0E21F31EF9F71B9EB7016EBD /* HomebrewProvider.swift in Sources */,
 				D0A958025BDB9C07C949C940 /* CommandRunner.swift in Sources */,
@@ -1165,6 +1176,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				44917A3E9E08614E1A12CAE2 /* HistoryTests.swift in Sources */,
 				0EAB807C36AEE3FA7EEDE8B8 /* AppStoreSecurityTests.swift in Sources */,
 				53AFFE2BA968D899F650FFAD /* HomebrewTests.swift in Sources */,
 				9B42F0D610AD01273BFF4E50 /* EngineTests.swift in Sources */,

@@ -85,6 +85,10 @@ extension App {
 			guard self.updateAvailable else {
 				return
 			}
+            if case .external = updateAction, !isBulkUpdate {
+                OperationHistory.shared.append(HistoryEntry(id: UUID(), date: Date(), finishedAt: Date(), appName: app.name, bundleIdentifier: app.bundleIdentifier,
+                    oldVersion: HistoryEntry.version(app.version), targetVersion: HistoryEntry.version(remoteVersion), provider: String(describing: source), outcome: .externalRequested))
+            }
 			
 			self.updateAction.perform(with: self.app, isBulkUpdate: isBulkUpdate)
 		}

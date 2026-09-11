@@ -96,7 +96,7 @@ final class HomebrewTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(decode(item).first).owns(app, caskroom: room))
     }
     func testHomebrewOperationsAreSerializedByQueue() {
-        let queue = UpdateQueue(); queue.isSuspended = true
+        let queue = UpdateQueue(history: nil); queue.isSuspended = true
         let first = UpdateOperation(bundleIdentifier: "first", appIdentifier: root.appendingPathComponent("First.app"))
         let second = UpdateOperation(bundleIdentifier: "second", appIdentifier: root.appendingPathComponent("Second.app"))
         first.provider = .homebrew; second.provider = .homebrew

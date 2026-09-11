@@ -28,6 +28,7 @@ protocol AppProviding {
 	
 	/// Sets the ignored state for the given app.
 	func setIgnoredState(_ ignored: Bool, for app: App)
+    func ignoreVersion(for app: App)
 	
 }
 
@@ -38,7 +39,8 @@ class AppDataStore: AppProviding {
 	private var updateQueue = DispatchQueue(label: "DataStoreQueue")
 	
 	
-    init() {}
+    private let defaults: UserDefaults
+    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
     private var pendingNotification: DispatchWorkItem?
     deinit { pendingNotification?.cancel() }
     private func scheduleFilterUpdate() {
@@ -103,7 +105,9 @@ class AppDataStore: AppProviding {
             }
             guard oldApp.bundle == bundle else { return oldApp }
 			
-			let app = App(bundle: bundle, update: update, isIgnored: oldApp.isIgnored)
+            let remote = try? update?.get().remoteVersion
+            let ignored = isIdentifierIgnored(bundle.bundleIdentifier) || (remote.map { ignoredVersions[bundle.bundleIdentifier] == Self.versionKey($0) } ?? false)
+			let app = App(bundle: bundle, update: update, isIgnored: ignored)
 			self.update(app)
 			
 			return app
@@ -132,6 +136,19 @@ class AppDataStore: AppProviding {
 	
 	/// The key for storing a list of ignored apps.
 	private static let IgnoredAppsKey = "IgnoredAppsKey"
+    private static let IgnoredVersionsKey = "IgnoredVersions"
+    private var ignoredVersions: [String: String] { defaults.dictionary(forKey: Self.IgnoredVersionsKey) as? [String: String] ?? [:] }
+    private static func versionKey(_ version: Version) -> String {
+        (try? JSONEncoder().encode([version.versionNumber, version.buildNumber]).base64EncodedString()) ?? ""
+    }
+    func ignoreVersion(for app: App) {
+        guard let version = app.remoteVersion, app.updateAvailable else { return }
+        updateQueue.sync {
+            var versions = ignoredVersions; versions[app.bundleIdentifier] = Self.versionKey(version)
+            defaults.set(versions, forKey: Self.IgnoredVersionsKey)
+            update(app.with(ignoredState: true))
+        }
+    }
 
 	/// Returns whether the given identifier is marked as ignored.
 	private func isIdentifierIgnored(_ identifier: String) -> Bool {
@@ -140,6 +157,7 @@ class AppDataStore: AppProviding {
 	
 	/// Sets the ignored state of the given app.
 	func setIgnoredState(_ ignored: Bool, for app: App) {
+        updateQueue.sync {
 		var ignoredApps = self.ignoredAppIdentifiers
 		
 		if ignored {
@@ -148,16 +166,16 @@ class AppDataStore: AppProviding {
 			ignoredApps.remove(app.bundleIdentifier)
 		}
 
-		UserDefaults.standard.set(Array(ignoredApps), forKey: Self.IgnoredAppsKey)
-		
-		updateQueue.sync {
+		defaults.set(Array(ignoredApps), forKey: Self.IgnoredAppsKey)
+        var versions = ignoredVersions; versions.removeValue(forKey: app.bundleIdentifier)
+        defaults.set(versions, forKey: Self.IgnoredVersionsKey)
 			self.update(app.with(ignoredState: ignored))
 		}
 	}
 	
 	/// Returns the identifiers of ignored apps.
 	private var ignoredAppIdentifiers: Set<String> {
-		return Set((UserDefaults.standard.array(forKey: Self.IgnoredAppsKey) as? [String]) ?? [])
+		return Set((defaults.array(forKey: Self.IgnoredAppsKey) as? [String]) ?? [])
 	}
 
 		
