@@ -79,6 +79,9 @@ class UpdateCheckCoordinator {
 	
 	/// The data store updated apps should be passed to
 	private let dataStore = AppDataStore()
+
+    // Keep progress lifecycles ordered when a scan, refresh and post-install check overlap.
+    private let checkBatchQueue = DispatchQueue(label: "fr.squamifer.Update.check-batches", qos: .utility)
 	
 	/// The queue to run update checks on.
 	private let updateOperationQueue: OperationQueue = {
@@ -105,14 +108,13 @@ class UpdateCheckCoordinator {
 	
 	/// Performs the update check on the given bundles.
 	private func runUpdateCheck(on bundles: [App.Bundle]) {
-		let repository = UpdateRepository.newRepository()
-		let operations = bundles.compactMap { bundle in
-			return Self.operation(forChecking: bundle, repository: repository) { result in
-				self.didCheck(bundle, result)
-			}
-		}
-		
-		DispatchQueue.global().async {
+        checkBatchQueue.async {
+            let repository = UpdateRepository.newRepository()
+            let operations = bundles.compactMap { bundle in
+                Self.operation(forChecking: bundle, repository: repository) { result in
+                    self.didCheck(bundle, result)
+                }
+            }
 			self.performUpdateCheck(with: operations)
 		}
 	}
