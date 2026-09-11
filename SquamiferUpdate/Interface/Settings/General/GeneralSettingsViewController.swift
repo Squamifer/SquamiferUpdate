@@ -41,14 +41,13 @@ class GeneralSettingsViewController: SettingsTabItemViewController {
 	// MARK: - Install Helper
 	
 	@IBOutlet weak var installHelperOptInView: NSView!
+    @IBOutlet weak var appStoreExplanation: NSTextField!
+    @IBOutlet weak var appStoreInfoButton: NSButton!
 
 	private func updateInstallHelperBannerVisibility() {
-		do {
-			try InstallHelper.verifyAvailability()
-			installHelperOptInView.isHidden = true
-		} catch {
-			installHelperOptInView.isHidden = false
-		}
+        installHelperOptInView.isHidden = false
+        appStoreExplanation.stringValue = NSLocalizedString("AppStoreSettingsSummary", comment: "Official updater settings banner")
+        appStoreInfoButton.title = NSLocalizedString("LearnMoreAction", comment: "Explain App Store support")
 	}
 	
 	@IBAction func registerInstallHelper(_ sender: Any) {

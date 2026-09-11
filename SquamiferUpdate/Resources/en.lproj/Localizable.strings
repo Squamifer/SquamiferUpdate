@@ -204,3 +204,6 @@
 "BrewBusy" = "Another Homebrew update is running. Retry when it finishes.";
 
 "BrewCommandFailed" = "Homebrew stopped with exit status %d. Run brew doctor in Terminal, then refresh and retry.";
+
+"AppStoreSettingsSummary" = "App Store updates use Apple’s official application. No privileged helper is required.";
+"LearnMoreAction" = "Learn More";

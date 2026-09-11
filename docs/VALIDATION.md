@@ -35,3 +35,10 @@ Known remaining work: helper's broad package API must be disabled/replaced befor
 - Initial fixture integration failed because directory URL equality distinguished a trailing slash. Production matching now compares resolved standardized paths. No assertion was removed to mask the failure.
 - Engine follow-up `f95554d`: repeated completion cannot skip validation; old progress cannot overwrite a retry; Homebrew operations serialize.
 - Scope and limitations: [HOMEBREW](HOMEBREW.md). No installed Homebrew or real application update was used. UI modernization, history, diagnostics and release tooling are next.
+# App Store/helper milestone — 2026-09-11
+
+- **93/93 passed**, no failures/skips: `.build/Test-20260911-050118.xcresult` via the build script. New tests cover exact/ambiguous App Store identity, URLs, dates, HTML escaping, disabled registration and the caller signature requirement against the actual Apple Development signed host and a mismatched team.
+- Debug build and real launch passed: `.build/logs/build-20260911-050208.log`, PID 8389; strict deep signature verification and `app.launch selfUpdate=disabled` log confirmed. `git diff --check` passed.
+- The App Store action is external and explicitly described in Settings. The helper remains read-only and unregistered; CommerceKit/StoreFoundation installation is unavailable. No FDA requirement or arbitrary package/receipt RPC remains.
+- Static signature policy is tested; no launchd registration or live privileged XPC installation was attempted. This is an intentional product boundary, documented in SECURITY.
+- Next: native navigation, local history, accurate summaries, selection, ignored versions and diagnostics.

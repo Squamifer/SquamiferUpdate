@@ -1377,7 +1377,7 @@
                                                         <subviews>
                                                             <textField focusRingType="none" verticalHuggingPriority="1000" horizontalCompressionResistancePriority="250" translatesAutoresizingMaskIntoConstraints="NO" id="yvA-0o-wsV">
                                                                 <rect key="frame" x="-2" y="0.0" width="319" height="30"/>
-                                                                <textFieldCell key="cell" selectable="YES" title="Enable a helper program to update App Store apps within Squamifer Update." id="lWS-Xp-ESz">
+                                                                <textFieldCell key="cell" selectable="YES" title="App Store updates use Apple’s official application. No privileged helper is required." id="lWS-Xp-ESz">
                                                                     <font key="font" usesAppearanceFont="YES"/>
                                                                     <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -1385,7 +1385,7 @@
                                                             </textField>
                                                             <button verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="rzH-he-Kpq">
                                                                 <rect key="frame" x="335" y="0.0" width="65" height="30"/>
-                                                                <buttonCell key="cell" type="push" title="Enable" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="04d-8o-Qmi">
+                                                                <buttonCell key="cell" type="push" title="Learn More" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="04d-8o-Qmi">
                                                                     <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
                                                                     <font key="font" metaFont="system"/>
                                                                 </buttonCell>
@@ -1444,6 +1444,8 @@
                         <outlet property="animatingBottomConstraint" destination="WC9-FJ-gfc" id="YNK-13-WgZ"/>
                         <outlet property="animatingTrailingConstraint" destination="unh-aR-t5g" id="aXT-Rg-kTg"/>
                         <outlet property="installHelperOptInView" destination="C1g-4B-NJR" id="sQ3-DK-w7s"/>
+                        <outlet property="appStoreExplanation" destination="yvA-0o-wsV" id="sq-appstore-explanation"/>
+                        <outlet property="appStoreInfoButton" destination="rzH-he-Kpq" id="sq-appstore-info"/>
                     </connections>
                 </viewController>
                 <customObject id="P9G-Ah-AWe" userLabel="First Responder" customClass="NSResponder" sceneMemberID="firstResponder"/>

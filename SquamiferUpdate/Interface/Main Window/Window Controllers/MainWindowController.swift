@@ -93,20 +93,6 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
     @IBAction func updateAll(_ sender: Any?) {
 		let apps = UpdateCheckCoordinator.shared.appProvider.updatableApps
 		
-		// Check if there are app store updates
-		if apps.contains(where: { $0.bundle.source == .appStore }) {
-			do {
-				try AppStoreUpdateOperation.prepareForUpdates()
-			} catch {
-				let updatesPage = URL(string: "macappstore://apps.apple.com/updates")!
-				if !AppStoreUpdateSettings.alwaysPerformManualUpdates.active {
-					UpdateInstallHelperAlert.present(with: error, fallbackURL: updatesPage)
-				} else {
-					NSWorkspace.shared.open(updatesPage)
-				}
-			}
-		}
-		
 		// Iterate all updatable apps and perform update
 		apps.forEach({ app in
 			if !app.isUpdating {

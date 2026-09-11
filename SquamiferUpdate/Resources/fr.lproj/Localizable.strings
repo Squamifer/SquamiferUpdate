@@ -149,3 +149,6 @@
 "BrewBusy" = "Une mise à jour Homebrew est déjà en cours. Réessayez une fois celle-ci terminée.";
 
 "BrewCommandFailed" = "Homebrew s’est arrêté avec le code %d. Exécutez brew doctor dans Terminal, puis actualisez et réessayez.";
+
+"AppStoreSettingsSummary" = "Les mises à jour App Store utilisent l’application Apple. Aucun assistant privilégié n’est nécessaire.";
+"LearnMoreAction" = "En savoir plus";

@@ -94,6 +94,9 @@
 		D0A958025BDB9C07C949C940 /* CommandRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40707CAEF8D3522E86D7D350; };
 		0E21F31EF9F71B9EB7016EBD /* HomebrewProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A65BAA3E63B5B5D620054394; };
 		53AFFE2BA968D899F650FFAD /* HomebrewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40A607DFF4F46485A4B7503E; };
+		DE8EEC53B76B1C673A507619 /* CallerIdentityPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B801826C5CE85855F3E2E4CF; };
+		F4EB98151A2AE4DB034E8A62 /* CallerIdentityPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B801826C5CE85855F3E2E4CF; };
+		0EAB807C36AEE3FA7EEDE8B8 /* AppStoreSecurityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DA79E4A9B2280AD81CE97FD; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -396,6 +399,8 @@
 		40707CAEF8D3522E86D7D350 /* CommandRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/CommandRunner.swift"; sourceTree = SOURCE_ROOT; };
 		A65BAA3E63B5B5D620054394 /* HomebrewProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/HomebrewProvider.swift"; sourceTree = SOURCE_ROOT; };
 		40A607DFF4F46485A4B7503E /* HomebrewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/HomebrewTests.swift"; sourceTree = SOURCE_ROOT; };
+		B801826C5CE85855F3E2E4CF /* CallerIdentityPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/CallerIdentityPolicy.swift"; sourceTree = SOURCE_ROOT; };
+		6DA79E4A9B2280AD81CE97FD /* AppStoreSecurityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/AppStoreSecurityTests.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -438,6 +443,8 @@
 		50290E681E53EB6A00133E3D = {
 			isa = PBXGroup;
 			children = (
+				6DA79E4A9B2280AD81CE97FD /* AppStoreSecurityTests.swift */,
+				B801826C5CE85855F3E2E4CF /* CallerIdentityPolicy.swift */,
 				40A607DFF4F46485A4B7503E /* HomebrewTests.swift */,
 				A65BAA3E63B5B5D620054394 /* HomebrewProvider.swift */,
 				40707CAEF8D3522E86D7D350 /* CommandRunner.swift */,
@@ -1072,6 +1079,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DE8EEC53B76B1C673A507619 /* CallerIdentityPolicy.swift in Sources */,
 				0E21F31EF9F71B9EB7016EBD /* HomebrewProvider.swift in Sources */,
 				D0A958025BDB9C07C949C940 /* CommandRunner.swift in Sources */,
 				6F4E0F18BB6F864C9CD27B05 /* NetworkPolicy.swift in Sources */,
@@ -1146,6 +1154,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F4EB98151A2AE4DB034E8A62 /* CallerIdentityPolicy.swift in Sources */,
 				505062232F0DBECC00998F84 /* UpdateInstallerProtocol.swift in Sources */,
 				505062242F0DBECC00998F84 /* main.swift in Sources */,
 				505062252F0DBECC00998F84 /* UpdateInstaller.swift in Sources */,
@@ -1156,6 +1165,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0EAB807C36AEE3FA7EEDE8B8 /* AppStoreSecurityTests.swift in Sources */,
 				53AFFE2BA968D899F650FFAD /* HomebrewTests.swift in Sources */,
 				9B42F0D610AD01273BFF4E50 /* EngineTests.swift in Sources */,
 				50C81D741FBADC9100324C2E /* VersionTest.swift in Sources */,

@@ -8,6 +8,10 @@ Application bundles, remote feeds, Homebrew metadata, package paths and XPC requ
 
 The upstream package/target/receipt API has been removed. The helper exposes only a read-only status callback and registration is disabled. FDA cannot establish a package's publisher or bind it to the installed application. Official App Store external updates avoid this requirement in Squamifer Update. The private Apple frameworks are no longer linked.
 
+The shared caller requirement builder accepts exactly a ten-character uppercase alphanumeric Team ID read from the helper signature, an Apple certificate anchor and the fixed fork bundle ID. Tests compile this requirement, verify that it accepts this Mac's signed app and rejects another team, and reject injected/missing team strings. This is a static code-signature policy test, not an end-to-end registered launchd/XPC trial. No privileged daemon is registered by tests or the application.
+
+App Store lookup results must match the exact scanned bundle ID uniquely. Page links must be HTTPS on Apple's App Store hosts; the external scheme URL is constructed from a positive numeric store ID. Release notes are escaped plain text. Missing/invalid release dates remain unknown. No account, receipt modification, private framework, Full Disk Access or root installer is involved in this path.
+
 For a future privileged installer, require an Apple-anchored exact app signing identifier and the actual signed helper's team; authenticate the helper symmetrically; validate a bounded request; reject symlinks and traversal; pin file identity across verification/use; stage into root-owned storage; verify package origin, payload bundle ID, version and team; never accept an arbitrary receipt destination or delete a caller-selected directory. Production use requires adversarial tests of the entire protocol, not only path string checks.
 
 ## Network and self update

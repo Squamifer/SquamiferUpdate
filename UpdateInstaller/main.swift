@@ -10,7 +10,7 @@ import Foundation
 import os
 import Security
 
-/// Code signing requirement for the main app: only Latest may connect to this daemon.
+/// Only the fork signed by the helper's actual team may connect to this daemon.
 private func appCodeSigningRequirement() -> String? {
     var code: SecCode?
     guard SecCodeCopySelf([], &code) == errSecSuccess, let code else { return nil }
@@ -19,9 +19,8 @@ private func appCodeSigningRequirement() -> String? {
     var information: CFDictionary?
     guard SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &information) == errSecSuccess,
           let values = information as? [String: Any],
-          let team = values[kSecCodeInfoTeamIdentifier as String] as? String,
-          team.range(of: "^[A-Z0-9]{10}$", options: .regularExpression) != nil else { return nil }
-    return "anchor apple generic and identifier \"fr.squamifer.Update\" and certificate leaf[subject.OU] = \"\(team)\""
+          let team = values[kSecCodeInfoTeamIdentifier as String] as? String else { return nil }
+    return CallerIdentityPolicy.requirement(team: team)
 }
 
 class ServiceDelegate: NSObject, NSXPCListenerDelegate {

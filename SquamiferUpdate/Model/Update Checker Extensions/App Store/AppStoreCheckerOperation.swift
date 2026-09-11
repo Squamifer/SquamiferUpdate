@@ -7,7 +7,7 @@
 //
 
 import Cocoa
-import ServiceManagement
+import os
 
 let MalformedURLError = NSError(domain: NSURLErrorDomain, code: NSURLErrorUnsupportedURL, userInfo: nil)
 
@@ -34,8 +34,8 @@ class AppStoreUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation,
 
 		super.init()
 
-		self.completionBlock = {
-			guard !self.isCancelled else { return }
+		self.completionBlock = { [weak self] in
+			guard let self, !self.isCancelled else { return }
 
 			if let update = self.update {
 				completionBlock(.success(update))
@@ -104,16 +104,8 @@ extension AppStoreUpdateCheckerOperation {
 		return App.Update(app: self.app, remoteVersion: version, minimumOSVersion: entry.minimumOSVersion, source: .appStore, date: entry.date, releaseNotes: entry.releaseNotes, updateAction: action)
 	}
 
-	private static func updateApp(_ app: App.Bundle, entry: AppStoreEntry) {
-		do {
-			try AppStoreUpdateOperation.prepareForUpdates()
-			UpdateQueue.shared.addOperation(AppStoreUpdateOperation(bundleIdentifier: app.bundleIdentifier, installURL: app.fileURL, appIdentifier: app.identifier, appStoreIdentifier: entry.appStoreIdentifier))
-		} catch {
-			UpdateInstallHelperAlert.present(with: error, fallbackURL: entry.pageURL)
-		}
-	}
-
 	private static func openAppStorePage(for entry: AppStoreEntry) {
+		Logger(subsystem: "fr.squamifer.Update", category: "appstore").notice("external.open")
 		NSWorkspace.shared.open(entry.pageURL)
 	}
 
@@ -164,10 +156,7 @@ extension AppStoreUpdateCheckerOperation {
 
 			do {
 				let data = try NetworkPolicy.validate(data: data, response: response, error: error, maximumBytes: 2_000_000)
-                guard let entry = try JSONDecoder().decode(EntryList.self, from: data).results.first else {
-					completion(.failure(UpdateError.updateInfoUnavailable))
-					return
-				}
+                let entry = try Self.parse(data, expectedBundleIdentifier: self.app.bundleIdentifier)
 
 				completion(.success(entry))
 			}
@@ -179,6 +168,12 @@ extension AppStoreUpdateCheckerOperation {
 
 		dataTask.resume()
 	}
+
+    static func parse(_ data: Data, expectedBundleIdentifier: String) throws -> AppStoreEntry {
+        let entries = try JSONDecoder().decode(EntryList.self, from: data).results.filter { $0.bundleIdentifier == expectedBundleIdentifier }
+        guard entries.count == 1, let entry = entries.first else { throw UpdateError.updateInfoUnavailable }
+        return entry
+    }
 
 }
 
@@ -193,7 +188,8 @@ fileprivate struct EntryList: Decodable {
 }
 
 /// Object representing a single entry in fetched information from the app store.
-fileprivate struct AppStoreEntry: Decodable {
+struct AppStoreEntry: Decodable {
+    let bundleIdentifier: String
 
 	/// The version number of the entry.
 	let versionNumber: String
@@ -217,6 +213,7 @@ fileprivate struct AppStoreEntry: Decodable {
 	// MARK: - Decoding
 
 	enum CodingKeys: String, CodingKey {
+        case bundleIdentifier = "bundleId"
 		case versionNumber = "version"
 		case releaseNotes = "releaseNotes"
 		case date = "currentVersionReleaseDate"
@@ -227,25 +224,30 @@ fileprivate struct AppStoreEntry: Decodable {
 
 	init(from decoder: Decoder) throws {
 		let container = try decoder.container(keyedBy: CodingKeys.self)
+        bundleIdentifier = try container.decode(String.self, forKey: .bundleIdentifier)
 
 		self.versionNumber = try container.decode(String.self, forKey: .versionNumber)
 
 		let releaseNotes = try container.decodeIfPresent(String.self, forKey: .releaseNotes)
-		self.releaseNotesContent = releaseNotes?.replacingOccurrences(of: "\n", with: "<br>")
+		self.releaseNotesContent = releaseNotes?.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\n", with: "<br>")
 
 		if let date = try container.decodeIfPresent(String.self, forKey: .date) {
-			self.date = Self.dateFormatter.date(from: date)
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            let fractional = formatter.date(from: date)
+            formatter.formatOptions = [.withInternetDateTime]
+			self.date = fractional ?? formatter.date(from: date)
 		} else {
 			self.date = nil
 		}
 
 		let pageURL = try container.decode(String.self, forKey: .pageURL)
-		guard let url = URL(string: pageURL.replacingOccurrences(of: "https", with: "macappstore")) else {
+        guard let url = URL(string: pageURL), NetworkPolicy.isHTTPS(url), ["apps.apple.com", "itunes.apple.com"].contains(url.host?.lowercased() ?? "") else {
 			throw MalformedURLError
 		}
-		self.pageURL = url
-
 		self.appStoreIdentifier = try container.decode(UInt64.self, forKey: .appStoreIdentifier)
+        guard appStoreIdentifier > 0 else { throw MalformedURLError }
+        self.pageURL = URL(string: "macappstore://apps.apple.com/app/id\(appStoreIdentifier)")!
 
 		let osVersionString = try container.decode(String.self, forKey: .minimumOSVersion)
 		self.minimumOSVersion = try OperatingSystemVersion(string: osVersionString)
@@ -262,17 +264,5 @@ fileprivate struct AppStoreEntry: Decodable {
 
 		return nil
 	}
-
-	private static let dateFormatter: DateFormatter = {
-		// Setup date formatter
-		let dateFormatter = DateFormatter()
-		dateFormatter.locale = Locale(identifier: "en_US")
-
-		// Example of the date format: Mon, 28 Nov 2016 14:00:00 +0100
-		// This is problematic, because some developers use other date formats
-		dateFormatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ssZ"
-
-		return dateFormatter
-	}()
 
 }
