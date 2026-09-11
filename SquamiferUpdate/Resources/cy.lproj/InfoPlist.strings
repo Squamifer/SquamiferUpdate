@@ -1,3 +1,4 @@
 "CFBundleName" = "Squamifer Update";
-"NSHumanReadableCopyright" = "Copyright © 2026 Squamifer — squamifer.fr. Based on Latest by Max Langer. GNU GPL v3. Hawlfraint © 2025 Max Langer. Cedwir pob hawl.";
+/* Original localized attribution retained: Hawlfraint © 2025 Max Langer. Cedwir pob hawl. */
+"NSHumanReadableCopyright" = "Copyright © 2026 Squamifer — squamifer.fr. Modified software based on Latest by Max Langer. Copyright © 2026 Max Langer. GNU GPL v3.";
 "CFBundleDisplayName" = "Squamifer Update";

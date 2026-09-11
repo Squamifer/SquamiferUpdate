@@ -5,4 +5,5 @@
 "CFBundleDisplayName" = "Squamifer Update";
 
 /* Copyright (human-readable) */
-"NSHumanReadableCopyright" = "Copyright © 2026 Squamifer — squamifer.fr. Based on Latest by Max Langer. GNU GPL v3. 版权所有 © 2025 Max Langer。保留所有权利。";
+/* Original localized attribution retained: 版权所有 © 2025 Max Langer。保留所有权利。 */
+"NSHumanReadableCopyright" = "Copyright © 2026 Squamifer — squamifer.fr. Modified software based on Latest by Max Langer. Copyright © 2026 Max Langer. GNU GPL v3.";
