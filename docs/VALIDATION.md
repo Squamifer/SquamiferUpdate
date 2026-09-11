@@ -57,3 +57,13 @@ Known remaining work: helper's broad package API must be disabled/replaced befor
 - **118/118 tests passed**, no failures/skips: `.build/Test-20260911-054057.xcresult`. Added Sparkle publisher/key/version preflight, deferred-operation failure, inert release-note rendering, direct metadata/archive rejection and Gatekeeper override regressions.
 - Debug build and real launch: `.build/logs/build-20260911-054119.log`, PID 11592; strict deep signature verification passed; Unified Logging confirms disabled self-update. `git diff --check` passed.
 - Direct download remains a disabled policy boundary; no extractor, catalog or replacement is enabled. Rich release-note HTML now renders as bounded plain text. See SECURITY for the exact limits.
+
+## Release preparation validation — 2026-09-11
+
+- Added an explicitly gated own-app Sparkle controller and an unbundled disabled template. The current build never constructs that updater; old domains, credentials, malformed keys and missing activation are rejected by tests.
+- **120/120 tests passed**, no failures/skips: `.build/Test-20260911-055131.xcresult`, after the final check-batch serialization and displayed GPL notice corrections. The build script now rejects an empty suite or skipped tests as incomplete validation.
+- Debug build and real launch: `.build/logs/build-20260911-055209.log`, PID 13176. The previous release-preparation Debug run was `.build/logs/build-20260911-054821.log`, PID 12198. Launch logging confirms `selfUpdate=disabled`.
+- First full `script/release.sh --local 0.1.0 1` completed from `37634ec91245a97bdc64965574af15898316d374`: optimized Release Universal 2 archive, all seven nested/app binaries signed Apple Development with the detected team, Hardened Runtime and no debug entitlement. `.build/logs/release-20260911-054842-WZfufM.log` contains ARCHIVE SUCCEEDED. Only the benign AppIntents metadata warning was emitted.
+- DMG mounted read-only, mounted app revalidated, fork and Sparkle source ZIP CRCs verified (498 and 753 entries), Applications alias checked, volume detached. Release app launched from its payload and native UI/About were inspected. The About review prompted the final displayed GPL attribution correction; original localized attributions remain in source comments.
+- `spctl` returned accepted with `override=security disabled`; this is **not notarization or third-party Gatekeeper proof**. The system setting was not changed. `--distribution` correctly exited with status 1 because no Developer ID Application identity exists, without contacting provisioning/notary services.
+- `bash -n`, relevant plist linting and `git diff --check` passed. No notarization submission, daemon registration, package execution, real-app update or remote publication occurred.

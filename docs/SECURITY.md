@@ -16,7 +16,7 @@ For a future privileged installer, require an Apple-anchored exact app signing i
 
 ## Network and self update
 
-Global ATS exceptions are removed. Latest's self-update feed and public keys do not ship or instantiate an updater. Squamifer self-update remains disabled; never store a private signing key in the repository. Upstream copyright/source links remain attribution only.
+Global ATS exceptions are removed. Latest's self-update feed and public keys do not ship or instantiate an updater. Squamifer self-update remains disabled. Its separate controller requires an explicit activation flag, exact app ID, HTTPS on a Squamifer domain and a valid new public Ed25519 key before constructing Sparkle. The unbundled template is inactive; never store a private signing key in the repository. Upstream copyright/source links remain attribution only.
 
 Sparkle 2.9.6 performs its official cryptographic verification and installation. In-app eligibility additionally requires an HTTPS archive, a valid 32-byte Ed25519 public key, a verified installed publisher team and a non-major update. The original bundle/version/team are verified before the updater starts; the newly fetched appcast must still match the selected version and build. Success checks the installed signature (including nested code), identity, version and team again. Other Sparkle applications expose an external action. Checks time out after 60 seconds. A failure already recorded before an operation starts prevents execution even when main-thread completion is deferred.
 
