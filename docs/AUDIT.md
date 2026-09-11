@@ -1,0 +1,39 @@
+# Audit — living record
+
+Inspected base: Latest `0.12-beta2`, commit `4c1e11181a32ef97827213bebd00e185e983a359`. Review date: 2026-09-11. Baseline evidence: [BASELINE.md](BASELINE.md). Findings below describe the upstream code; remediation status is tracked as implementation proceeds.
+
+| Area | Evidence and finding | Priority / treatment |
+| --- | --- | --- |
+| UI | AppKit storyboard, split view, table, release notes, preferences, keyboard menus, many translations | Preserve and evolve; no wholesale SwiftUI rewrite |
+| Self update | `Info.plist` contains Latest feed, DSA/EdDSA keys; storyboard creates `SPUStandardUpdaterController` | Remove automatic controller and all upstream credentials before first launch |
+| Identity | Original app/test identifiers, team, helper label, spawn constraint, menus and localized names | Isolate all runtime identities; retain copyright headers |
+| Helper | `UpdateInstaller.performInstallation` interpolates XPC paths into bash, writes arbitrary receipt path, deletes package parent | Critical: deny installation until an independently verifiable package/target contract exists; no root service activation during tests |
+| XPC | Only hard-coded caller requirement; mutable continuation can resume twice; no symmetric server authentication | Derive team from actual signature, require Apple anchor + exact identifier; minimize protocol |
+| App Store | CommerceKit/StoreFoundation private headers; package hard-link failures swallowed; fabricated extraction percentages; force-unwrapped purchase | External App Store action until safe documented mechanism exists; FDA is not a package trust guarantee |
+| Sparkle | `Bundle(identifier:)` searches loaded bundles; updater assigned after start; catch falls through; progress sleeps on worker; cancellation off-main | Resolve exact scanned URL; lifecycle on main; invalidate progress; terminal state at most once |
+| Operation | StatefulOperation calls `super.start()` for asynchronous work, does not declare `isAsynchronous`; state/error lifecycle insufficiently serialized | Correct lifecycle and regression tests before extending engine |
+| Queue | Handler installed after enqueue, transient error lost when operation leaves queue, observer dictionary confinement unclear | Serialize queue mutations, retain terminal state, history and rescan |
+| Scanner | Requires both version fields, private CF cache flush, substring directory exclusion; directory observer shared state | Read Info.plist afresh; canonical paths, valid bundles, serial ownership, fixture tests |
+| Store | App.Bundle equality ignores version but hash includes it; encoding writes URL as bundle ID; stale Update retains old bundle after refresh | Fix identity contract, coding and rebind update to fresh bundle |
+| Repository | Force-casts remote plist; whole catalog decoding fails on one bad item; shared mutable results, ignored HTTP failures | Tolerant parsing, serial ownership, descriptive errors, safe local exclusion list |
+| Homebrew | Global catalog matches by filename alone when unique; guessed IDs from zap metadata; no installed ownership proof | Detection is check-only until exact installed cask artifact path is verified |
+| Network | Global ATS arbitrary loads; external feed/release-note content | Enforce HTTPS; no blanket exception; limit remote content privileges |
+| Tests | Four XCTest files, version/OS parsing only | Retain and extend using temporary bundles, injected commands/network; never update real installed apps in automation |
+| Distribution | Original signing team; hardened runtime already enabled; Sparkle pinned 2.5.1 | Local detected identity only; explicit future Developer ID/notarization workflow |
+
+## Upstream issue review
+
+Public issue reports are signals, not proof of reproduction on this Mac. Reviewed directly on GitHub:
+
+- [#601](https://github.com/mangerlahn/Latest/issues/601): blocking Sparkle progress and lifecycle races, explicitly reports this base commit. Code inspection corroborates the core defects.
+- [#514](https://github.com/mangerlahn/Latest/issues/514): App Store update failures after OS changes. Private API integration cannot be treated as stable.
+- [#297](https://github.com/mangerlahn/Latest/issues/297): cask/bundle version mismatches. Name matches do not establish ownership or version equivalence.
+- [#591](https://github.com/mangerlahn/Latest/issues/591): incorrect dates. Preserve missing release dates as unknown; distinguish file modification from release date.
+- [#600](https://github.com/mangerlahn/Latest/issues/600), [#594](https://github.com/mangerlahn/Latest/issues/594), [#592](https://github.com/mangerlahn/Latest/issues/592), [#588](https://github.com/mangerlahn/Latest/issues/588): crash reports requiring targeted regression coverage; no assertion that every crash has the same cause.
+- [#593](https://github.com/mangerlahn/Latest/issues/593): App Store operation without visible result.
+- [#589](https://github.com/mangerlahn/Latest/issues/589): missing actionable download errors.
+- [#587](https://github.com/mangerlahn/Latest/issues/587), [#19](https://github.com/mangerlahn/Latest/issues/19): misleading/absent support. Model capabilities separately from version information.
+
+## Validation boundaries
+
+Read-only scanning is allowed. Builds and tests must not register a daemon, acquire privileges, install packages, modify real applications, publish, or access remote credentials. Successful Debug execution is not proof of Developer ID distribution, notarization, App Store private API compatibility, or human visual acceptance.
