@@ -1,6 +1,6 @@
 # Roadmap and validation ledger
 
-1. **Foundation v0.1.0-dev — in progress.** Verified upstream baseline; rebrand app/tests/helper; remove old update feed and keys; original icon; legal/security/architecture audit; reproducible build/run and Codex action; existing tests; real launch and logs.
+1. **Foundation v0.1.0-dev — validated locally.** Verified upstream baseline; rebrand app/tests/helper; remove old update feed and keys; original icon; legal/security/architecture audit; reproducible build/run and Codex action; 25 existing tests passed; real launch and logs. See [VALIDATION](VALIDATION.md).
 2. **Scanner and engine reliability.** Public fresh bundle metadata; consistent identity/hash; lifecycle/cancellation; repository parsing/network errors; exact post-install rescan; capabilities and regressions.
 3. **Homebrew installable.** Discover executable; local installed cask/artifact ownership; safe Process invocation; capture output/status/cancellation; validate rescan. Test only fixtures/fake executables.
 4. **Mac App Store/helper.** Controlled external App Store path; retire unsafe package RPC; authenticated minimal helper. Re-enable privileged install only with verifiable package provenance and full adversarial validation.
