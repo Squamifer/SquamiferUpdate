@@ -8,7 +8,7 @@
 		<string>fr.squamifer.Update.UpdateInstaller</string>
 	</dict>
 	<key>BundleProgram</key>
-	<string>Contents/Resources/SquamiferUpdateUpdateInstaller</string>
+	<string>Contents/Library/HelperTools/SquamiferUpdateUpdateInstaller</string>
 	<key>Label</key>
 	<string>fr.squamifer.Update.UpdateInstaller</string>
 	<key>MachServices</key>

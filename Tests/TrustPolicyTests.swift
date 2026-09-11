@@ -57,6 +57,23 @@ final class TrustPolicyTests: XCTestCase {
     }
     func testReleaseNotesSizeIsBounded() { XCTAssertEqual(ReleaseNotesText.plain(String(repeating: "x", count: 300_000)).count, 200_000) }
     func testDirectInstallerIsNotEnabled() { XCTAssertFalse(DirectDownloadProvider.isEnabled) }
+    func testSelfUpdateRequiresExplicitOwnFeedAndKey() {
+        var config: [String: Any] = ["CFBundleIdentifier": "fr.squamifer.Update", "SquamiferSelfUpdateEnabled": true,
+                                   "SUFeedURL": "https://updates.squamifer.fr/update.xml", "SUPublicEDKey": Data(repeating: 1, count: 32).base64EncodedString()]
+        XCTAssertTrue(SelfUpdateConfiguration.canEnable(config))
+        for feed in ["https://max.codes/latest/update.xml", "http://updates.squamifer.fr/update.xml", "https://squamifer.fr.attacker.example/update.xml", "https://user:pass@squamifer.fr/update.xml"] {
+            var invalid = config; invalid["SUFeedURL"] = feed
+            XCTAssertFalse(SelfUpdateConfiguration.canEnable(invalid))
+        }
+        config["SquamiferSelfUpdateEnabled"] = false
+        XCTAssertFalse(SelfUpdateConfiguration.canEnable(config))
+        config["SquamiferSelfUpdateEnabled"] = true; config["SUPublicEDKey"] = ""
+        XCTAssertFalse(SelfUpdateConfiguration.canEnable(config))
+    }
+    func testCurrentBuildNeverEnablesOwnUpdater() {
+        XCTAssertFalse(SelfUpdateConfiguration.canEnable(Bundle.main.infoDictionary ?? [:]))
+        XCTAssertFalse(SelfUpdateController().isEnabled)
+    }
     func testDirectMetadataPinsIdentityPublisherAndNewerVersion() throws {
         let app = root.appendingPathComponent("Fixture.app")
         try FileManager.default.createDirectory(at: app.appendingPathComponent("Contents"), withIntermediateDirectories: true)

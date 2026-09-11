@@ -24,3 +24,13 @@ Completion explicitly rereads the bundle and validates its identifier, expected 
 ## Persistence and ownership
 
 UserDefaults belong to `fr.squamifer.Update`; no automatic migration of Latest preferences. Cache and local operation history live under the same application namespace. Local history contains timestamps, versions, source, outcome and useful errors; no secrets. Scanner, repository, store and queue each own mutable state on an explicit serial executor; AppKit delivery runs on main.
+
+`OperationHistory` writes a start record atomically before an installer may execute. Failed writes prevent installation. Terminal outcomes retain errors; incomplete records become interrupted on restart, and corrupt files are preserved separately. At most 1000 completed records are retained, alongside any running records. Ignored applications and exact ignored versions are independent persisted preferences.
+
+`WorkspaceViewController` wraps the retained AppKit split view with native navigation and summaries. Only verified check results count as current; unresolved applications remain visible in All Apps. Selection and bulk actions filter by installable capability. Queue state changes refresh counts and actions. Settings control appearance and launch route, and diagnostics export a redacted local snapshot.
+
+## Security and delivery boundaries
+
+`SparkleInstallationPolicy` gates internal installation; Sparkle handles signed publisher updates, and `InstallationValidator` independently verifies the installed result. App Store is external. Homebrew is restricted to proven locally managed casks; see HOMEBREW. `DirectDownloadPolicy` is an inactive future extension point, with no extraction or replacement implementation. Remote release notes are bounded, cancellable HTTPS text, rendered without active HTML resources.
+
+`SelfUpdateController` creates a separate own-app updater only when an explicit validated Squamifer configuration is present. No configuration is enabled in current builds. Release scripts operate on committed source, place the helper in a standard nested-code location, and verify all binaries. Notarization is a separate account-dependent step; see RELEASE.

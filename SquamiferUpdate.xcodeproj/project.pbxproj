@@ -32,7 +32,7 @@
 		505062252F0DBECC00998F84 /* UpdateInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 505062212F0DBECC00998F84 /* UpdateInstaller.swift */; };
 		505062262F0DBEE000998F84 /* UpdateInstallerProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 505062222F0DBECC00998F84 /* UpdateInstallerProtocol.swift */; };
 		505062292F0DBF0D00998F84 /* fr.squamifer.Update.UpdateInstaller.plist in CopyFiles */ = {isa = PBXBuildFile; fileRef = 5050621F2F0DBECC00998F84 /* fr.squamifer.Update.UpdateInstaller.plist */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
-		5050622A2F0DBFD300998F84 /* SquamiferUpdateUpdateInstaller in Resources */ = {isa = PBXBuildFile; fileRef = 505062112F0DBE5900998F84 /* SquamiferUpdateUpdateInstaller */; };
+		5050622A2F0DBFD300998F84 /* SquamiferUpdateUpdateInstaller in Embed Helper */ = {isa = PBXBuildFile; fileRef = 505062112F0DBE5900998F84 /* SquamiferUpdateUpdateInstaller */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		5058BA3A21202BA7003F332B /* IconCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5058BA3921202BA7003F332B /* IconCache.swift */; };
 		5058E9C327863FC80028F564 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5058E9C227863FC80028F564 /* App.swift */; };
 		506A77172D6099FE00A69579 /* SupportStatusInfoViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 506A77162D6099F400A69579 /* SupportStatusInfoViewController.swift */; };
@@ -105,6 +105,7 @@
 		BD59DF3701C19039DA7F4C07 /* SparkleInstallationPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A82884328089CB6EE263E2E; };
 		0C7C01F27B09F3F0B6FF9240 /* DirectDownloadPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C8F23CAB46F6E96E6A860C4; };
 		6F4759D1AE2A4E168AA5D605 /* TrustPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B193E9D507BD44F881B15712; };
+		C1BCA91B2B0705D99A2B4CE1 /* SelfUpdateController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CCCFC1060A2F1F506FC1A80; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -125,6 +126,15 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+        A01D577746854C3D8D1B0001 /* Embed Helper */ = {
+            isa = PBXCopyFilesBuildPhase;
+            buildActionMask = 2147483647;
+            dstPath = Contents/Library/HelperTools;
+            dstSubfolderSpec = 1;
+            files = (5050622A2F0DBFD300998F84 /* SquamiferUpdateUpdateInstaller in Embed Helper */,);
+            name = "Embed Helper";
+            runOnlyForDeploymentPostprocessing = 0;
+        };
 		505062062F0DA89A00998F84 /* CopyFiles */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -417,6 +427,7 @@
 		8A82884328089CB6EE263E2E /* SparkleInstallationPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/SparkleInstallationPolicy.swift"; sourceTree = SOURCE_ROOT; };
 		4C8F23CAB46F6E96E6A860C4 /* DirectDownloadPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/DirectDownloadPolicy.swift"; sourceTree = SOURCE_ROOT; };
 		B193E9D507BD44F881B15712 /* TrustPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/TrustPolicyTests.swift"; sourceTree = SOURCE_ROOT; };
+		9CCCFC1060A2F1F506FC1A80 /* SelfUpdateController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/SelfUpdateController.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -459,6 +470,7 @@
 		50290E681E53EB6A00133E3D = {
 			isa = PBXGroup;
 			children = (
+				9CCCFC1060A2F1F506FC1A80 /* SelfUpdateController.swift */,
 				B193E9D507BD44F881B15712 /* TrustPolicyTests.swift */,
 				4C8F23CAB46F6E96E6A860C4 /* DirectDownloadPolicy.swift */,
 				8A82884328089CB6EE263E2E /* SparkleInstallationPolicy.swift */,
@@ -905,6 +917,7 @@
 				50290E6E1E53EB6A00133E3D /* Frameworks */,
 				50290E6F1E53EB6A00133E3D /* Resources */,
 				505062062F0DA89A00998F84 /* CopyFiles */,
+                A01D577746854C3D8D1B0001 /* Embed Helper */,
 				50EAB06122B51AA200685775 /* Configure Fork Bundle */,
 			);
 			buildRules = (
@@ -1054,7 +1067,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				5050622A2F0DBFD300998F84 /* SquamiferUpdateUpdateInstaller in Resources */,
 				50BC19E328230D41005945E8 /* InfoPlist.strings in Resources */,
 				50290E791E53EB6A00133E3D /* Assets.xcassets in Resources */,
 				50FEB8812B1D2402006FB75D /* ExcludedAppIdentifiers.plist in Resources */,
@@ -1103,6 +1115,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C1BCA91B2B0705D99A2B4CE1 /* SelfUpdateController.swift in Sources */,
 				0C7C01F27B09F3F0B6FF9240 /* DirectDownloadPolicy.swift in Sources */,
 				BD59DF3701C19039DA7F4C07 /* SparkleInstallationPolicy.swift in Sources */,
 				BFDE2D36DC4E7270310F4798 /* HistoryViewController.swift in Sources */,
@@ -1539,7 +1552,8 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = "0.1.0-dev";
+				CURRENT_PROJECT_VERSION = 1;
+                MARKETING_VERSION = "0.1.0-dev";
 				PRODUCT_BUNDLE_IDENTIFIER = "fr.squamifer.Update";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PRODUCT_MODULE_NAME = SquamiferUpdate;
@@ -1573,7 +1587,8 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = "0.1.0-dev";
+				CURRENT_PROJECT_VERSION = 1;
+                MARKETING_VERSION = "0.1.0-dev";
 				PRODUCT_BUNDLE_IDENTIFIER = "fr.squamifer.Update";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PRODUCT_MODULE_NAME = SquamiferUpdate;

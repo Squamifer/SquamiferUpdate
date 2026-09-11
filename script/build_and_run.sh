@@ -42,7 +42,15 @@ if ! xcodebuild -project SquamiferUpdate.xcodeproj -scheme "Squamifer Update" -c
 fi
 echo "Build succeeded. Log: $LOG_FILE"
 if [[ "$MODE" == --test ]]; then
-  xcrun xcresulttool get test-results summary --path "$RESULT_BUNDLE"
+  SUMMARY_FILE="$RESULT_BUNDLE.summary.json"
+  xcrun xcresulttool get test-results summary --path "$RESULT_BUNDLE" > "$SUMMARY_FILE"
+  cat "$SUMMARY_FILE"
+  python3 - "$SUMMARY_FILE" <<'PY'
+import json, sys
+summary = json.load(open(sys.argv[1]))
+if summary.get('result') != 'Passed' or summary.get('totalTestCount', 0) <= 0 or summary.get('failedTests', 0) or summary.get('skippedTests', 0):
+    raise SystemExit('Test validation requires a nonempty passing suite with no failures or skips.')
+PY
   echo "Test result: $RESULT_BUNDLE"
   exit 0
 fi

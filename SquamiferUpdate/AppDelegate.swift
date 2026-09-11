@@ -11,10 +11,13 @@ import os
 
 @NSApplicationMain
 class AppDelegate: NSObject, NSApplicationDelegate {
+    private var selfUpdater: SelfUpdateController?
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
         GeneralSettingsViewController.applyAppearance()
-        Logger(subsystem: "fr.squamifer.Update", category: "updater").notice("app.launch selfUpdate=disabled")
+        selfUpdater = SelfUpdateController()
+        let status = selfUpdater?.isEnabled == true ? "enabled" : "disabled"
+        Logger(subsystem: "fr.squamifer.Update", category: "updater").notice("app.launch selfUpdate=\(status, privacy: .public)")
     }
 
     func applicationWillTerminate(_ aNotification: Notification) {
@@ -22,6 +25,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @IBAction func showSelfUpdateStatus(_ sender: Any?) {
+        if selfUpdater?.isEnabled == true { selfUpdater?.checkForUpdates(sender); return }
         let alert = NSAlert()
         alert.messageText = NSLocalizedString("SelfUpdateDisabledTitle", comment: "Self update unavailable in development")
         alert.informativeText = NSLocalizedString("SelfUpdateDisabledMessage", comment: "Own signed feed is not configured")
