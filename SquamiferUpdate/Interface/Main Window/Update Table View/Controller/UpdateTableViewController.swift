@@ -32,16 +32,18 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
     weak var releaseNotesViewController : ReleaseNotesViewController?
 
     /// The empty state label centered in the list view indicating that no updates are available
-    @IBOutlet weak var placeholderLabel: NSTextField!
+    var placeholderLabel: NSTextField!
 
 	/// The label indicating how many updates are available
-    @IBOutlet weak var updatesLabel: NSTextField!
+    var updatesLabel: NSTextField!
 
     /// The menu displayed on secondary clicks on cells in the list
-    @IBOutlet weak var tableViewMenu: NSMenu!
+    var tableViewMenu: NSMenu!
 
 	/// Constraint controlling the top constraint of the table view.
-	@IBOutlet weak var topTableConstraint: NSLayoutConstraint!
+	private let scopeControl = NSSegmentedControl()
+    private let scanIndicator = NSProgressIndicator()
+    private let refreshController = NSRefreshController()
 
 	/// The currently selected app within the UI.
 	var selectedApp: App?
@@ -59,32 +61,85 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 
     // MARK: - View Lifecycle
 
+    override func loadView() { view = NSView(frame: NSRect(x: 0, y: 0, width: 330, height: 660)) }
+
     override func viewDidLoad() {
         super.viewDidLoad()
-
-        if let cell = tableView.makeView(withIdentifier: NSUserInterfaceItemIdentifier(rawValue: "MLMUpdateCellIdentifier"), owner: self) {
-            self.tableView.rowHeight = cell.frame.height
+        buildListInterface()
+        AppListSettings.shared.add(self, handler: self.updateSnapshot)
+        UpdateCheckCoordinator.shared.appProvider.addObserver(self) { [weak self] apps in
+            guard let self else { return }
+            self.scheduleTableViewUpdate(with: AppListSnapshot(withApps: apps, filterQuery: self.snapshot.filterQuery), animated: true)
         }
+    }
 
-        self.tableViewMenu.delegate = self
-        self.tableView.menu = self.tableViewMenu
-
-		AppListSettings.shared.add(self, handler: self.updateSnapshot)
-
-		UpdateCheckCoordinator.shared.appProvider.addObserver(self) { newValue in
-			self.scheduleTableViewUpdate(with: AppListSnapshot(withApps: newValue, filterQuery: self.snapshot.filterQuery), animated: true)
-			self.updateTitleAndBatch()
-		}
-
-		self.updatesLabel.isHidden = true
-
+    private func buildListInterface() {
+        searchField = UpdateSearchField()
+        searchField.placeholderString = NSLocalizedString("Design_Search", comment: "Search applications")
+        searchField.target = self; searchField.action = #selector(searchFieldTextDidChange(_:))
+        searchField.sendsSearchStringImmediately = true
+        searchField.controlSize = .large
+        searchField.setAccessibilityLabel(NSLocalizedString("Design_Search", comment: "Search applications"))
+        scopeControl.segmentCount = 2; scopeControl.trackingMode = .selectOne; scopeControl.segmentStyle = .automatic
+        scopeControl.setLabel(NSLocalizedString("Nav_updates", comment: "Updates"), forSegment: 0)
+        scopeControl.setLabel(NSLocalizedString("Design_All", comment: "All applications"), forSegment: 1)
+        scopeControl.target = self; scopeControl.action = #selector(changeScope(_:))
+        scopeControl.identifier = .init("list.scope")
+        scopeControl.setAccessibilityLabel(NSLocalizedString("Design_Filter", comment: "List filter"))
+        scopeControl.font = .systemFont(ofSize: 12)
+        let scroll = NSScrollView(); scroll.hasVerticalScroller = true; scroll.autohidesScrollers = true
+        scroll.drawsBackground = false; scroll.borderType = .noBorder
+        scroll.isTouchScrollingEnabled = true
+        refreshController.target = self; refreshController.action = #selector(pullToRefresh(_:))
+        scroll.refreshController = refreshController
+        tableView = UpdateTableView()
+        tableView.headerView = nil; tableView.style = .sourceList
+        tableView.delegate = self; tableView.dataSource = self
+        tableView.backgroundColor = .clear; tableView.selectionHighlightStyle = .regular
         tableView.allowsMultipleSelection = true
-        tableView.setAccessibilityLabel(NSLocalizedString("Nav_allApps", comment: "Installed applications"))
-        topTableConstraint.constant = 54
-        tableView.enclosingScrollView?.contentInsets = .init()
-        searchField.topAnchor.constraint(equalTo: view.topAnchor, constant: 14).isActive = true
-        let ignoreVersion = NSMenuItem(title: NSLocalizedString("IgnoreVersionAction", comment: "Ignore only this update"), action: #selector(ignoreVersion(_:)), keyEquivalent: "")
-        ignoreVersion.target = self; tableViewMenu.addItem(ignoreVersion)
+        tableView.intercellSpacing = NSSize(width: 0, height: 4)
+        tableView.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
+        let column = NSTableColumn(identifier: .init("applications")); column.resizingMask = .autoresizingMask
+        column.minWidth = 260; tableView.addTableColumn(column)
+        tableView.setAccessibilityLabel(NSLocalizedString("Nav_allApps", comment: "Applications"))
+        scroll.documentView = tableView
+        tableViewMenu = NSMenu()
+        for (title, action) in [("UpdateAction", #selector(updateApp(_:))), ("OpenAction", #selector(openApp(_:))), ("RevealAction", #selector(showAppInFinder(_:))), ("IgnoreVersionAction", #selector(ignoreVersion(_:))), ("Design_IgnoreApp", #selector(ignoreApp(_:))), ("Design_UnignoreApp", #selector(unignoreApp(_:)))] {
+            let item = NSMenuItem(title: NSLocalizedString(title, comment: "Application menu"), action: action, keyEquivalent: "")
+            item.target = self; tableViewMenu.addItem(item)
+        }
+        tableViewMenu.delegate = self; tableView.menu = tableViewMenu
+        placeholderLabel = NSTextField(wrappingLabelWithString: "")
+        placeholderLabel.font = .systemFont(ofSize: 13); placeholderLabel.textColor = .secondaryLabelColor; placeholderLabel.alignment = .center
+        updatesLabel = NSTextField(labelWithString: "")
+        updatesLabel.font = .systemFont(ofSize: 11); updatesLabel.textColor = .secondaryLabelColor; updatesLabel.lineBreakMode = .byTruncatingTail
+        scanIndicator.style = .spinning; scanIndicator.controlSize = .small; scanIndicator.isDisplayedWhenStopped = false
+        let footer = NSStackView(views: [scanIndicator, updatesLabel]); footer.orientation = .horizontal; footer.spacing = 6
+        for child in [searchField!, scopeControl, scroll, footer, placeholderLabel!] { child.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(child) }
+        NSLayoutConstraint.activate([
+            searchField.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12), searchField.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16), searchField.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+            scopeControl.topAnchor.constraint(equalTo: searchField.bottomAnchor, constant: 10), scopeControl.leadingAnchor.constraint(equalTo: searchField.leadingAnchor), scopeControl.trailingAnchor.constraint(equalTo: searchField.trailingAnchor),
+            scroll.topAnchor.constraint(equalTo: scopeControl.bottomAnchor, constant: 10), scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 6), scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -6), scroll.bottomAnchor.constraint(equalTo: footer.topAnchor, constant: -8),
+            footer.leadingAnchor.constraint(equalTo: searchField.leadingAnchor), footer.trailingAnchor.constraint(lessThanOrEqualTo: searchField.trailingAnchor), footer.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -12),
+            placeholderLabel.centerXAnchor.constraint(equalTo: scroll.centerXAnchor), placeholderLabel.centerYAnchor.constraint(equalTo: scroll.centerYAnchor), placeholderLabel.widthAnchor.constraint(lessThanOrEqualTo: scroll.widthAnchor, constant: -32)
+        ])
+    }
+    @objc private func changeScope(_ sender: NSSegmentedControl) {
+        AppListSettings.shared.scope = sender.selectedSegment == 0 ? .updates : .allApps
+    }
+    @objc private func pullToRefresh(_ sender: Any?) { checkForUpdates() }
+    func updateInventory(_ apps: [App], scanning: Bool) {
+        guard isViewLoaded else { return }
+        let summary = AppSummary(apps, operationFailures: UpdateQueue.shared.failedIdentifiers)
+        if scanning {
+            scanIndicator.startAnimation(nil)
+            updatesLabel.stringValue = NSLocalizedString("Design_Checking", comment: "Scanning applications")
+        } else {
+            scanIndicator.stopAnimation(nil); refreshController.endRefreshing()
+            updatesLabel.stringValue = String(format: NSLocalizedString("Design_ListSummary", comment: "Application and update counts"), summary.total, summary.updates)
+            if summary.errors > 0 { updatesLabel.stringValue += String(format: NSLocalizedString("Design_ErrorCount", comment: "Error count"), summary.errors) }
+        }
+        updatesLabel.toolTip = updatesLabel.stringValue
     }
 
     override func viewWillAppear() {
@@ -94,7 +149,7 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 		self.updateTitleAndBatch()
 
 		// Setup search field
-		self.view.window?.makeFirstResponder(nil)
+		// Preserve the table/search focus chosen by the user.
 	}
 
 	deinit {
@@ -105,7 +160,7 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
     // MARK: - TableView Stuff
 
     /// The table view displaying the list
-    @IBOutlet weak var tableView: NSTableView!
+    var tableView: NSTableView!
 
 	func updateSnapshot() {
 		self.scheduleTableViewUpdate(with: self.snapshot.updated(), animated: true)
@@ -116,30 +171,25 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
     // MARK: Table View Delegate
 
 	private func contentCell(for app: App) -> NSView? {
-        guard let cell = tableView.makeView(withIdentifier: NSUserInterfaceItemIdentifier(rawValue: "MLMUpdateCellIdentifier"), owner: self) as? UpdateCell else {
-            return nil
+        let identifier = NSUserInterfaceItemIdentifier("ModernApplicationCell")
+        let cell = tableView.makeView(withIdentifier: identifier, owner: self) as? UpdateCell ?? UpdateCell(frame: .zero)
+        cell.identifier = identifier
+        cell.app = app
+        // Assign identity before a cache hit can call back synchronously.
+        IconCache.shared.icon(for: app) { [weak cell] image in
+            if cell?.app?.identifier == app.identifier { cell?.imageView?.image = image }
         }
-
-		// Only update image if needed, as this might result in flicker
-		if cell.app != app {
-			IconCache.shared.icon(for: app) { (image) in
-                if cell.app?.identifier == app.identifier { cell.imageView?.image = image }
-			}
-		}
-
-		cell.app = app
 		cell.filterQuery = self.snapshot.filterQuery
 
         return cell
 	}
 
-	private func headerCell(of section: AppListSnapshot.Section) -> NSView? {
-		let view = self.tableView.makeView(withIdentifier: NSUserInterfaceItemIdentifier(rawValue: "MLMUpdateCellSectionIdentifier"), owner: self) as? UpdateGroupCellView
-
-		view?.section = section
-
-		return view
-	}
+    private func headerCell(of section: AppListSnapshot.Section) -> NSView? {
+        let field = NSTextField(labelWithString: "\(section.title) · \(section.numberOfApps)")
+        field.font = .systemFont(ofSize: 11, weight: .semibold)
+        field.textColor = .secondaryLabelColor
+        return field
+    }
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
 		// Ensure the index is valid
@@ -167,7 +217,7 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
     func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
 		// Ensure the index is valid
 		guard row >= 0 && row < self.apps.count else { return -1 }
-		return self.snapshot.isSectionHeader(at: row) ? 27 : 65
+		return self.snapshot.isSectionHeader(at: row) ? 30 : 66
     }
 
     func tableView(_ tableView: NSTableView, isGroupRow row: Int) -> Bool {
@@ -305,7 +355,7 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
     /// Triggers the update checking mechanism
     func checkForUpdates() {
 		UpdateCheckCoordinator.shared.run()
-		self.view.window?.makeFirstResponder(self)
+		self.view.window?.makeFirstResponder(self.tableView)
     }
 
     /**
@@ -419,7 +469,7 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 	// MARK: - Search
 
 	/// The search field used for filtering apps
-	@IBOutlet weak var searchField: NSSearchField!
+	var searchField: NSSearchField!
 
 
 	// MARK: - Actions
@@ -465,7 +515,8 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
     /// Updates the UI depending on available updates (show empty states or update list)
     private func updatePlaceholderVisibility() {
 		// Only show placeholder if there are no apps and also no active search (which might produce an empty list)
-		let showPlaceholder = self.apps.isEmpty && self.snapshot.filterQuery == nil
+        guard isViewLoaded, placeholderLabel != nil else { return }
+        let showPlaceholder = self.apps.isEmpty
 
         if showPlaceholder && self.placeholderLabel.isHidden {
             self.tableView.isHidden = true
@@ -478,17 +529,20 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 
     /// Updates the title in the toolbar ("No / n updates available") and the badge of the app icon
     func updateTitleAndBatch() {
+        guard isViewLoaded else { return }
+        scopeControl.selectedSegment = AppListSettings.shared.scope == .ignored ? -1 : (AppListSettings.shared.scope == .allApps ? 1 : 0)
         let summary = AppSummary(snapshot.apps, operationFailures: UpdateQueue.shared.failedIdentifiers)
         NSApplication.shared.dockTile.badgeLabel = summary.updates == 0 ? nil : String(summary.updates)
-        let statusText = String(format: NSLocalizedString("WindowSummary", comment: "Update and error counts"), summary.updates, summary.errors)
-        placeholderLabel.stringValue = NSLocalizedString(AppListSettings.shared.scope == .ignored ? "IgnoredEmpty" : "UpdatesEmpty", comment: "Empty list")
+        let emptyKey = snapshot.filterQuery?.isEmpty == false ? "Design_NoSearchResults" : (AppListSettings.shared.scope == .ignored ? "IgnoredEmpty" : "UpdatesEmpty")
+        placeholderLabel.stringValue = NSLocalizedString(emptyKey, comment: "Empty list")
 
 		self.scrubber?.reloadData()
-		self.view.window?.subtitle = statusText
+		self.view.window?.subtitle = ""
 	}
 
 	private func ensureSelection() {
         if let index = tableView.selectedRowIndexes.first { selectedApp = snapshot.app(at: index); releaseNotesViewController?.display(releaseNotesFor: selectedApp) }
+        else if let first = snapshot.entries.indices.first(where: { snapshot.app(at: $0) != nil }) { selectApp(at: first) }
         else { selectedApp = nil; releaseNotesViewController?.display(releaseNotesFor: nil) }
 	}
 

@@ -191,7 +191,7 @@ class UpdateButton: NSButton {
 		var image: NSImage?
 		switch state {
 		case .update:
-			title = self.app?.usesBuiltInUpdater == true ? NSLocalizedString("UpdateAction", comment: "Update") : String(format: NSLocalizedString("ExternalUpdateAction", comment: "Open external updater"), self.app?.externalUpdaterName ?? self.app?.name ?? "")
+			title = self.app.map { UpdateActionPresentation(app: $0).title }
 		case .open:
 			title = NSLocalizedString("OpenAction", comment: "Action to open a given app.")
 		case .error:

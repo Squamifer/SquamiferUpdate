@@ -6,115 +6,67 @@
 //  Copyright © 2017 Max Langer. All rights reserved.
 //
 
-import Cocoa
+// Modified for Squamifer Update, 2026-09-15. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+import AppKit
 
-/**
- The cell that is used in the list of available updates
- */
-class UpdateCell: NSTableCellView {
-	
-	// MARK: - View Lifecycle
-	
-	/// The label displaying the current version of the app
-	@IBOutlet private weak var nameTextField: NSTextField!
-
-    /// The label displaying the current version of the app
-    @IBOutlet private weak var currentVersionTextField: NSTextField!
-    
-    /// The label displaying the newest version available for the app
-    @IBOutlet private weak var newVersionTextField: NSTextField!
-	
-	/// The stack view holding the cells contents.
-	@IBOutlet private weak var contentStackView: NSStackView!
-	
-	/// Label displaying the last modified/update date for the app.
-	@IBOutlet private weak var dateTextField: NSTextField!
-	
-	/// The button handling the update of the app.
-	@IBOutlet private weak var updateButton: UpdateButton!
-	
-	/// Image view displaying a status indicator for the support status of the app.
-	@IBOutlet private weak var supportStateImageView: NSImageView!
-	
-	
-	// MARK: - Update Progress
-	
-	/// The app represented by this cell
-	var app: App? {
-		willSet {
-			// Remove observer from existing app
-			if let app = self.app {
-				UpdateQueue.shared.removeObserver(self, for: app.identifier)
-			}
-		}
-		
-		didSet {
-			if let app = self.app {
-				UpdateQueue.shared.addObserver(self, to: app.identifier) { [weak self] progress in
-					guard let self = self else { return }
-					self.supportStateImageView.isHidden = !self.showSupportState
-				}
-			}
-		
-			self.updateButton.app = self.app
-			self.updateContents()
-		}
-	}
-	
-	var filterQuery: String? {
-		didSet {
-			if filterQuery != oldValue {
-				self.updateTitle()
-			}
-		}
-	}
-	
-	
-	// MARK: - Utilities
-	
-	/// A date formatter for preparing the update date.
-	private lazy var dateFormatter: DateFormatter = {
-		let dateFormatter = DateFormatter()
-		dateFormatter.timeStyle = .none
-		dateFormatter.dateStyle = .short
-		dateFormatter.doesRelativeDateFormatting = true
-		
-		return dateFormatter
-	}()
-	
-	private func updateContents() {
-		guard let app = self.app, let versionInformation = app.localizedVersionInformation else { return }
-		
-		self.updateTitle()
-		
-		// Update the contents of the cell
-        self.currentVersionTextField.stringValue = versionInformation.current
-		self.newVersionTextField.stringValue = versionInformation.new ?? ""
-        self.newVersionTextField.isHidden = !app.updateAvailable
-        dateTextField.isHidden = app.latestUpdateDate == nil
-        dateTextField.stringValue = app.latestUpdateDate.map { dateFormatter.string(from: $0) } ?? ""
-		
-		// Support state
-		supportStateImageView.isHidden = !showSupportState
-		if showSupportState {
-			supportStateImageView.image = app.hasCheckError ? NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: app.error?.localizedDescription) : app.capability.statusImage
-			supportStateImageView.toolTip = app.hasCheckError ? app.error?.localizedDescription : app.capability.label
-		}
-	}
-	
-	/// Whether the status indicator for the apps support state should be visible.
-	private var showSupportState: Bool {
-		guard let app else { return false }
-		
-		let isUpdating = switch UpdateQueue.shared.state(for: app.identifier) {
-		case .none, .error: false
-		default : true
-		}
-		
-		return !isUpdating && (AppListSettings.shared.includeAppsWithLimitedSupport || AppListSettings.shared.includeUnsupportedApps)
-	}
-	    
-	private func updateTitle() {
-		self.nameTextField.attributedStringValue = self.app?.highlightedName(for: self.filterQuery) ?? NSAttributedString()
-	}
+/// Standard source-list cell: app icon, name, version and a discreet status symbol.
+final class UpdateCell: NSTableCellView {
+    private let name = NSTextField(labelWithString: "")
+    private let version = NSTextField(labelWithString: "")
+    private let status = NSImageView()
+    private let spinner = NSProgressIndicator()
+    var app: App? {
+        willSet { if let app { UpdateQueue.shared.removeObserver(self, for: app.identifier) } }
+        didSet {
+            guard let app else { return }
+            name.attributedStringValue = app.highlightedName(for: filterQuery)
+            version.stringValue = HistoryEntry.version(app.version)
+            if app.updateAvailable { version.stringValue += " → " + HistoryEntry.version(app.remoteVersion) }
+            version.toolTip = version.stringValue
+            setAccessibilityLabel([app.name, version.stringValue, app.source.sourceName ?? ""].joined(separator: ", "))
+            render(UpdateQueue.shared.state(for: app.identifier))
+            UpdateQueue.shared.addObserver(self, to: app.identifier) { [weak self] state in
+                guard self?.app?.identifier == app.identifier else { return }
+                self?.render(state)
+            }
+        }
+    }
+    var filterQuery: String? { didSet { name.attributedStringValue = app?.highlightedName(for: filterQuery) ?? NSAttributedString() } }
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        let icon = NSImageView(); imageView = icon
+        icon.imageScaling = .scaleProportionallyUpOrDown
+        icon.widthAnchor.constraint(equalToConstant: 40).isActive = true
+        icon.heightAnchor.constraint(equalToConstant: 40).isActive = true
+        name.font = .systemFont(ofSize: 13, weight: .medium); name.lineBreakMode = .byTruncatingTail
+        version.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular); version.textColor = .secondaryLabelColor; version.lineBreakMode = .byTruncatingTail
+        let labels = NSStackView(views: [name, version]); labels.orientation = .vertical; labels.alignment = .leading; labels.spacing = 5
+        labels.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        status.symbolConfiguration = .init(pointSize: 12, weight: .medium)
+        status.widthAnchor.constraint(equalToConstant: 16).isActive = true
+        spinner.style = .spinning; spinner.controlSize = .small
+        let line = NSStackView(views: [icon, labels, NSView(), status, spinner]); line.distribution = .fill; line.orientation = .horizontal; line.alignment = .centerY; line.spacing = 10
+        line.translatesAutoresizingMaskIntoConstraints = false; addSubview(line)
+        NSLayoutConstraint.activate([line.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8), line.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10), line.centerYAnchor.constraint(equalTo: centerYAnchor)])
+    }
+    required init?(coder: NSCoder) { super.init(coder: coder) }
+    deinit { if let app { UpdateQueue.shared.removeObserver(self, for: app.identifier) } }
+    private func render(_ state: UpdateOperation.ProgressState) {
+        guard let app else { return }
+        spinner.stopAnimation(nil); spinner.isHidden = true; status.isHidden = false
+        let symbol: String
+        switch state {
+        case .error(let error): symbol = "exclamationmark.circle"; status.toolTip = error.localizedDescription; status.contentTintColor = .systemOrange
+        case .none:
+            if app.hasCheckError { symbol = "exclamationmark.circle"; status.contentTintColor = .systemOrange }
+            else if app.updateAvailable { symbol = "arrow.down.circle"; status.contentTintColor = .secondaryLabelColor }
+            else if app.hasUpdateInformation { symbol = "checkmark"; status.contentTintColor = .tertiaryLabelColor }
+            else { symbol = "minus"; status.contentTintColor = .tertiaryLabelColor }
+            status.toolTip = app.hasCheckError ? app.error?.localizedDescription : app.capability.label
+        default: status.isHidden = true; spinner.isHidden = false; spinner.startAnimation(nil); return
+        }
+        // System symbol images may be shared; the description belongs to this individual view.
+        status.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        status.setAccessibilityLabel(status.toolTip)
+    }
 }

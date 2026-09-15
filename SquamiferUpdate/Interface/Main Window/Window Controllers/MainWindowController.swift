@@ -12,7 +12,9 @@ import Cocoa
  This class controls the main window of the app. It includes the list of apps that have an update available as well as the release notes for the specific update.
  */
 class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDelegate, UpdateCheckProgressReporting {
-    private var workspace: WorkspaceViewController?
+    private var historyWindowController: NSWindowController?
+    private var needsInitialSplit = false
+    var mainSplitViewController: NSSplitViewController? { contentViewController as? NSSplitViewController }
     private var inventory: [App] = []
     private var settingsController: NSWindowController?
     private var queueObserver: NSObjectProtocol?
@@ -59,70 +61,100 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
     
     override func windowDidLoad() {
         super.windowDidLoad()
-    
-		self.window?.titlebarAppearsTransparent = true
-		self.window?.title = "Squamifer Update"
-		self.window?.toolbarStyle = .unified
-		
-		// Set ourselves as the view menu delegate
-		NSApplication.shared.mainMenu?.item(at: MainMenuItem.view.rawValue)?.submenu?.delegate = self
-		
-		UpdateCheckCoordinator.shared.progressDelegate = self
-        
-        self.window?.makeFirstResponder(self.listViewController)
-        self.window?.delegate = self
-        
-        if NSClassFromString("XCTestCase") == nil && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
-            self.listViewController.checkForUpdates()
+        guard let window, let split = mainSplitViewController else { return }
+        window.title = "Squamifer Update"
+        window.subtitle = ""
+        window.toolbarStyle = .unified
+        window.titlebarAppearsTransparent = true
+        window.styleMask.insert(.fullSizeContentView)
+        window.autorecalculatesKeyViewLoop = true
+        window.delegate = self
+        window.contentMinSize = NSSize(width: 820, height: 540)
+        let frameName = "MainWindow.macOS27"
+        if !window.setFrameUsingName(frameName) { window.setContentSize(NSSize(width: 960, height: 660)); window.center() }
+        window.setFrameAutosaveName(frameName)
+        let splitName = "MainSplitView.v2.macOS27"
+        needsInitialSplit = UserDefaults.standard.object(forKey: "NSSplitView Subview Frames " + splitName) == nil
+        split.splitView.autosaveName = splitName
+        let listItem = split.splitViewItems[0]
+        listItem.canCollapse = false; listItem.canCollapseFromWindowResize = false
+        listItem.minimumThickness = 300; listItem.maximumThickness = 420; listItem.preferredThicknessFraction = 0.34
+        listItem.titlebarSeparatorStyle = .none
+        split.splitViewItems[1].minimumThickness = 440
+        split.splitViewItems[1].canCollapse = false
+        _ = listViewController.view
+        _ = releaseNotesViewController.view
+        listViewController.releaseNotesViewController = releaseNotesViewController
+        let toolbar = NSToolbar(identifier: "fr.squamifer.Update.macOS27.toolbar")
+        toolbar.delegate = self; toolbar.displayMode = .iconOnly
+        window.toolbar = toolbar
+        NSApp.mainMenu?.item(at: MainMenuItem.view.rawValue)?.submenu?.delegate = self
+        if let settingsItem = NSApp.mainMenu?.item(at: MainMenuItem.latest.rawValue)?.submenu?.items.first(where: { $0.keyEquivalent == "," }) {
+            settingsItem.target = self; settingsItem.action = #selector(showSettings(_:))
         }
-        self.listViewController.releaseNotesViewController = self.releaseNotesViewController
-
-        if let splitViewController = self.contentViewController as? NSSplitViewController {
-			splitViewController.splitView.autosaveName = "MainSplitView"
-			
-            let detailItem = splitViewController.splitViewItems[1]
-            detailItem.collapseBehavior = .preferResizingSplitViewWithFixedSiblings
-            let workspace = WorkspaceViewController(appsController: splitViewController) { [weak self] route in self?.navigate(to: route) }
-            self.workspace = workspace
-            self.contentViewController = workspace
-        }
-        window?.styleMask.remove(.fullSizeContentView)
-        window?.contentMinSize = NSSize(width: 1080, height: 620)
-        if let window, window.frame.width < 1140 { window.setContentSize(NSSize(width: 1140, height: 720)); window.center() }
-        let toolbar = NSToolbar(identifier: "fr.squamifer.Update.workspace.toolbar")
-        toolbar.delegate = self; toolbar.displayMode = .iconAndLabel; window?.toolbar = toolbar
+        UpdateCheckCoordinator.shared.progressDelegate = self
         navigate(to: UserDefaults.standard.bool(forKey: "LaunchAllApps") ? .allApps : .updates)
         UpdateCheckCoordinator.shared.appProvider.addObserver(self) { [weak self] apps in
-            guard let self else { return }; inventory = apps
-            workspace?.update(apps: apps, scanning: isRunningUpdateCheck)
-            window?.toolbar?.validateVisibleItems()
+            guard let self else { return }
+            self.inventory = apps
+            self.listViewController.updateInventory(apps, scanning: self.isRunningUpdateCheck)
+            self.window?.toolbar?.validateVisibleItems()
         }
         queueObserver = NotificationCenter.default.addObserver(forName: UpdateQueue.didChange, object: UpdateQueue.shared, queue: .main) { [weak self] _ in
             guard let self else { return }
-            workspace?.update(apps: inventory, scanning: isRunningUpdateCheck)
-            listViewController.updateTitleAndBatch()
-            window?.toolbar?.validateVisibleItems()
+            self.listViewController.updateInventory(self.inventory, scanning: self.isRunningUpdateCheck)
+            self.listViewController.updateTitleAndBatch()
+            self.window?.toolbar?.validateVisibleItems()
         }
         if let menu = NSApp.mainMenu?.item(at: MainMenuItem.view.rawValue)?.submenu {
             for route in [WorkspaceRoute.updates, .allApps, .history, .ignored] {
                 let item = NSMenuItem(title: route.title, action: #selector(navigateMenu(_:)), keyEquivalent: "\(route.rawValue + 1)")
                 item.target = self; item.tag = route.rawValue; menu.addItem(item)
             }
+            let export = NSMenuItem(title: NSLocalizedString("DiagnosticAction", comment: "Export diagnostic"), action: #selector(exportDiagnostics(_:)), keyEquivalent: "")
+            export.target = self; menu.addItem(export)
         }
+        if NSClassFromString("XCTestCase") == nil && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil { listViewController.checkForUpdates() }
+        window.initialFirstResponder = listViewController.tableView
+        window.makeFirstResponder(listViewController.tableView)
     }
-    deinit { if let queueObserver { NotificationCenter.default.removeObserver(queueObserver) } }
+    deinit {
+        if let queueObserver { NotificationCenter.default.removeObserver(queueObserver) }
+        UpdateCheckCoordinator.shared.appProvider.removeObserver(self)
+    }
     private func navigate(to route: WorkspaceRoute) {
-        if route == .settings {
-            if settingsController == nil { settingsController = NSStoryboard(name: "Main", bundle: nil).instantiateController(withIdentifier: "SettingsWindow") as? NSWindowController }
-            settingsController?.showWindow(self); return
-        }
-        workspace?.select(route)
-        if route != .history {
+        switch route {
+        case .settings: showSettings(nil)
+        case .history: showHistory(nil)
+        default:
             AppListSettings.shared.scope = route == .allApps ? .allApps : (route == .ignored ? .ignored : .updates)
             listViewController.updateSnapshot()
         }
         window?.toolbar?.validateVisibleItems()
     }
+    @objc func showSettings(_ sender: Any?) {
+        if settingsController == nil { settingsController = NSStoryboard(name: "Main", bundle: nil).instantiateController(withIdentifier: "SettingsWindow") as? NSWindowController }
+        settingsController?.showWindow(self)
+    }
+    @objc func showHistory(_ sender: Any?) {
+        if historyWindowController == nil {
+            let window = NSWindow(contentViewController: HistoryViewController())
+            window.title = WorkspaceRoute.history.title
+            window.styleMask = [.titled, .closable, .resizable, .miniaturizable]
+            window.setContentSize(NSSize(width: 820, height: 520))
+            window.contentMinSize = NSSize(width: 700, height: 440)
+            window.autorecalculatesKeyViewLoop = true
+            window.setFrameAutosaveName("HistoryWindow.macOS27")
+            window.center()
+            historyWindowController = NSWindowController(window: window)
+        }
+        historyWindowController?.showWindow(self)
+    }
+    @objc func exportDiagnostics(_ sender: Any?) {
+        guard let window else { return }
+        DiagnosticExporter.present(apps: inventory, in: window)
+    }
+
     @objc private func navigateMenu(_ sender: NSMenuItem) { if let route = WorkspaceRoute(rawValue: sender.tag) { navigate(to: route) } }
     @objc func updateSelected(_ sender: Any?) {
         listViewController.selectedApps.filter { $0.updateAvailable && $0.usesBuiltInUpdater && !$0.isIgnored }.forEach { $0.performUpdate(isBulkUpdate: true) }
@@ -136,7 +168,7 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
         self.listViewController.checkForUpdates()
     }
     
-    /// Open all apps that have an update available. If apps from the Mac App Store are there as well, open the Mac App Store
+    /// Run only eligible integrated updates; external destinations are individual actions.
     @IBAction func updateAll(_ sender: Any?) {
 		let apps = UpdateCheckCoordinator.shared.appProvider.updatableApps
 		
@@ -247,8 +279,9 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
     }
 	
 	func updateCheckerDidFinishCheckingForUpdates(_ updateChecker: UpdateCheckCoordinator) {
-		self.isRunningUpdateCheck = false
-		self.window?.toolbar?.validateVisibleItems()
+        self.isRunningUpdateCheck = false
+        self.progressIndicator.stopAnimation(nil)
+        self.window?.toolbar?.validateVisibleItems()
 	}
     
 	
@@ -271,15 +304,15 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 	
 	/// Whether there are any updatable apps.
 	private var hasUpdatesAvailable: Bool {
-		!UpdateCheckCoordinator.shared.appProvider.updatableApps.isEmpty
+		UpdateCheckCoordinator.shared.appProvider.updatableApps.contains { $0.updateAvailable && $0.usesBuiltInUpdater && !$0.isIgnored && !$0.isUpdating }
 	}
 	
 	/// Whether an update check is currently running
 	private var isRunningUpdateCheck: Bool = false {
 		didSet {
-			self.reloadTouchBarButton.isEnabled = !isRunningUpdateCheck
+			self.reloadTouchBarButton?.isEnabled = !isRunningUpdateCheck
 			self.progressIndicator.isHidden = !isRunningUpdateCheck
-            workspace?.update(apps: inventory, scanning: isRunningUpdateCheck)
+            listViewController.updateInventory(inventory, scanning: isRunningUpdateCheck)
 		}
 	}
 
@@ -308,6 +341,14 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 }
 
 extension MainWindowController: NSWindowDelegate {
+    func windowDidBecomeMain(_ notification: Notification) {
+        if needsInitialSplit, let split = mainSplitViewController {
+            needsInitialSplit = false
+            split.view.layoutSubtreeIfNeeded()
+            split.splitView.setPosition(330, ofDividerAt: 0)
+        }
+    }
+
 	
 	@available(macOS, deprecated: 11.0)
 	func window(_ window: NSWindow, willPositionSheet sheet: NSWindow, using rect: NSRect) -> NSRect {
@@ -320,6 +361,8 @@ extension MainWindowController: NSWindowDelegate {
 extension MainWindowController: NSToolbarItemValidation {
 	func validateToolbarItem(_ item: NSToolbarItem) -> Bool {
 		guard let action = item.action else { return true }
-		return validate(action)
-	}
+        let enabled = validate(action)
+        (item.view as? NSControl)?.isEnabled = enabled
+        return enabled
+    }
 }

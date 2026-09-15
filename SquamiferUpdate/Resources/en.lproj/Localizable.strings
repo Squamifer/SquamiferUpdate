@@ -326,3 +326,26 @@
 "DirectError_packageMismatch" = "The archive type is not allowed by this update policy.";
 
 "DirectError_notNotarized" = "A valid notarized Developer ID assessment was not obtained.";
+
+/* Native macOS 27 interface — Squamifer Update */
+"Design_WhatsNew" = "What’s new";
+"Design_SelectApp" = "Select an application";
+"Design_SelectAppDescription" = "Its versions and release notes will appear here.";
+"Design_AppStoreExplanation" = "Opens this app’s Mac App Store page. Complete the update there.";
+"Design_CheckOnlyExplanation" = "A newer version is reported. Update from the application or its publisher’s website.";
+"Design_UnverifiedExplanation" = "The update status of this application could not be verified.";
+"Design_LoadingNotes" = "Loading release notes…";
+"Design_NoNotes" = "No release notes are available for this version.";
+"Design_Search" = "Search applications";
+"Design_All" = "All apps";
+"Design_Filter" = "Filter applications";
+"Design_Checking" = "Checking applications…";
+"Design_ListSummary" = "%d apps · %d updates";
+"Design_ErrorCount" = " · %d errors";
+"Design_NoSearchResults" = "No matching applications";
+"Design_More" = "More actions";
+"Design_IgnoreApp" = "Ignore this application";
+"Design_UnignoreApp" = "Stop ignoring this application";
+"Design_HomebrewCatalog" = "Homebrew catalog";
+
+"Design_NotesError" = "Could not load release notes. %@";

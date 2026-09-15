@@ -43,7 +43,9 @@ final class AppStoreSecurityTests: XCTestCase {
     func testCallerPolicyRejectsRequirementInjectionAndMissingTeam() {
         for team in ["", "short", "lowercase1", "ABCDEFGHIJ\" or true", "ABCDEFGHIJK"] { XCTAssertNil(CallerIdentityPolicy.requirement(team: team)) }
     }
-    func testCallerPolicyMatchesActualSignedHostAndRejectsOtherTeam() throws {
+    func testCallerPolicyMatchesActualSignedHostAndRejectsOtherTeam() async throws {
+        // Static code validation performs disk I/O; keep the signed-host probe off the UI thread.
+        try await Task.detached {
         let url = Bundle.main.bundleURL
         let team = try InstallationValidator.teamIdentifier(at: url)
         var code: SecStaticCode?
@@ -56,5 +58,6 @@ final class AppStoreSecurityTests: XCTestCase {
             let result = SecStaticCodeCheckValidity(signedCode, SecCSFlags(rawValue: kSecCSStrictValidate), requirement)
             XCTAssertEqual(result == errSecSuccess, matches)
         }
+        }.value
     }
 }

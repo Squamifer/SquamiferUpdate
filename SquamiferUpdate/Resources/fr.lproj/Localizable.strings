@@ -275,3 +275,26 @@
 "DirectError_packageMismatch" = "Le type d’archive n’est pas autorisé par cette politique de mise à jour.";
 
 "DirectError_notNotarized" = "Aucune validation Developer ID notarisée n’a été obtenue.";
+
+/* Native macOS 27 interface — Squamifer Update */
+"Design_WhatsNew" = "Nouveautés";
+"Design_SelectApp" = "Sélectionnez une application";
+"Design_SelectAppDescription" = "Ses versions et ses nouveautés apparaîtront ici.";
+"Design_AppStoreExplanation" = "Ouvre la fiche de cette application dans le Mac App Store. Vous pourrez y lancer la mise à jour.";
+"Design_CheckOnlyExplanation" = "Une nouvelle version est signalée. Effectuez la mise à jour depuis l’application ou le site de son éditeur.";
+"Design_UnverifiedExplanation" = "L’état des mises à jour de cette application n’a pas pu être vérifié.";
+"Design_LoadingNotes" = "Chargement des nouveautés…";
+"Design_NoNotes" = "Aucune note de version n’est disponible pour cette version.";
+"Design_Search" = "Rechercher une application";
+"Design_All" = "Toutes";
+"Design_Filter" = "Filtrer les applications";
+"Design_Checking" = "Vérification des applications…";
+"Design_ListSummary" = "%d applications · %d mises à jour";
+"Design_ErrorCount" = " · %d erreurs";
+"Design_NoSearchResults" = "Aucune application correspondante";
+"Design_More" = "Autres actions";
+"Design_IgnoreApp" = "Ignorer cette application";
+"Design_UnignoreApp" = "Ne plus ignorer cette application";
+"Design_HomebrewCatalog" = "Catalogue Homebrew";
+
+"Design_NotesError" = "Impossible de charger les notes de version. %@";
