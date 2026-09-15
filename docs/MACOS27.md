@@ -37,3 +37,10 @@ Références Apple consultées : [Modernize your AppKit app, WWDC26](https://dev
 Le scan réel observé contient 22 applications, dont 3 mises à jour provenant du catalogue Homebrew, et aucune mise à jour App Store disponible. Le nouvel état App Store obsolète et son aiguillage sont donc testés sur fixtures ; aucune installation réelle App Store n’a été lancée pour produire une preuve artificielle. L’historique utilisateur est resté vide pendant cette inspection.
 
 L’acceptation esthétique par l’utilisateur, l’écoute VoiceOver, les gestes sur un écran tactile physique, le sommeil prolongé et un essai d’installation réel sur une application de test restent distincts des validations automatisées. Le helper privilégié, le téléchargement direct générique et l’auto-update du fork restent désactivés. Aucune publication distante ni soumission de notarisation n’a eu lieu.
+
+
+## Paquet final disponible
+
+Version Release **0.2.0 (1)**, Apple Silicon / macOS 27, source `8011ff571fd86f61b5f49e7fde29d673cc9a6258`. Application laissée ouverte depuis `~/Library/Caches/fr.squamifer.Update/Release.bWWjsU/Payload/Squamifer Update.app` (PID 6771).
+
+Le DMG local est `dist/0.2.0-1-Development-20260915-055937-bWWjsU/Squamifer-Update-0.2.0-1-Development.dmg`. Il est signé Apple Development et non notarisé. Le montage, l’application, les sources et les sommes de contrôle ont été vérifiés. Les preuves et le SHA-256 sont consignés dans [VALIDATION](VALIDATION.md#final-macos-27-apple-silicon-package--2026-09-15).

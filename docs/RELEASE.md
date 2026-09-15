@@ -22,8 +22,8 @@ Read-only verification can be repeated with:
 
 ```sh
 python3 script/validate_release.py '/absolute/path/Squamifer Update.app' --mode local --dmg '/absolute/path/Development.dmg'
-hdiutil attach -readonly -nobrowse '/absolute/path/Development.dmg'
-# Inspect the mounted app/source, then use hdiutil detach on the returned mount point.
+diskutil image attach --readOnly --mountOptions nobrowse '/absolute/path/Development.dmg'
+# Inspect the mounted app/source, then use diskutil eject on the returned disk identifier.
 ```
 
 An Apple Development signature and successful local launch do not establish Developer ID distribution or notarization. The validator records `spctl` output separately. An accepted result with `override=security disabled` is explicitly insufficient for notarization. Do not disable Gatekeeper or ad-hoc re-sign an artifact to manufacture a distribution test.

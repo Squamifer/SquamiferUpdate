@@ -95,3 +95,18 @@ Known remaining work: helper's broad package API must be disabled/replaced befor
 - See [MACOS27](MACOS27.md) for API sources and exact limits. No real application was updated and no fixture history was inserted into the user's journal. Human visual acceptance and a real App Store update remain separate.
 
 - SDK follow-up: all **131 tests passed again** after explicit Swift 6.4 capture ownership and Apple Silicon target configuration (`.build/Test-20260915-055837.xcresult`, no runtime warnings). The Release pipeline now uses `diskutil image create from` for an APFS compressed DMG. The earlier Universal 2 0.2.0 archive is an intermediate artifact; the final Apple Silicon package is recorded below after verification.
+
+
+## Final macOS 27 Apple Silicon package — 2026-09-15
+
+- Packaged source: **`8011ff571fd86f61b5f49e7fde29d673cc9a6258`**. Later validation documentation does not alter executable sources.
+- Command: `./script/release.sh --local 0.2.0 1`. Release archive succeeded with Xcode 27 / SDK 27; app and helper arm64, all seven Mach-O components include arm64 and pass strict signatures, same-team checks, Hardened Runtime and release-entitlement checks. Prebuilt Sparkle retains additional x86_64 slices. The only archive warning is unused AppIntents metadata extraction.
+- Archive: `~/Library/Caches/fr.squamifer.Update/Release.bWWjsU/Squamifer Update.xcarchive`.
+- App actually launched and left open: `~/Library/Caches/fr.squamifer.Update/Release.bWWjsU/Payload/Squamifer Update.app`, **PID 6771**. CUA inspected the new main window and About: **0.2.0 (1)**, native icon appearance and GPL/Latest attribution. Minimum OS 27.0 and SDK macosx27.0 were read from the built Info.plist.
+- Final DMG: `dist/0.2.0-1-Development-20260915-055937-bWWjsU/Squamifer-Update-0.2.0-1-Development.dmg`.
+- SHA-256: **`4f35a50894bdf7d772bba8a0edae58faf66722d7486487503ceec1fafb3773e1`**.
+- APFS/UDZO image created using `diskutil image create from`; checksum and signature passed. Mounted read-only, app revalidated, release-manifest commit matched, Applications alias checked, source ZIP CRCs passed (fork 504 entries; Sparkle 753), volume detached. The manual mount check used still-functional deprecated hdiutil attach/detach commands; no validation was skipped.
+- `archive-validation.json`, `validation.json`, `mounted-validation.json`, `release.json` and `SHA256SUMS.txt` accompany the DMG. Build log: `.build/logs/release-20260915-055937-bWWjsU.log`. Final runtime log: `.build/logs/macos27-release-runtime.log`, filtered to PID 6771, confirms `selfUpdate=disabled`; no constraint failure or uncaught exception was observed.
+- Last full suite on these executable sources: **131 passed / 0 failed / 0 skipped**, `.build/Test-20260915-055837.xcresult`, no runtime warnings. The first compile attempt during the capture-list edit had a syntax error and was corrected before this successful run.
+- Apple Development signing only, no notarization or distribution approval. `spctl` reports the Mac's existing `override=security disabled`; this is not third-party Gatekeeper proof and no security setting was changed.
+- No real installed application was updated, no helper was registered, and no remote publication occurred. The App Store outdated-state UI/handoff remains fixture-validated because the live scan has no available App Store update. Human aesthetic/VoiceOver review and a controlled real-provider update trial are the next validation steps.

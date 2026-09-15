@@ -28,7 +28,7 @@ Le même script alimente l’action Run de Codex. Il détecte une identité Appl
 
 ## Validation et limites
 
-**131 tests passent, sans échec ni test ignoré.** La validation de la refonte macOS 27 est détaillée dans [MACOS27](docs/MACOS27.md). Le précédent jalon du 11 septembre comptait 120 tests et un paquet Release Universal 2 signé localement, monté et vérifié ; ce paquet 0.1.0 ne contient pas la refonte 0.2.0-dev. [VALIDATION](docs/VALIDATION.md) conserve les résultats exacts et distingue automatisation, inspection de l’interface et validation humaine.
+**131 tests passent, sans échec ni test ignoré.** La validation de la refonte macOS 27 est détaillée dans [MACOS27](docs/MACOS27.md). Le précédent jalon du 11 septembre comptait 120 tests et un paquet Release Universal 2 signé localement, monté et vérifié ; ce paquet 0.1.0 ne contient pas la refonte. Le nouveau paquet **0.2.0 Apple Silicon** a également été archivé, signé et monté pour vérification ; son chemin et son empreinte figurent dans [VALIDATION](docs/VALIDATION.md#final-macos-27-apple-silicon-package--2026-09-15). [VALIDATION](docs/VALIDATION.md) conserve les résultats exacts et distingue automatisation, inspection de l’interface et validation humaine.
 
 Les essais d’installation emploient des fixtures temporaires et un faux exécutable Homebrew. Aucun test n’a mis à jour une vraie application du Mac ; Homebrew n’y était pas installé. Un essai d’installation réel sur une application de test, l’écoute VoiceOver, les essais prolongés/sommeil et le contrôle sur un second Mac restent à réaliser.
 
