@@ -31,7 +31,9 @@ final class UpdateQueue: OperationQueue, @unchecked Sendable {
     override func addOperation(_ op: Operation) {
         guard let operation = op as? UpdateOperation else { return }
         lock.lock()
-        guard active[operation.appIdentifier] == nil else { lock.unlock(); return }
+        // Operation completion callbacks can lag behind isFinished. Admit a retry immediately;
+        // the generation and identity guards below prevent the old completion from replacing it.
+        guard active[operation.appIdentifier]?.isFinished != false else { lock.unlock(); return }
         if operation.provider == .homebrew {
             active.values.filter { $0.provider == .homebrew }.forEach { operation.addDependency($0) }
         }

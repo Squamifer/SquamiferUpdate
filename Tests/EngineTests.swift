@@ -196,6 +196,11 @@ final class EngineTests: XCTestCase {
         let first = ImmediateUpdate(bundleIdentifier: "fr.fixture.app", appIdentifier: url)
         let retry = UpdateOperation(bundleIdentifier: "fr.fixture.app", appIdentifier: url)
         let done = expectation(description: "first complete")
+        // Keep the old operation in the queue's active map after isFinished becomes true.
+        // This makes the completion/admission race deterministic across SDK schedulers.
+        let releaseCompletion = DispatchSemaphore(value: 0)
+        first.completionBlock = { _ = releaseCompletion.wait(timeout: .now() + 3) }
+        defer { releaseCompletion.signal() }
         let observer = NSObject(); var admitted = false
         queue.addObserver(observer, to: url) { state in
             if case .error = state, !admitted, !queue.contains(url) {
