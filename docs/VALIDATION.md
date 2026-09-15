@@ -82,3 +82,14 @@ Known remaining work: helper's broad package API must be disabled/replaced befor
 - Final automated suite: **120 passed / 0 failed / 0 skipped** on the same runtime sources, Debug arm64, `.build/Test-20260911-055131.xcresult`. Optimized Release built and launched on Apple Silicon; Intel binaries were verified structurally, not run on a physical Intel Mac.
 - Developer ID identity is absent. No submission to Apple was made, no ticket is stapled, and the DMG is explicitly Development. Gatekeeper's existing security-disabled override does not prove notarization. Private distribution and a second-Mac quarantine test remain pending.
 - Human visual/VoiceOver acceptance, long-duration/sleep/large-library stress and a controlled real-provider installation trial remain outstanding. Direct download stays disabled, App Store stays external, and the privileged helper remains inactive. No genuine installed application was updated by automation.
+
+
+## macOS 27 / two-pane redesign — 2026-09-15
+
+- Xcode 27.0 (27A266a), Swift 6.4 compiler, SDK macOS 27.0, running macOS 27.0 (26A428). Deployment target 27.0; historical engine language mode remains Swift 5.
+- **131 passed / 0 failed / 0 skipped**, no xcresult runtime warnings: `.build/Test-20260915-055353.xcresult`, `.build/logs/test-20260915-055353.log`.
+- One previously intermittent retry-admission assertion failed on the initial full run. The production race and deterministic regression were fixed in `48b688e`; 10 focused repetitions passed before full-suite validation. No assertion was removed.
+- UI implementation `0584ad7`; original three-layer Icon Composer redesign `5005782`. Main window is a native list/detail split again, with public macOS 27 scrolling/refresh APIs and native glass controls. App Store update wording and routing semantics are covered by fixtures.
+- Debug signature and real launch verified: `.build/logs/build-20260915-055506.log`, PID 5388. CUA inspected light/dark rendering, actual App Store notes for a current app, search empty state, list scope, disabled ineligible bulk update, history/settings and keyboard multiselection. Preference restored to dark.
+- Storyboard/plists and Icon Composer references parsed; `git diff --check` passed. Main window constraint errors were absent from the inspected run; the remaining build warning is skipped AppIntents metadata extraction (no AppIntents dependency).
+- See [MACOS27](MACOS27.md) for API sources and exact limits. No real application was updated and no fixture history was inserted into the user's journal. Human visual acceptance and a real App Store update remain separate.

@@ -1,6 +1,6 @@
 # Architecture
 
-Squamifer Update is an incremental fork, preserving Latest's AppKit/storyboard UI and version model.
+Squamifer Update is an incremental fork, preserving Latest's AppKit architecture and version model. The macOS 27 redesign replaces the list/detail storyboard contents with programmatic AppKit views while retaining the window/menu and settings scenes.
 
 ## Existing flow
 
@@ -27,7 +27,7 @@ UserDefaults belong to `fr.squamifer.Update`; no automatic migration of Latest p
 
 `OperationHistory` writes a start record atomically before an installer may execute. Failed writes prevent installation. Terminal outcomes retain errors; incomplete records become interrupted on restart, and corrupt files are preserved separately. At most 1000 completed records are retained, alongside any running records. Ignored applications and exact ignored versions are independent persisted preferences.
 
-`WorkspaceViewController` wraps the retained AppKit split view with native navigation and summaries. Only verified check results count as current; unresolved applications remain visible in All Apps. Selection and bulk actions filter by installable capability. Queue state changes refresh counts and actions. Settings control appearance and launch route, and diagnostics export a redacted local snapshot.
+The main window directly hosts an AppKit `NSSplitViewController`: one searchable application list and one detail pane. The former navigation wrapper and dashboard counters have been removed. History and Settings use separate windows; ignored applications remain available through the menu. `UpdateActionPresentation` pairs the primary label with its update/open intent and an optional external destination. Native glass buttons, a tracking toolbar divider and macOS 27 touch scrolling / refresh controllers provide system chrome. Only verified check results count as current; unresolved applications remain visible in All Apps. Selection and bulk actions filter by installable capability. Queue state changes refresh counts and actions. Settings control appearance and launch route, and diagnostics export a redacted local snapshot.
 
 ## Security and delivery boundaries
 
