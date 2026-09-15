@@ -30,7 +30,7 @@ sign_app() {
 make_dmg() {
   local payload="$1" output="$2" mode="$3" label="$4"
   [[ ! -e "$output" ]] || die "Refusing to overwrite $output"
-  hdiutil create -fs HFS+ -format UDZO -volname "$label" -srcfolder "$payload" "$output"
+  diskutil image create from --format UDZO --volumeName "$label" "$payload" "$output"
   if [[ "$mode" == local ]]; then
     codesign --force --sign "$SIGNING_HASH" --timestamp=none "$output"
   else

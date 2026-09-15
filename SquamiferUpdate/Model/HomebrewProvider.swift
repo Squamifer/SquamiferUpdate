@@ -178,7 +178,8 @@ final class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
     }
     override func execute() {
         super.execute()
-        let work = Task {
+        // The operation stays alive through install/validation; output callbacks remain weak.
+        let work = Task { [self] in
             do {
                 try Task.checkCancellation()
                 try await HomebrewProvider.shared.install(plan) { [weak self] data, _ in

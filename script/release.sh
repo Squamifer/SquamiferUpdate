@@ -30,7 +30,7 @@ DATA_DIR="${SQUAMIFER_RELEASE_DERIVED_DATA:-$CACHE_ROOT/ReleaseDerivedData}"
 LOG="$ROOT_DIR/.build/logs/release-$STAMP.log"
 if ! xcodebuild -project SquamiferUpdate.xcodeproj -scheme 'Squamifer Update' -configuration Release \
   -destination 'generic/platform=macOS' -derivedDataPath "$DATA_DIR" -archivePath "$ARCHIVE" \
-  'ARCHS=arm64 x86_64' ONLY_ACTIVE_ARCH=NO ENABLE_DEBUG_DYLIB=NO CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO \
+  ARCHS=arm64 ONLY_ACTIVE_ARCH=NO ENABLE_DEBUG_DYLIB=NO CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO \
   "MARKETING_VERSION=$VERSION" "CURRENT_PROJECT_VERSION=$BUILD" \
   "CODE_SIGN_IDENTITY=$SIGNING_HASH" "DEVELOPMENT_TEAM=$SIGNING_TEAM" CODE_SIGN_STYLE=Manual \
   -onlyUsePackageVersionsFromResolvedFile archive >"$LOG" 2>&1; then

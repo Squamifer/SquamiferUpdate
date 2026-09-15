@@ -22,7 +22,7 @@ final class CommandRunner: @unchecked Sendable {
         try await withTaskCancellationHandler(operation: {
             try Task.checkCancellation()
             return try await withCheckedThrowingContinuation { continuation in
-                DispatchQueue.global(qos: .utility).async {
+                DispatchQueue.global(qos: .utility).async { [self] in
                     let child = Process()
                     child.executableURL = executable
                     child.arguments = arguments

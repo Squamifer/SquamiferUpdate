@@ -1,6 +1,6 @@
 # Squamifer Update
 
-Gestionnaire natif de mises à jour d’applications pour **macOS 27**, développé à partir de [Latest de Max Langer](https://github.com/mangerlahn/Latest). La base exacte est `0.12-beta2` / `4c1e11181a32ef97827213bebd00e185e983a359`. Le dépôt conserve l’historique et le remote `upstream`.
+Gestionnaire natif de mises à jour d’applications pour **macOS 27 sur Apple Silicon**, développé à partir de [Latest de Max Langer](https://github.com/mangerlahn/Latest). La base exacte est `0.12-beta2` / `4c1e11181a32ef97827213bebd00e185e983a359`. Le dépôt conserve l’historique et le remote `upstream`.
 
 Copyright © 2026 Squamifer — squamifer.fr. Logiciel modifié distribué sous **GNU GPL v3** ; copyrights originaux et licences tierces conservés. Voir [LEGAL](docs/LEGAL.md) et [LICENSE](LICENSE.md).
 

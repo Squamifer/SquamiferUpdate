@@ -1,20 +1,22 @@
 # Reproducible local packaging and future distribution
 
-These scripts build from a clean Git commit and retain logs, an `.xcarchive`, validation JSON, source archives and SHA-256 evidence. They reproduce the workflow and inputs; timestamps and signatures mean output bytes are not claimed to be deterministic. Requirements: macOS/Xcode 26, command-line tools, Python 3 and a local signing certificate/private key. Xcode may fetch the pinned public Sparkle package. No remote provisioning is enabled.
+These scripts build from a clean Git commit and retain logs, an `.xcarchive`, validation JSON, source archives and SHA-256 evidence. They reproduce the workflow and inputs; timestamps and signatures mean output bytes are not claimed to be deterministic. Requirements: macOS/Xcode 27, command-line tools, Python 3 and a local signing certificate/private key. Xcode may fetch the pinned public Sparkle package. No remote provisioning is enabled.
 
 ## Local engineering validation
 
 ```sh
 ./script/release.sh --check
 ./script/build_and_run.sh --test
-./script/release.sh --local 0.1.0 1
+./script/release.sh --local 0.2.0 1
 ```
 
-`--local` requires an Apple Development identity and explicitly labels the DMG **Development**. It produces an optimized Release Universal 2 build with numeric version/build, disabled self-update, Hardened Runtime and inside-out signatures for Sparkle's Installer/Downloader XPC services, Autoupdate, Updater.app, framework, the read-only fork helper and the main app. The helper is embedded in `Contents/Library/HelperTools`, with matching launchd path and actual certificate team constraint. It is never registered by this workflow.
+`--local` requires an Apple Development identity and explicitly labels the DMG **Development**. It produces an optimized Release Apple Silicon build with numeric version/build, disabled self-update, Hardened Runtime and inside-out signatures for Sparkle's Installer/Downloader XPC services, Autoupdate, Updater.app, framework, the read-only fork helper and the main app. The helper is embedded in `Contents/Library/HelperTools`, with matching launchd path and actual certificate team constraint. It is never registered by this workflow.
+
+The app and helper target arm64: Xcode 27 deprecates x86_64 for the macOS 27 deployment target. Prebuilt Sparkle components may retain an additional Intel slice. DMG creation uses macOS 27 `diskutil image create from` (APFS volume, UDZO compression); verification remains read-only.
 
 The certificate is selected from the local keychain; optional `SQUAMIFER_SIGNING_IDENTITY` specifies its SHA-1 fingerprint. No team is committed. Build products/staging live under `~/Library/Caches/fr.squamifer.Update` to avoid Finder metadata acquired in Documents. Distinct runs retain separate staging/output paths; nothing overwrites an earlier package. `.local`, `.build` and `dist` are ignored by Git.
 
-Each DMG includes the application, an Applications alias, GPL text, legal and Sparkle notices, the exact fork source commit and the exact Sparkle source revision recorded in Package.resolved. The archive and DMG are retained at the paths printed by the script. `release.json` records those paths and the source commit. `validate_release.py` checks actual files, every Mach-O signature/team/runtime/Universal 2 architecture, release entitlements, private-framework dependencies, identity, disabled feed configuration, launchd constraints, licences, DMG integrity/signature and hash.
+Each DMG includes the application, an Applications alias, GPL text, legal and Sparkle notices, the exact fork source commit and the exact Sparkle source revision recorded in Package.resolved. The archive and DMG are retained at the paths printed by the script. `release.json` records those paths and the source commit. `validate_release.py` checks actual files, every Mach-O signature/team/runtime/Apple Silicon architecture, release entitlements, private-framework dependencies, identity, disabled feed configuration, launchd constraints, licences, DMG integrity/signature and hash.
 
 Read-only verification can be repeated with:
 
@@ -31,7 +33,7 @@ An Apple Development signature and successful local launch do not establish Deve
 No Developer ID Application identity was available during this implementation. The following path is implemented but cannot be validated against Apple until that identity/private key and an authorized notarytool keychain profile exist. There is no credential in these scripts or the repository.
 
 ```sh
-./script/release.sh --distribution 0.1.0 1
+./script/release.sh --distribution 0.2.0 1
 # Only after explicit authorization to use the account/profile and submit to Apple:
 ./script/notarize_release.sh --submit '/absolute/path/release.json' --keychain-profile 'PROFILE_NAME'
 ```

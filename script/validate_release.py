@@ -76,7 +76,7 @@ def validate(app, mode):
             for key in ('com.apple.security.get-task-allow', 'com.apple.security.cs.disable-library-validation', 'com.apple.security.cs.allow-unsigned-executable-memory'):
                 require(not ent.get(key), f'Unsafe release entitlement {key}: {relative}')
         archs = run('lipo', '-archs', str(path)).stdout.decode().split()
-        require({'arm64', 'x86_64'} <= set(archs), f'Universal 2 missing: {relative}')
+        require('arm64' in archs, f'Apple Silicon architecture missing: {relative}')
         dependencies = run('otool', '-L', str(path)).stdout.decode()
         require('/PrivateFrameworks/CommerceKit' not in dependencies and '/PrivateFrameworks/StoreFoundation' not in dependencies, 'Private installer linked')
         binaries.append({'path': relative, 'architectures': archs})

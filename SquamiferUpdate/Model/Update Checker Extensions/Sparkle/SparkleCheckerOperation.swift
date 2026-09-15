@@ -71,7 +71,7 @@ class SparkleUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation, 
 		}
 		
         publisherTeam = try? InstallationValidator.teamIdentifier(at: app.fileURL)
-		DispatchQueue.main.async {
+		DispatchQueue.main.async { [self] in
 			guard !self.isCancelled, !self.isFinished else { self.finish(); return }
             let timeout = DispatchWorkItem { [weak self] in self?.finish(with: URLError(.timedOut)) }
             self.timeout = timeout
