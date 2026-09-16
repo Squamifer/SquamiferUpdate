@@ -39,7 +39,7 @@ for scale in [1, 2] {
     NSColor(srgbRed: 0.28, green: 0.54, blue: 0.67, alpha: 0.75).setStroke(); arrow.stroke()
     text("Bienvenue sur votre Mac.", x: 40, y: 385, size: 18, weight: .medium)
     text("macOS 27 · Apple Silicon\nInstallation, sources et licences dans Documentation.", x: 40, y: 415, size: 12, color: secondary, width: 495)
-    text("Créé par Squamifer · squamifer.fr", x: 40, y: 481, size: 11, weight: .medium, color: secondary)
+    text("Créé par Squamifer · squamifer.fr", x: 40, y: 465, size: 11, weight: .medium, color: secondary)
     NSGraphicsContext.restoreGraphicsState()
     try bitmap.representation(using: .png, properties: [:])!.write(to: output.appendingPathComponent(scale == 1 ? "background.png" : "background@2x.png"))
 }
