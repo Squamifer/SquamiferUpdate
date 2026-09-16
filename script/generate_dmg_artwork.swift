@@ -18,8 +18,9 @@ for scale in [1, 2] {
     let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(width) * scale, pixelsHigh: Int(height) * scale, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
     bitmap.size = NSSize(width: width, height: height)
     NSGraphicsContext.saveGraphicsState()
+    // AppKit derives the Retina transform from bitmap.size and the pixel dimensions.
+    // Scaling this context again would crop the 2x representation in Finder.
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
-    NSGraphicsContext.current!.cgContext.scaleBy(x: Double(scale), y: Double(scale))
     NSGradient(colors: [NSColor(srgbRed: 0.95, green: 0.98, blue: 0.98, alpha: 1), NSColor(srgbRed: 0.84, green: 0.93, blue: 0.97, alpha: 1)])!.draw(in: rect(0, 0, width, height), angle: -28)
     let card = NSBezierPath(roundedRect: rect(30, 145, 700, 213), xRadius: 30, yRadius: 30)
     NSColor.white.withAlphaComponent(0.48).setFill(); card.fill()
