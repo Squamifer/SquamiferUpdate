@@ -80,10 +80,15 @@ def validate(app, mode):
         if mode in ('distribution', 'notarized'):
             require(re.search(r'^Timestamp=', details, re.M), f'Secure timestamp missing: {relative}')
         entitlements = run('codesign', '-d', '--entitlements', '-', '--xml', str(path)).stdout
+        ent = {}
         if entitlements.strip():
             ent = plistlib.loads(entitlements)
-            for key in ('com.apple.security.get-task-allow', 'com.apple.security.cs.disable-library-validation', 'com.apple.security.cs.allow-unsigned-executable-memory'):
+            for key in ('com.apple.security.get-task-allow', 'com.apple.security.cs.allow-unsigned-executable-memory'):
                 require(not ent.get(key), f'Unsafe release entitlement {key}: {relative}')
+            library_exception = ent.get('com.apple.security.cs.disable-library-validation', False)
+            require(not library_exception or (mode == 'unsigned' and relative == 'Contents/MacOS/Squamifer Update'), f'Unexpected library validation exception: {relative}')
+        if mode == 'unsigned' and relative == 'Contents/MacOS/Squamifer Update':
+            require(ent.get('com.apple.security.cs.disable-library-validation') is True, 'Ad hoc main executable needs the documented Sparkle loading exception')
         archs = run('lipo', '-archs', str(path)).stdout.decode().split()
         require('arm64' in archs, f'Apple Silicon architecture missing: {relative}')
         dependencies = run('otool', '-L', str(path)).stdout.decode()
@@ -97,7 +102,7 @@ def validate(app, mode):
         require(assessment.returncode == 0 and 'source=Notarized Developer ID' in evidence and 'override=' not in evidence.lower() and 'disabled' not in evidence.lower(), 'Gatekeeper notarization not established')
     return {'app': str(app), 'mode': mode, 'commit': manifest['commit'], 'team': team, 'binaries': binaries,
             'gatekeeperStatus': assessment.returncode, 'gatekeeperEvidence': evidence,
-            'notarizationValidated': mode == 'notarized'}
+            'notarizationValidated': mode == 'notarized', 'adHocLibraryValidationException': mode == 'unsigned'}
 
 
 def main():

@@ -29,7 +29,9 @@ sign_app() {
   else
     codesign "${args[@]}" --identifier fr.squamifer.Update.UpdateInstaller "$app/Contents/Library/HelperTools/SquamiferUpdateUpdateInstaller"
   fi
-  codesign "${args[@]}" --entitlements "$ROOT_DIR/SquamiferUpdate/Resources/SquamiferUpdate.entitlements" "$app"
+  local app_entitlements="$ROOT_DIR/SquamiferUpdate/Resources/SquamiferUpdate.entitlements"
+  if [[ "$mode" == unsigned ]]; then app_entitlements="$ROOT_DIR/config/UnsignedRelease.entitlements"; fi
+  codesign "${args[@]}" --entitlements "$app_entitlements" "$app"
   codesign --verify --deep --strict --verbose=2 "$app"
 }
 make_dmg() (

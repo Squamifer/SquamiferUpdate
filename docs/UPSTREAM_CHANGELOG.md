@@ -14,7 +14,7 @@ This update fixes more issues with the Homebrew check introduced in a recent upd
 
 # 0.10.1
 This update fixes many issues with the Homebrew check introduced in the last update. Sorry for the inconvenience and thanks for the numerous reports highlighting these issues. [Please keep them coming][2]!
- 
+
 - Improvements to update checking:
 	- Fix many cases where an update would be shown for up to date apps
 	- Fix using wrong app variant for version checking
@@ -111,13 +111,13 @@ More langauges like Arabic, Catalan, Chinese, Indonesian and Norwegian are well 
 #### New and Improved:
 - The Update All button returned to the toolbar. (Thanks [decodism][3]!)
 - Icons of unsupported apps are now dimmed in the app list. (Thanks decodism!)
-- Added an action to open apps right from app list.  
+- Added an action to open apps right from app list.
 
 #### Now Fixed:
 - Latest should be much more stable when apps are updated.
 - Latest mistakenly showed updates for iPad versions of apps, fixed.
 - The progress indicator on updates animates at normal speed on displays with high refresh rate.
-- Fixed a crash when opening release notes that requested an unknown font.  
+- Fixed a crash when opening release notes that requested an unknown font.
 
 # 0.7.3
 Version 0.7.3 fixes a crash that occurred when updating apps.

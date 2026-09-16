@@ -12,6 +12,8 @@ python3 -m venv .local/dmg-tools
 
 The unsigned archive omits the inactive privileged helper and daemon. Code is signed inside out; the validator requires ad hoc signatures, no inherited publisher authority, no debug entitlements, Apple Silicon code, license files and a manifest naming the exact source commit. Validate the resulting app by launching that exact packaged copy as well as checking signatures.
 
+Without a Team ID, loading the embedded Sparkle framework requires the main executable's documented library-validation exception in `config/UnsignedRelease.entitlements`. The validator permits it only in unsigned mode and only for that executable. Developer ID mode uses the normal empty app entitlements and rejects this exception. Other hardened runtime protections remain active. This distinction is recorded in [SECURITY](SECURITY.md).
+
 The DMG uses macOS 27 `diskutil image` commands, a temporary mounted APFS image, a generated 1×/2× background and `.DS_Store` records for the 760×520 Finder window. The background alias is created on the image's filesystem. Hidden flags from cache directories are cleared without following symlinks. The visible items are the application, Applications link and Documentation folder (installation guide, licenses and exact source ZIPs).
 
 `release.sh` requires a clean committed checkout and never uploads anything. For publication, create a release draft for tag `v1.0.0` at the manifest commit, attach the DMG, SHA-256 checksums and corresponding source, then publish. Check the unauthenticated public release endpoint, download the asset and compare its hash, and test the in-app menu against the published metadata. Do not move an existing release tag to change its binary.

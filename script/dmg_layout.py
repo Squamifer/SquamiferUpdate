@@ -32,8 +32,11 @@ def configure(root):
             ShowTabView=False, ShowToolbar=False, ShowPathbar=False, ShowSidebar=False,
             ContainerShowSidebar=False, PreviewPaneVisibility=False, SidebarWidth=0)
         store['.']['icvp'] = dict(viewOptionsVersion=1, backgroundType=2,
+            backgroundColorRed=1.0, backgroundColorGreen=1.0, backgroundColorBlue=1.0,
             backgroundImageAlias=Alias.for_file(str(background)).to_bytes(),
-            gridOffsetX=0.0, gridOffsetY=0.0, gridSpacing=100.0, arrangeBy='none',
+            # Finder rejects the entire icon-view configuration at gridSpacing >= 100.
+            # https://dmgbuild.readthedocs.io/en/latest/settings.html#grid-spacing
+            gridOffsetX=0.0, gridOffsetY=0.0, gridSpacing=72.0, arrangeBy='none',
             showIconPreview=False, showItemInfo=False, labelOnBottom=True,
             textSize=13.0, iconSize=88.0, scrollPositionX=0.0, scrollPositionY=0.0)
         for name, point in [('Squamifer Update.app', (200, 250)), ('Applications', (560, 250)), ('Documentation', (651, 417))]:
@@ -43,6 +46,7 @@ def configure(root):
         assert store['.']['bwsp']['WindowBounds'] == '{{180, 140}, {760, 520}}'
         assert store['Applications']['Iloc'] == (560, 250)
         assert store['.']['icvp']['backgroundType'] == 2
+        assert 0 < store['.']['icvp']['gridSpacing'] < 100
 
 
 if __name__ == '__main__':
