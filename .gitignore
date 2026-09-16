@@ -74,3 +74,4 @@ Frameworks/Carthage/Checkouts
 .local/
 *.xcresult
 dist/
+__pycache__/

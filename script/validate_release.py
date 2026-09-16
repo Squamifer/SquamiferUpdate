@@ -38,19 +38,25 @@ def validate(app, mode):
     require(re.fullmatch(r'[0-9a-f]{40}', manifest['commit']), 'Missing source commit')
     require(manifest['configuration'] == 'Release', 'Not a Release build')
     require(manifest['version'] == info['CFBundleShortVersionString'] and manifest['build'] == info['CFBundleVersion'], 'Manifest version mismatch')
-    require(manifest['signing'] == ('development-local' if mode == 'local' else 'developer-id'), 'Incorrect artifact mode')
+    require(manifest['signing'] == {'local': 'development-local', 'unsigned': 'ad-hoc-unnotarized'}.get(mode, 'developer-id'), 'Incorrect artifact mode')
     run('codesign', '--verify', '--deep', '--strict', str(app))
     top = run('codesign', '-d', '--verbose=4', str(app)).stderr.decode()
     team = re.search(r'^TeamIdentifier=([A-Z0-9]{10})$', top, re.M)
-    require(team is not None, 'Missing signing team')
-    team = team[1]
     expected_authority = 'Apple Development:' if mode == 'local' else 'Developer ID Application:'
-    require(expected_authority in top, 'Wrong certificate type')
-    daemon = plistlib.loads((app / 'Contents/Library/LaunchDaemons/fr.squamifer.Update.UpdateInstaller.plist').read_bytes())
-    require(daemon['BundleProgram'] == 'Contents/Library/HelperTools/SquamiferUpdateUpdateInstaller', 'Wrong helper path')
-    require(daemon['Label'] == 'fr.squamifer.Update.UpdateInstaller' and daemon['MachServices'] == {'fr.squamifer.Update.UpdateInstaller': True}, 'Wrong daemon/service identity')
-    require(daemon['SpawnConstraint'] == {'signing-identifier': 'fr.squamifer.Update.UpdateInstaller', 'team-identifier': team}, 'Wrong helper spawn constraint')
-    require((app / daemon['BundleProgram']).is_file(), 'Missing helper')
+    if mode == 'unsigned':
+        require(team is None and 'Signature=adhoc' in top and 'Authority=' not in top, 'Expected explicitly ad hoc code')
+        team = None
+        require(not (app / 'Contents/Library/HelperTools/SquamiferUpdateUpdateInstaller').exists(), 'Unsigned release must omit privileged helper')
+        require(not (app / 'Contents/Library/LaunchDaemons/fr.squamifer.Update.UpdateInstaller.plist').exists(), 'Unsigned release must omit daemon')
+    else:
+        require(team is not None, 'Missing signing team')
+        team = team[1]
+        require(expected_authority in top, 'Wrong certificate type')
+        daemon = plistlib.loads((app / 'Contents/Library/LaunchDaemons/fr.squamifer.Update.UpdateInstaller.plist').read_bytes())
+        require(daemon['BundleProgram'] == 'Contents/Library/HelperTools/SquamiferUpdateUpdateInstaller', 'Wrong helper path')
+        require(daemon['Label'] == 'fr.squamifer.Update.UpdateInstaller' and daemon['MachServices'] == {'fr.squamifer.Update.UpdateInstaller': True}, 'Wrong daemon/service identity')
+        require(daemon['SpawnConstraint'] == {'signing-identifier': 'fr.squamifer.Update.UpdateInstaller', 'team-identifier': team}, 'Wrong helper spawn constraint')
+        require((app / daemon['BundleProgram']).is_file(), 'Missing helper')
     require(not (app / 'Contents/Resources/SquamiferUpdateUpdateInstaller').exists(), 'Stale helper in Resources')
     binaries = []
     magic = {bytes.fromhex(x) for x in ('feedface', 'cefaedfe', 'feedfacf', 'cffaedfe', 'cafebabe', 'bebafeca', 'cafebabf', 'bfbafeca')}
@@ -65,10 +71,13 @@ def validate(app, mode):
         require('XCTest' not in relative and '.debug.dylib' not in relative and '__preview' not in relative, 'Test/debug code packaged')
         run('codesign', '--verify', '--strict', str(path))
         details = run('codesign', '-d', '--verbose=4', str(path)).stderr.decode()
-        require(f'TeamIdentifier={team}\n' in details, f'Unexpected nested team: {relative}')
-        require(expected_authority in details, f'Unexpected nested authority: {relative}')
+        if mode == 'unsigned':
+            require('Signature=adhoc' in details and 'TeamIdentifier=not set' in details and 'Authority=' not in details, f'Unexpected nested identity: {relative}')
+        else:
+            require(f'TeamIdentifier={team}\n' in details, f'Unexpected nested team: {relative}')
+            require(expected_authority in details, f'Unexpected nested authority: {relative}')
         require(re.search(r'^CodeDirectory .*flags=.*runtime', details, re.M), f'Hardened runtime missing: {relative}')
-        if mode != 'local':
+        if mode in ('distribution', 'notarized'):
             require(re.search(r'^Timestamp=', details, re.M), f'Secure timestamp missing: {relative}')
         entitlements = run('codesign', '-d', '--entitlements', '-', '--xml', str(path)).stdout
         if entitlements.strip():
@@ -80,7 +89,7 @@ def validate(app, mode):
         dependencies = run('otool', '-L', str(path)).stdout.decode()
         require('/PrivateFrameworks/CommerceKit' not in dependencies and '/PrivateFrameworks/StoreFoundation' not in dependencies, 'Private installer linked')
         binaries.append({'path': relative, 'architectures': archs})
-    require(len(binaries) >= 7, 'Expected app, helper and Sparkle nested code')
+    require(len(binaries) >= (6 if mode == 'unsigned' else 7), 'Expected app and Sparkle nested code')
     assessment = run('spctl', '--assess', '--type', 'execute', '--verbose=4', str(app), check=False)
     evidence = (assessment.stdout + assessment.stderr).decode(errors='replace').strip()
     if mode == 'notarized':
@@ -94,7 +103,7 @@ def validate(app, mode):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('app', type=pathlib.Path)
-    parser.add_argument('--mode', choices=('local', 'distribution', 'notarized'), required=True)
+    parser.add_argument('--mode', choices=('local', 'unsigned', 'distribution', 'notarized'), required=True)
     parser.add_argument('--dmg', type=pathlib.Path)
     args = parser.parse_args()
     report = validate(args.app.resolve(), args.mode)
@@ -102,7 +111,10 @@ def main():
         run('hdiutil', 'verify', str(args.dmg))
         run('codesign', '--verify', '--strict', str(args.dmg))
         dmg_signature = run('codesign', '-d', '--verbose=4', str(args.dmg)).stderr.decode()
-        require(f'TeamIdentifier={report["team"]}\n' in dmg_signature, 'DMG team differs')
+        if args.mode == 'unsigned':
+            require('Signature=adhoc' in dmg_signature and 'Authority=' not in dmg_signature, 'Unexpected DMG identity')
+        else:
+            require(f'TeamIdentifier={report["team"]}\n' in dmg_signature, 'DMG team differs')
         if args.mode == 'notarized':
             run('xcrun', 'stapler', 'validate', str(args.dmg))
             assessment = run('spctl', '--assess', '--type', 'open', '--context', 'context:primary-signature', '--verbose=4', str(args.dmg), check=False)

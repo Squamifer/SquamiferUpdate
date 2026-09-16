@@ -1,0 +1,40 @@
+SQUAMIFER UPDATE — INSTALLATION
+Créé par Squamifer · https://squamifer.fr
+macOS 27 ou ultérieur · Mac avec puce Apple Silicon
+
+1. Glissez Squamifer Update dans le dossier Applications.
+2. Éjectez l’image disque.
+3. Ouvrez Squamifer Update depuis Applications.
+
+Cette V1 est distribuée sans certificat Developer ID et sans notarisation Apple.
+Une signature ad hoc assure la cohérence technique du code, mais ne certifie
+pas l’identité de l’éditeur auprès d’Apple. macOS peut bloquer le premier
+lancement. Consultez les explications et le parcours officiel d’Apple :
+https://support.apple.com/fr-fr/102445
+Ne désactivez pas globalement les protections de votre Mac.
+
+Téléchargement officiel, notes de version et empreintes SHA-256 :
+https://github.com/Squamifer/SquamiferUpdate/releases
+La commande « Vérifier les mises à jour… » de l’application consulte ces releases.
+Elle n’installe pas automatiquement une nouvelle version.
+
+Homebrew est facultatif. Il est nécessaire pour les installations via Homebrew.
+Sans Homebrew, une fiche Mac App Store peut être proposée si l’identifiant exact
+de l’application correspond. L’édition App Store peut demander un achat séparé.
+Les mises à jour App Store sont toujours effectuées manuellement dans l’app Apple.
+
+L’animation des filtres se désactive dans Réglages > Général.
+Elle respecte aussi Réduire les animations et le mode économie d’énergie.
+
+Squamifer Update est un logiciel modifié basé sur Latest de Max Langer,
+distribué sous GNU GPL v3, sans garantie. Consultez LICENSE.md et LEGAL.md.
+Le dossier Source contient le code exact de cette version et celui de Sparkle.
+
+ENGLISH
+Drag Squamifer Update to Applications, eject this disk, then open the app.
+Requires macOS 27+ and Apple Silicon. This release is ad hoc signed, without
+Developer ID or Apple notarization. Read Apple's official guidance:
+https://support.apple.com/en-us/102445
+Download only from the official GitHub releases page above. The app checks that
+page for newer versions when requested; installing its updates remains manual.
+Source code and licenses are included. Homebrew is optional.

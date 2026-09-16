@@ -1,3 +1,23 @@
+# Public V1 — 2026-09-16
+
+The creator explicitly authorized publication to `Squamifer/SquamiferUpdate`. The earlier local-only milestone below is historical. V1 can be packaged without a paid Apple Developer membership using `--unsigned`; it is **ad hoc signed and not notarized**, and must be described that way wherever downloaded. No Gatekeeper setting is changed.
+
+Use Python 3.10+ for the Finder metadata tools (not bundled with the application):
+
+```sh
+python3 -m venv .local/dmg-tools
+.local/dmg-tools/bin/python -m pip install -r script/requirements-release.txt
+./script/release.sh --unsigned 1.0.0 1
+```
+
+The unsigned archive omits the inactive privileged helper and daemon. Code is signed inside out; the validator requires ad hoc signatures, no inherited publisher authority, no debug entitlements, Apple Silicon code, license files and a manifest naming the exact source commit. Validate the resulting app by launching that exact packaged copy as well as checking signatures.
+
+The DMG uses macOS 27 `diskutil image` commands, a temporary mounted APFS image, a generated 1×/2× background and `.DS_Store` records for the 760×520 Finder window. The background alias is created on the image's filesystem. Hidden flags from cache directories are cleared without following symlinks. The visible items are the application, Applications link and Documentation folder (installation guide, licenses and exact source ZIPs).
+
+`release.sh` requires a clean committed checkout and never uploads anything. For publication, create a release draft for tag `v1.0.0` at the manifest commit, attach the DMG, SHA-256 checksums and corresponding source, then publish. Check the unauthenticated public release endpoint, download the asset and compare its hash, and test the in-app menu against the published metadata. Do not move an existing release tag to change its binary.
+
+The in-app GitHub check uses the fixed public repository and accepts numeric stable release tags only. It opens the verified release page for manual installation. The optional future Sparkle signed-feed configuration remains disabled.
+
 # Reproducible local packaging and future distribution
 
 These scripts build from a clean Git commit and retain logs, an `.xcarchive`, validation JSON, source archives and SHA-256 evidence. They reproduce the workflow and inputs; timestamps and signatures mean output bytes are not claimed to be deterministic. Requirements: macOS/Xcode 27, command-line tools, Python 3 and a local signing certificate/private key. Xcode may fetch the pinned public Sparkle package. No remote provisioning is enabled.
@@ -44,7 +64,7 @@ After a successful notarized build, a separate Mac must validate quarantine/Gate
 
 ## Squamifer self-update channel
 
-`SelfUpdateController` constructs no Sparkle updater unless all gates pass: explicit `SquamiferSelfUpdateEnabled=true`, exact fork bundle ID, HTTPS on `squamifer.fr` or `updates.squamifer.fr`, a valid 32-byte public Ed25519 key, and no DSA key. Current builds supply none of the feed/key/enable settings. The menu explains that self-update is unavailable.
+`SelfUpdateController` constructs no Sparkle updater unless all gates pass: explicit `SquamiferSelfUpdateEnabled=true`, exact fork bundle ID, HTTPS on `squamifer.fr` or `updates.squamifer.fr`, a valid 32-byte public Ed25519 key, and no DSA key. Current builds supply none of the feed/key/enable settings. The menu now uses the separate anonymous GitHub release check; automatic Sparkle self-installation remains unavailable.
 
 `config/SelfUpdate.example.plist` is an unbundled, disabled template. Its URL is a proposed location, not an assertion that a feed is deployed. Before activation: establish the chosen domain/feed, generate and protect a new Sparkle Ed25519 private key outside this repository, merge the public configuration into the app Info.plist, review the validator's current feed prohibition, generate the appcast using Sparkle's supplied tools and sign only final notarized artifacts. Test a complete old-to-new update on disposable installations. Keep automatic downloading disabled unless a later product decision enables it. Never reuse Latest's feed or signing keys.
 
