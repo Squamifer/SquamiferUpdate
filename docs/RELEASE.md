@@ -1,5 +1,7 @@
 # Public V1 — 2026-09-16
 
+[V1.0.0](https://github.com/Squamifer/SquamiferUpdate/releases/tag/v1.0.0) is published. The source commit, final archive hashes, actual launch, Finder inspection and anonymous download checks are recorded in [V1 validation](V1.md).
+
 The creator explicitly authorized publication to `Squamifer/SquamiferUpdate`. The earlier local-only milestone below is historical. V1 can be packaged without a paid Apple Developer membership using `--unsigned`; it is **ad hoc signed and not notarized**, and must be described that way wherever downloaded. No Gatekeeper setting is changed.
 
 Use Python 3.10+ for the Finder metadata tools (not bundled with the application):
