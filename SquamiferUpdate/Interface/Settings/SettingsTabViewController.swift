@@ -71,7 +71,7 @@ class SettingsTabViewController: NSTabViewController {
 
 		// Cache the size of the tab item
 		if let tabViewItem = tabViewItem, let size = tabViewItem.view?.frame.size {
-			tabViewSizes[tabViewItem] = tabViewItem.viewController is GeneralSettingsViewController ? NSSize(width: 490, height: 270) : size
+			tabViewSizes[tabViewItem] = tabViewItem.viewController is GeneralSettingsViewController ? NSSize(width: 490, height: 350) : size
 		}
 	}
 	

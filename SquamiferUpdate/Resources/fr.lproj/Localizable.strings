@@ -298,3 +298,24 @@
 "Design_HomebrewCatalog" = "Catalogue Homebrew";
 
 "Design_NotesError" = "Impossible de charger les notes de version. %@";
+
+/* Squamifer Update 1.0 */
+"StoreAlternativeAction" = "Afficher dans le Mac App Store";
+"StoreAlternativeExplanation" = "Une édition Mac App Store existe. Elle peut nécessiter un achat séparé ; elle ne met pas à jour l’édition installée hors du Store.";
+"StoreAlternativeOpenError" = "Impossible d’ouvrir le Mac App Store.";
+"ListMotionSetting" = "Animer les changements de liste";
+"ListMotionHint" = "Une transition discrète entre Mises à jour et Toutes les applications. Désactivée avec Réduire les animations ou le mode économie d’énergie.";
+
+/* Public GitHub release checks */
+"GitHubUpdateNotPublished" = "Aucune release publique n’est encore disponible. Réessayez après la publication de la première version.";
+"GitHubUpdateUnavailable" = "GitHub est temporairement indisponible ou sa limite de requêtes est atteinte. Réessayez plus tard.";
+"GitHubUpdateInvalid" = "La réponse de GitHub n’a pas pu être vérifiée. Aucun téléchargement n’a été ouvert.";
+"GitHubUpdateChecking" = "Recherche de mises à jour…";
+"GitHubUpdateCheckingDetail" = "Recherche de la dernière version publique de Squamifer Update sur GitHub.";
+"GitHubUpdateClose" = "Fermer";
+"GitHubUpdateCurrent" = "Squamifer Update est à jour";
+"GitHubUpdateCurrentDetail" = "Version installée : %@. Dernière version publique : %@.";
+"GitHubUpdateAvailable" = "Squamifer Update %@ est disponible";
+"GitHubUpdateManualInstall" = "Ouvrez la release officielle sur GitHub, téléchargez son DMG, puis remplacez l’application dans Applications. L’installation est manuelle. Vérifiez les informations de signature et de notarisation sur la page de la release.";
+"GitHubUpdateViewRelease" = "Voir la release";
+"GitHubUpdateFailed" = "Impossible de vérifier les mises à jour";

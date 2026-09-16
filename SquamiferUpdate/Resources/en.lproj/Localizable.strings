@@ -349,3 +349,24 @@
 "Design_HomebrewCatalog" = "Homebrew catalog";
 
 "Design_NotesError" = "Could not load release notes. %@";
+
+/* Squamifer Update 1.0 */
+"StoreAlternativeAction" = "View in Mac App Store";
+"StoreAlternativeExplanation" = "A Mac App Store edition is available. It may require a separate purchase; it does not update the edition installed outside the store.";
+"StoreAlternativeOpenError" = "The Mac App Store could not be opened.";
+"ListMotionSetting" = "Animate list changes";
+"ListMotionHint" = "A subtle transition between Updates and All Applications. Automatically disabled with Reduce Motion or Low Power Mode.";
+
+/* Public GitHub release checks */
+"GitHubUpdateNotPublished" = "No public release is available yet. Try again after the first release has been published.";
+"GitHubUpdateUnavailable" = "GitHub is temporarily unavailable or its request limit has been reached. Try again later.";
+"GitHubUpdateInvalid" = "The release response could not be verified. No download was opened.";
+"GitHubUpdateChecking" = "Checking for updates…";
+"GitHubUpdateCheckingDetail" = "Looking for the latest public release of Squamifer Update on GitHub.";
+"GitHubUpdateClose" = "Close";
+"GitHubUpdateCurrent" = "Squamifer Update is up to date";
+"GitHubUpdateCurrentDetail" = "Installed version: %@. Latest public version: %@.";
+"GitHubUpdateAvailable" = "Squamifer Update %@ is available";
+"GitHubUpdateManualInstall" = "View the official GitHub release, download its DMG, then replace the app in Applications. Installation is manual. Check the signing and notarization information on the release page.";
+"GitHubUpdateViewRelease" = "View release";
+"GitHubUpdateFailed" = "Unable to check for updates";

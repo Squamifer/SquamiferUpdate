@@ -10,8 +10,9 @@ import Cocoa
 import os
 
 @NSApplicationMain
-class AppDelegate: NSObject, NSApplicationDelegate {
+@MainActor class AppDelegate: NSObject, NSApplicationDelegate {
     private var selfUpdater: SelfUpdateController?
+    private let gitHubUpdater = GitHubUpdateController()
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
         GeneralSettingsViewController.applyAppearance()
@@ -26,10 +27,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     @IBAction func showSelfUpdateStatus(_ sender: Any?) {
         if selfUpdater?.isEnabled == true { selfUpdater?.checkForUpdates(sender); return }
-        let alert = NSAlert()
-        alert.messageText = NSLocalizedString("SelfUpdateDisabledTitle", comment: "Self update unavailable in development")
-        alert.informativeText = NSLocalizedString("SelfUpdateDisabledMessage", comment: "Own signed feed is not configured")
-        alert.runModal()
+        gitHubUpdater.check()
     }
 	
 	func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

@@ -188,7 +188,7 @@ fileprivate struct EntryList: Decodable {
 }
 
 /// Object representing a single entry in fetched information from the app store.
-struct AppStoreEntry: Decodable {
+struct AppStoreEntry: Decodable, Sendable {
     let bundleIdentifier: String
 
 	/// The version number of the entry.

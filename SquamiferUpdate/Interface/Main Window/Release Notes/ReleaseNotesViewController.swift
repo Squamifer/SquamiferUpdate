@@ -17,6 +17,9 @@ final class ReleaseNotesViewController: NSViewController {
     private let versions = NSTextField(labelWithString: "")
     private let actionButton = NSButton()
     private let destination = NSTextField(labelWithString: "")
+    private let storeAlternativeButton = NSButton()
+    private let storeAlternativeExplanation = NSTextField(wrappingLabelWithString: "")
+    private let storeAlternativeGroup = NSStackView()
     private let explanation = NSTextField(wrappingLabelWithString: "")
     private let progress = NSProgressIndicator()
     private let progressLabel = NSTextField(wrappingLabelWithString: "")
@@ -32,6 +35,18 @@ final class ReleaseNotesViewController: NSViewController {
     private var state = UpdateOperation.ProgressState.none
     private(set) var app: App?
     private var actionPresentation: UpdateActionPresentation?
+    private let storeResolver: AppStoreAlternativeResolver
+    private var storeLookupTask: Task<Void, Never>?
+    private var storeAlternative: AppStoreEntry?
+
+    init(storeResolver: AppStoreAlternativeResolver = .shared) {
+        self.storeResolver = storeResolver
+        super.init(nibName: nil, bundle: nil)
+    }
+    required init?(coder: NSCoder) {
+        storeResolver = .shared
+        super.init(coder: coder)
+    }
 
     override func loadView() { view = NSView(frame: NSRect(x: 0, y: 0, width: 600, height: 660)) }
 
@@ -42,6 +57,7 @@ final class ReleaseNotesViewController: NSViewController {
     }
     deinit {
         loadingTask?.cancel()
+        storeLookupTask?.cancel()
         if let app { UpdateQueue.shared.removeObserver(self, for: app.identifier) }
     }
 
@@ -69,6 +85,16 @@ final class ReleaseNotesViewController: NSViewController {
         destination.font = .systemFont(ofSize: 11); destination.textColor = .secondaryLabelColor
         destination.identifier = .init("detail.actionDestination")
         let actionGroup = NSStackView(views: [actionButton, destination]); actionGroup.orientation = .vertical; actionGroup.alignment = .centerX; actionGroup.spacing = 5
+        storeAlternativeButton.title = NSLocalizedString("StoreAlternativeAction", comment: "Show verified store edition")
+        storeAlternativeButton.bezelStyle = .glass
+        storeAlternativeButton.target = self; storeAlternativeButton.action = #selector(openStoreAlternative(_:))
+        storeAlternativeButton.identifier = .init("detail.storeAlternative")
+        storeAlternativeExplanation.stringValue = NSLocalizedString("StoreAlternativeExplanation", comment: "Store edition may require a separate purchase")
+        storeAlternativeExplanation.font = .systemFont(ofSize: 11); storeAlternativeExplanation.textColor = .secondaryLabelColor
+        storeAlternativeGroup.orientation = .vertical; storeAlternativeGroup.alignment = .leading; storeAlternativeGroup.spacing = 6
+        storeAlternativeGroup.addArrangedSubview(storeAlternativeButton); storeAlternativeGroup.addArrangedSubview(storeAlternativeExplanation)
+        storeAlternativeExplanation.widthAnchor.constraint(equalTo: storeAlternativeGroup.widthAnchor).isActive = true
+        storeAlternativeGroup.isHidden = true
         explanation.font = .systemFont(ofSize: 12); explanation.textColor = .secondaryLabelColor
         explanation.maximumNumberOfLines = 3
         progress.style = .bar; progress.minValue = 0; progress.maxValue = 1
@@ -80,7 +106,7 @@ final class ReleaseNotesViewController: NSViewController {
         let separator = NSBox(); separator.boxType = .separator
 
         body.orientation = .vertical; body.alignment = .leading; body.spacing = 12
-        for child in [header, versions, actionGroup, explanation, progress, progressLabel, separator, notesHeader] {
+        for child in [header, versions, actionGroup, explanation, storeAlternativeGroup, progress, progressLabel, separator, notesHeader] {
             body.addArrangedSubview(child)
             if child !== actionGroup { child.widthAnchor.constraint(equalTo: body.widthAnchor).isActive = true }
         }
@@ -124,6 +150,8 @@ final class ReleaseNotesViewController: NSViewController {
         if let app { UpdateQueue.shared.removeObserver(self, for: app.identifier) }
         requestID = UUID(); let request = requestID
         loadingTask?.cancel()
+        storeLookupTask?.cancel(); storeLookupTask = nil
+        storeAlternative = nil; storeAlternativeGroup.isHidden = true
         app = newApp
         body.isHidden = newApp == nil; scroll.isHidden = newApp == nil; empty.isHidden = newApp != nil
         guard let app = newApp else { return }
@@ -144,6 +172,19 @@ final class ReleaseNotesViewController: NSViewController {
         else if !app.hasUpdateInformation { explanation.stringValue = NSLocalizedString("Design_UnverifiedExplanation", comment: "Unknown update status") }
         else { explanation.stringValue = "" }
         explanation.isHidden = explanation.stringValue.isEmpty
+        if AppStoreAlternativeResolver.isEligible(app) {
+            let bundleIdentifier = app.bundleIdentifier
+            let resolver = storeResolver
+            storeLookupTask = Task { [weak self] in
+                let entry = await resolver.resolve(bundleIdentifier: bundleIdentifier)
+                guard !Task.isCancelled else { return }
+                await MainActor.run { [weak self] in
+                    guard let self, self.requestID == request else { return }
+                    self.storeAlternative = entry
+                    self.storeAlternativeGroup.isHidden = entry == nil
+                }
+            }
+        }
         notes.string = ""
         let task = DispatchWorkItem { [weak self] in
             guard let self, self.requestID == request else { return }
@@ -220,6 +261,15 @@ final class ReleaseNotesViewController: NSViewController {
         case .error: app.performUpdate()
         case .installing, .validating, .cancelling: break
         default: app.cancelUpdate()
+        }
+    }
+    @objc private func openStoreAlternative(_ sender: Any?) {
+        guard let app, AppStoreAlternativeResolver.isEligible(app), let entry = storeAlternative,
+              entry.bundleIdentifier == app.bundleIdentifier else { return }
+        if !NSWorkspace.shared.open(entry.pageURL) {
+            let alert = NSAlert()
+            alert.messageText = NSLocalizedString("StoreAlternativeOpenError", comment: "Cannot open App Store")
+            if let window = view.window { alert.beginSheetModal(for: window) } else { alert.runModal() }
         }
     }
 }

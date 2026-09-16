@@ -44,6 +44,8 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 	private let scopeControl = NSSegmentedControl()
     private let scanIndicator = NSProgressIndicator()
     private let refreshController = NSRefreshController()
+    private var listScrollView: NSScrollView!
+    private var pendingScopeTransition = false
 
 	/// The currently selected app within the UI.
 	var selectedApp: App?
@@ -88,6 +90,7 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
         scopeControl.setAccessibilityLabel(NSLocalizedString("Design_Filter", comment: "List filter"))
         scopeControl.font = .systemFont(ofSize: 12)
         let scroll = NSScrollView(); scroll.hasVerticalScroller = true; scroll.autohidesScrollers = true
+        listScrollView = scroll
         scroll.drawsBackground = false; scroll.borderType = .noBorder
         scroll.isTouchScrollingEnabled = true
         refreshController.target = self; refreshController.action = #selector(pullToRefresh(_:))
@@ -125,7 +128,10 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
         ])
     }
     @objc private func changeScope(_ sender: NSSegmentedControl) {
-        AppListSettings.shared.scope = sender.selectedSegment == 0 ? .updates : .allApps
+        let scope: AppListScope = sender.selectedSegment == 0 ? .updates : .allApps
+        guard AppListSettings.shared.scope != scope else { return }
+        pendingScopeTransition = true
+        AppListSettings.shared.scope = scope
     }
     @objc private func pullToRefresh(_ sender: Any?) { checkForUpdates() }
     func updateInventory(_ apps: [App], scanning: Bool) {
@@ -345,9 +351,31 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 		// Update selected app
 		self.ensureSelection()
 
+        if pendingScopeTransition {
+            pendingScopeTransition = false
+            animateScopeTransition()
+        }
+
 		self.tableViewUpdateInProgress = false
 		self.updateTableViewAnimated()
 	}
+
+    private func animateScopeTransition() {
+        // One short compositor animation on the visible viewport; no per-row work, blur or timer.
+        // The segmented control and sidebar keep their native Liquid Glass material.
+        let clipView = listScrollView.contentView
+        clipView.layer?.removeAnimation(forKey: "scopeTransition")
+        guard ListMotionPreference.allowsTransition, view.window?.isVisible == true else { return }
+        clipView.wantsLayer = true
+        let opacity = CABasicAnimation(keyPath: "opacity")
+        opacity.fromValue = 0.35; opacity.toValue = 1
+        let position = CABasicAnimation(keyPath: "transform.translation.y")
+        position.fromValue = 6; position.toValue = 0
+        let group = CAAnimationGroup()
+        group.animations = [opacity, position]; group.duration = 0.22
+        group.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        clipView.layer?.add(group, forKey: "scopeTransition")
+    }
 
 
     // MARK: - Public Methods

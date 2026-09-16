@@ -18,29 +18,32 @@ class ReleaseNotesProvider {
 	/// Initializes the provider.
 	init() {
 		self.cache = NSCache()
+        cache.countLimit = 64
+        cache.totalCostLimit = 4_000_000
 	}
 	
 	/// Tracks the currently requested app.
 	///
 	/// Used to suppress completion calls from older requests.
-	private var currentApp: App?
+    private var currentRequest = UUID()
 	
 	/// Provides release notes for the given app.
 	func releaseNotes(for app: App, with completion: @escaping (ReleaseNotes) -> Void) {
-		currentApp = app
+		let request = UUID(); currentRequest = request
+        let key = NotesCacheKey(app)
 		
-		if let releaseNotes = self.cache.object(forKey: app) {
+		if let releaseNotes = self.cache.object(forKey: key) {
 			completion(.success(releaseNotes))
 			return
 		}
 
 		self.loadReleaseNotes(for: app) { releaseNotes in
 			if case .success(let text) = releaseNotes {
-				self.cache.setObject(text, forKey: app)
+				self.cache.setObject(text, forKey: key, cost: text.length * 2)
 			}
 			
 			/// Release notes may be returned late or updated while another app was already requested. Don't forward this update, just cache in case of success.
-			guard self.currentApp == app else { return }
+			guard self.currentRequest == request else { return }
 			
 			completion(releaseNotes)
 		}
@@ -52,7 +55,15 @@ class ReleaseNotesProvider {
 	/// The cache for release notes content.
 	///
 	/// All content is cached, since any given release notes object requires some sort of modification.
-	private var cache: NSCache<App, NSAttributedString>
+    // App equality only includes the installed bundle version. A newer scan can carry different
+    // remote notes for that same version, so cache by immutable snapshot identity instead.
+    private final class NotesCacheKey: NSObject {
+        let app: App
+        init(_ app: App) { self.app = app }
+        override var hash: Int { ObjectIdentifier(app).hashValue }
+        override func isEqual(_ object: Any?) -> Bool { (object as? NotesCacheKey)?.app === app }
+    }
+	private var cache: NSCache<NotesCacheKey, NSAttributedString>
 	
 	/// Object loading HTML content for any given URL.
 	private lazy var webContentLoader = WebContentLoader()
