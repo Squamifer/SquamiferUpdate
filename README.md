@@ -1,48 +1,78 @@
+<p align="center"><img src="design/github-header.svg" alt="Squamifer Update — Vos applications, simplement à jour" width="920"></p>
+
+<p align="center">
+  <a href="https://github.com/Squamifer/SquamiferUpdate/releases/latest"><strong>Télécharger la V1</strong></a> ·
+  <a href="https://squamifer.fr">Site de Squamifer</a> ·
+  <a href="docs/README.en.md">English</a> ·
+  <a href="https://github.com/Squamifer/SquamiferUpdate/issues">Signaler un problème</a>
+</p>
+
 # Squamifer Update
 
-Gestionnaire natif de mises à jour d’applications pour **macOS 27 sur Apple Silicon**, développé à partir de [Latest de Max Langer](https://github.com/mangerlahn/Latest). La base exacte est `0.12-beta2` / `4c1e11181a32ef97827213bebd00e185e983a359`. Le dépôt conserve l’historique et le remote `upstream`.
+Un gestionnaire de mises à jour d’applications pour **macOS 27 sur Apple Silicon**, créé par **[Squamifer](https://squamifer.fr)**. Une liste à gauche, les détails à droite : voyez ce qui est à jour, ce qui peut être installé et ce qui demande votre intervention.
 
-Copyright © 2026 Squamifer — squamifer.fr. Logiciel modifié distribué sous **GNU GPL v3** ; copyrights originaux et licences tierces conservés. Voir [LEGAL](docs/LEGAL.md) et [LICENSE](LICENSE.md).
+Squamifer Update est un logiciel libre modifié basé sur **[Latest de Max Langer](https://github.com/mangerlahn/Latest)**. Il conserve sa licence **GNU GPL v3**, son historique et ses attributions.
 
-## Fonctionnalités implémentées
+## Dans la V1
 
-- Scan local des bundles, lecture fraîche des versions et distinction entre application à jour, non vérifiée et en erreur.
-- Providers et capacités explicites : installation intégrée, action externe, vérification seule ou absence de support. « Tout mettre à jour » et la sélection ne lancent que les opérations intégrées éligibles.
-- Sparkle 2.9.6 : mécanisme officiel, contrôle de l’identité/version/éditeur, progression et validation après installation. Les cas non éligibles ouvrent explicitement l’application concernée.
-- Homebrew : installation via `Process` uniquement pour les casks réellement gérés localement dont le bundle, le reçu, le chemin, la version, la signature et les artefacts satisfont la politique restrictive. Association de catalogue seule = vérification uniquement.
-- Mac App Store : recherche contrôlée ; une application obsolète propose « Mettre à jour », avec « dans Mac App Store » en dessous, et ouvre sa fiche officielle pour une mise à jour manuelle. Le helper historique est réduit à un statut en lecture seule, désactivé et non enregistré ; aucune installation via les frameworks privés Apple.
-- Interface à deux colonnes : liste avec recherche et filtres à gauche, détails et nouveautés à droite. Contrôles Liquid Glass natifs, actualisation par tirage sous macOS 27 ; historique et réglages dans leurs fenêtres, applications ignorées accessibles au menu. Multisélection, clavier et libellés d’accessibilité conservés.
-- Notes de version en texte inerte, diagnostics locaux expurgés, Unified Logging, icône originale reproductible et workflow Codex Run.
+- **Une interface macOS simple.** Recherche, filtres Mises à jour / Toutes, détails, versions et nouveautés. Contrôles Liquid Glass natifs et icône originale en couches pour Icon Composer.
+- **Des actions explicites.** Les applications du Mac App Store affichent « Mettre à jour », puis « dans Mac App Store » lorsqu’une mise à jour est disponible. Le bouton ouvre leur fiche officielle.
+- **Homebrew facultatif.** Les casks réellement gérés par Homebrew peuvent être mis à jour depuis l’application. Sans Homebrew, un second bouton affiche l’édition Mac App Store lorsqu’une correspondance exacte existe.
+- **Une liste qui reste réactive.** Transition discrète entre les filtres, désactivable dans Réglages → Général. Elle s’efface aussi avec Réduire les animations ou le mode économie d’énergie.
+- **Le suivi des opérations.** Progression, annulation lorsque possible, nouvel essai, historique local, versions ou applications ignorées et nouvelle vérification après une installation.
+- **Les prochaines versions sur GitHub.** « Vérifier les mises à jour… » consulte la dernière release publique de Squamifer Update et permet de l’ouvrir pour une installation manuelle.
 
-## Construire et lancer
+## Installer
 
-Xcode 27, le SDK macOS 27 et le compilateur Swift 6.4 sont utilisés. Le moteur existant conserve pour le moment son mode de langage Swift 5 ; aucune migration globale vers la concurrence stricte Swift 6 n’est revendiquée.
+**Prérequis : macOS 27 et un Mac Apple Silicon.** Homebrew n’est nécessaire que pour les installations réalisées par Homebrew.
+
+1. Téléchargez le DMG depuis les [releases officielles](https://github.com/Squamifer/SquamiferUpdate/releases/latest).
+2. Ouvrez-le et glissez **Squamifer Update** dans **Applications**.
+3. Éjectez le disque, puis ouvrez l’application depuis Applications.
+
+**Cette V1 n’a pas de signature Developer ID ni de notarisation Apple.** Le code porte une signature ad hoc, qui ne certifie pas l’identité de l’éditeur auprès d’Apple. macOS peut bloquer le premier lancement. Consultez le [parcours officiel expliqué par Apple](https://support.apple.com/fr-fr/102445) et les [instructions incluses](docs/INSTALLATION.txt). Ne désactivez pas globalement les protections du Mac.
+
+Le DMG contient aussi les licences et les sources exactes de l’application et de Sparkle. La release fournit une empreinte SHA-256 pour vérifier le fichier téléchargé.
+
+## Ce qui peut être mis à jour
+
+| Source | Comportement |
+| --- | --- |
+| Sparkle | Installation intégrée lorsque l’application et son mécanisme officiel sont compatibles avec les contrôles de sécurité ; sinon, action externe explicite. |
+| Mac App Store | Détection de version puis ouverture de la fiche Apple. L’utilisateur effectue la mise à jour dans le Store. |
+| Homebrew installé | Installation via Homebrew uniquement si la gestion locale du cask, le bundle et les artefacts sont vérifiés. |
+| Catalogue Homebrew seulement | Vérification de version. Sans Homebrew, une édition App Store peut être proposée par identifiant exact. |
+| Autres applications | État non vérifié ou non pris en charge clairement indiqué. |
+
+Une édition App Store peut nécessiter un achat séparé et ne met pas à jour l’édition installée hors du Store. Les correspondances par nom approximatif sont exclues. **Tout mettre à jour** ne lance que les installations intégrées éligibles ; il n’ouvre pas en série les actions externes.
+
+## Confidentialité et sécurité
+
+Pas de compte Squamifer requis, pas de publicité ni de service d’analytics ajouté. L’inventaire, les préférences et l’historique restent sur le Mac. Les vérifications contactent les services nécessaires : Apple, le catalogue Homebrew, les serveurs des éditeurs et GitHub pour les releases de Squamifer Update. Ces services reçoivent les informations nécessaires à leurs requêtes, notamment l’identifiant d’application ou l’URL du flux.
+
+Les notes de version sont rendues en texte inerte. L’application n’enregistre pas d’assistant privilégié, n’utilise pas les frameworks privés d’installation App Store et n’installe pas de téléchargement générique non vérifié. Détails : [sécurité](docs/SECURITY.md), [Homebrew](docs/HOMEBREW.md), [signalement d’une vulnérabilité](SECURITY.md).
+
+## Développement
+
+Xcode 27, SDK macOS 27, compilateur Swift 6.4. Le moteur conserve son mode de langage Swift 5 pendant sa modernisation progressive.
 
 ```sh
+git clone https://github.com/Squamifer/SquamiferUpdate.git
+cd SquamiferUpdate
 ./script/build_and_run.sh --verify
 ./script/build_and_run.sh --test
-./script/build_and_run.sh --telemetry
 ```
 
-Le même script alimente l’action Run de Codex. Il détecte une identité Apple Development locale et utilise sa véritable équipe ; à défaut, le build Debug est ad hoc. Il ne demande aucun provisioning distant. Les produits sont placés dans `~/Library/Caches/fr.squamifer.Update`, les logs/résultats dans `.build` et la configuration locale ignorée par Git dans `.local`.
+Le workflow construit et lance un vrai bundle `.app`. Il détecte une identité Apple Development locale ; le build Debug peut aussi utiliser une signature ad hoc. Le test d’identité de l’appelant nécessite un hôte signé Apple Development, certificat disponible avec un compte Apple de développement gratuit. Aucun identifiant distant n’est requis par les scripts.
 
-## Validation et limites
+**145 tests passent sur macOS 27 / Apple Silicon**, sans échec ni test ignoré. Les tests d’installation emploient des fixtures et ne modifient pas les vraies applications. Les résultats et limites sont détaillés dans [la validation V1](docs/V1.md). Les essais d’installation réels sur une application dédiée, un second Mac, VoiceOver et les longues sessions restent à compléter. La V1 ne propose pas d’installation automatique de ses propres releases ni de remplacement générique depuis un DMG/ZIP.
 
-**131 tests passent, sans échec ni test ignoré.** La validation de la refonte macOS 27 est détaillée dans [MACOS27](docs/MACOS27.md). Le précédent jalon du 11 septembre comptait 120 tests et un paquet Release Universal 2 signé localement, monté et vérifié ; ce paquet 0.1.0 ne contient pas la refonte. Le nouveau paquet **0.2.0 Apple Silicon** a également été archivé, signé et monté pour vérification ; son chemin et son empreinte figurent dans [VALIDATION](docs/VALIDATION.md#final-macos-27-apple-silicon-package--2026-09-15). [VALIDATION](docs/VALIDATION.md) conserve les résultats exacts et distingue automatisation, inspection de l’interface et validation humaine.
+[Contribuer](CONTRIBUTING.md) · [Construire un DMG](docs/RELEASE.md) · [Architecture](docs/ARCHITECTURE.md) · [Changelog](CHANGELOG.md)
 
-Les essais d’installation emploient des fixtures temporaires et un faux exécutable Homebrew. Aucun test n’a mis à jour une vraie application du Mac ; Homebrew n’y était pas installé. Un essai d’installation réel sur une application de test, l’écoute VoiceOver, les essais prolongés/sommeil et le contrôle sur un second Mac restent à réaliser.
+## Origine et licence
 
-Le provider de téléchargement direct reste **désactivé** : les politiques de métadonnées, intégrité, signature et notarisation sont présentes et testées, mais il n’existe pas d’extracteur ni de remplacement générique. Les notes nécessitant JavaScript ou une mise en page HTML riche ne sont pas rendues.
+**Copyright © 2026 Squamifer — [squamifer.fr](https://squamifer.fr).**
 
-L’auto-update de Squamifer reste désactivé. Son futur contrôleur exige une configuration explicite avec un domaine Squamifer et une nouvelle clé publique ; aucun feed ni aucune clé de Latest ne sont utilisés pour mettre à jour le fork.
+Fork de Latest de Max Langer, fondé exactement sur `0.12-beta2` / `4c1e11181a32ef97827213bebd00e185e983a359`. Les notices de copyright d’origine et les licences tierces, dont Sparkle, sont conservées. Squamifer crée et maintient les modifications, l’identité et les fonctionnalités de ce fork.
 
-## Paquets locaux et future distribution
-
-```sh
-./script/release.sh --check
-./script/release.sh --local 0.2.0 1
-```
-
-Le DMG **Development** inclut l’application, ses notices et les sources exactes du fork et de Sparkle. Il est signé Apple Development et **n’est pas notarisé**. Le parcours Developer ID → notarisation → stapling app/DMG est préparé dans [RELEASE](docs/RELEASE.md) ; il reste à exécuter avec une identité Developer ID et un profil Apple expressément autorisé. Rien n’a été publié, poussé ou soumis à Apple.
-
-Documentation : [BASELINE](docs/BASELINE.md), [AUDIT](docs/AUDIT.md), [ARCHITECTURE](docs/ARCHITECTURE.md), [HOMEBREW](docs/HOMEBREW.md), [SECURITY](docs/SECURITY.md), [DESIGN](docs/DESIGN.md), [ROADMAP](docs/ROADMAP.md).
+Distribué sous **[GNU GPL v3](LICENSE.md)**, sans garantie. Voir [l’origine et les obligations de redistribution](docs/LEGAL.md).

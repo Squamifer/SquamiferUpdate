@@ -1,0 +1,15 @@
+name: Feature / suggestion
+description: Suggest a focused improvement (English or French).
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Suggested behaviour and alternatives
+    validations:
+      required: true

@@ -1,6 +1,16 @@
+# V1 public distribution and network additions
+
+V1 is published without Developer ID or notarization because the creator has no paid Apple Developer membership. The explicit unsigned packaging mode produces ad hoc code and omits the inactive privileged helper/daemon. It is not a verified publisher identity and is not claimed to pass third-party Gatekeeper checks. No Gatekeeper setting or quarantine attribute is changed by the release scripts.
+
+The user-initiated GitHub check contacts only `api.github.com/repos/Squamifer/SquamiferUpdate/releases/latest`, without credentials or an application inventory. It bounds responses to 1 MB, rejects drafts/prereleases/malformed versions, and verifies that the returned release page belongs to the fixed repository and tag. It never executes release assets or installs itself.
+
+When Homebrew is absent, only a selected outdated catalogue app can request an optional Apple lookup. The query uses its exact bundle identifier and the desktop software entity. Shared positive/negative caches, a size limit and timeouts reduce repeated requests; no approximate name matching or alternate installer is introduced. The store edition remains a separate external viewing action and can require a separate purchase.
+
+The release-notes cache is bounded and keyed by immutable scan snapshot identity, preventing stale notes from replacing newer metadata for the same installed app version.
+
 # Security design and status
 
-This is a development fork. No production distribution or privileged installation is approved by a build alone.
+This is modified software based on Latest. A successful build alone does not establish publisher authentication or authorize privileged installation.
 
 ## Trust boundaries
 
@@ -16,7 +26,7 @@ For a future privileged installer, require an Apple-anchored exact app signing i
 
 ## Network and self update
 
-Global ATS exceptions are removed. Latest's self-update feed and public keys do not ship or instantiate an updater. Squamifer self-update remains disabled. Its separate controller requires an explicit activation flag, exact app ID, HTTPS on a Squamifer domain and a valid new public Ed25519 key before constructing Sparkle. The unbundled template is inactive; never store a private signing key in the repository. Upstream copyright/source links remain attribution only.
+Global ATS exceptions are removed. Latest's self-update feed and public keys do not ship or instantiate an updater. Automatic installation of Squamifer self-updates remains disabled; user-initiated checks use the public GitHub release endpoint described above. Its separate controller requires an explicit activation flag, exact app ID, HTTPS on a Squamifer domain and a valid new public Ed25519 key before constructing Sparkle. The unbundled template is inactive; never store a private signing key in the repository. Upstream copyright/source links remain attribution only.
 
 Sparkle 2.9.6 performs its official cryptographic verification and installation. In-app eligibility additionally requires an HTTPS archive, a valid 32-byte Ed25519 public key, a verified installed publisher team and a non-major update. The original bundle/version/team are verified before the updater starts; the newly fetched appcast must still match the selected version and build. Success checks the installed signature (including nested code), identity, version and team again. Other Sparkle applications expose an external action. Checks time out after 60 seconds. A failure already recorded before an operation starts prevents execution even when main-thread completion is deferred.
 
@@ -32,4 +42,4 @@ Direct download installation is disabled. `DirectUpdateMetadata` and `DirectDown
 
 Unified Logging subsystem: `fr.squamifer.Update`; categories scanner, updater, sparkle, appstore, homebrew, installer, network, security. Avoid passwords, tokens, authorization headers, raw feed URLs with credentials and unfiltered command output in exported diagnostics.
 
-Release requires Developer ID Application, hardened runtime, explicit inside-out nested-code signing, notarization and stapling of app/DMG, verification of signatures and packaging of source/notices. Local Apple Development signing is not distribution approval.
+Trusted, notarized distribution requires Developer ID Application, hardened runtime, explicit inside-out nested-code signing, notarization and stapling of app/DMG, signature verification and source/notices. V1 is an explicitly non-notarized public package as described above. Local Apple Development signing is not notarization or publisher authentication for public distribution.

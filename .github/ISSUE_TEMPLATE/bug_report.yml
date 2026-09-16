@@ -1,0 +1,30 @@
+name: Bug / problème
+description: Report a reproducible problem (English or French).
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "For security vulnerabilities, use private reporting in SECURITY.md. Remove private paths and secrets from logs."
+  - type: input
+    id: version
+    attributes:
+      label: Squamifer Update version and macOS version
+      placeholder: "1.0.0 (1), macOS 27.0, Apple Silicon"
+    validations:
+      required: true
+  - type: input
+    id: provider
+    attributes:
+      label: Application and update source involved
+      placeholder: "App name, installed/available version, Sparkle / Homebrew / Mac App Store"
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps, expected result and actual result
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Relevant diagnostics or screenshots
+      description: Remove private information before sharing.
