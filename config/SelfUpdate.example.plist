@@ -3,8 +3,11 @@
 <plist version="1.0"><dict>
     <!-- Documentation template only. Never included in the application bundle. -->
     <key>SquamiferSelfUpdateEnabled</key><false/>
-    <key>SUFeedURL</key><string>https://updates.squamifer.fr/update.xml</string>
-    <key>SUPublicEDKey</key><string></string>
+    <key>SUFeedURL</key><string>https://github.com/Squamifer/SquamiferUpdate/releases/latest/download/appcast.xml</string>
+    <key>SUPublicEDKey</key><string>5z9KoB9ObncJIo7Ne/zsASi9wF+RZhprpe8c1r6bk6I=</string>
+    <key>SURequireSignedFeed</key><true/>
+    <key>SUVerifyUpdateBeforeExtraction</key><true/>
+    <key>SUSignedFeedFailureExpirationInterval</key><integer>0</integer>
     <key>SUEnableAutomaticChecks</key><false/>
     <key>SUAutomaticallyUpdate</key><false/>
 </dict></plist>

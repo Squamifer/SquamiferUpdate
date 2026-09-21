@@ -59,9 +59,9 @@ final class TrustPolicyTests: XCTestCase {
     func testDirectInstallerIsNotEnabled() { XCTAssertFalse(DirectDownloadProvider.isEnabled) }
     func testSelfUpdateRequiresExplicitOwnFeedAndKey() {
         var config: [String: Any] = ["CFBundleIdentifier": "fr.squamifer.Update", "SquamiferSelfUpdateEnabled": true,
-                                   "SUFeedURL": "https://updates.squamifer.fr/update.xml", "SUPublicEDKey": Data(repeating: 1, count: 32).base64EncodedString()]
+                                   "SUFeedURL": SelfUpdateConfiguration.feed, "SUPublicEDKey": SelfUpdateConfiguration.publicKey, "SURequireSignedFeed": true, "SUVerifyUpdateBeforeExtraction": true, "SUSignedFeedFailureExpirationInterval": 0]
         XCTAssertTrue(SelfUpdateConfiguration.canEnable(config))
-        for feed in ["https://max.codes/latest/update.xml", "http://updates.squamifer.fr/update.xml", "https://squamifer.fr.attacker.example/update.xml", "https://user:pass@squamifer.fr/update.xml"] {
+        for feed in ["https://github.com/attacker/SquamiferUpdate/releases/latest/download/appcast.xml", "https://github.com/Squamifer/SquamiferUpdate/releases/latest/download/appcast.xml?other=feed", "https://max.codes/latest/update.xml", "http://updates.squamifer.fr/update.xml", "https://squamifer.fr.attacker.example/update.xml", "https://user:pass@squamifer.fr/update.xml"] {
             var invalid = config; invalid["SUFeedURL"] = feed
             XCTAssertFalse(SelfUpdateConfiguration.canEnable(invalid))
         }

@@ -57,3 +57,12 @@ Catalog loading is serialized, parses entries independently, preserves HTTP erro
 - The Release build has numeric version/build, all seven Mach-O binaries are Universal 2 and signed with the same detected team and Hardened Runtime. Scripts validate actual nested code, licences, source archives and DMG integrity. A gated own-feed controller and disabled unbundled template prepare Squamifer self-update without contacting Latest's self-update service.
 
 Remaining boundaries: direct download has policy only, no installer; real publisher/Homebrew installation and privileged XPC registration have not been exercised; cancellation cannot promise rollback after an installer starts or terminate every Homebrew descendant; arbitrary rapid manual refreshes may queue repeated checks; large-library/long-duration stress and human visual/VoiceOver review remain outstanding. Developer ID, notarization, a deployed own feed and external-Mac acceptance are future account/product validation, not results inferred from local builds. See VALIDATION and RELEASE for evidence.
+
+
+## V1.1 follow-up — 2026-09-21
+
+The earlier local-only distribution and disabled-feed notes above describe their historical milestones. V1.0.0 is public; V1.1 adds the fork's signed GitHub/Sparkle channel. Current evidence and limits are in [V1.1](V1.1.md).
+
+A real installation on a disposable app demonstrated that the inherited Sparkle `applicationBundle: Bundle.main` could terminate/relaunch the manager when updating a third-party app. The operation now passes the target bundle and only relaunches a previously running target at the exact selected path. Five isolated Sparkle success/failure cases pass, including modified feed/archive and interrupted download. This does not imply that real Homebrew or a second Mac was tested.
+
+The serial blocking check worker was replaced with a pending/active scheduler that coalesces duplicates. Persistent display-only cache never restores installer authority, and changed bundle metadata drops stale closures. The interface exposes freshness and explicit rechecks; optional checks/notifications and snooze remain distinct from installation consent.

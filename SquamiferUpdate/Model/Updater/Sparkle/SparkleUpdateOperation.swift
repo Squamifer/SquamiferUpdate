@@ -6,6 +6,8 @@
 //  Copyright © 2019 Max Langer. All rights reserved.
 //
 
+// Modified for Squamifer Update, 2026-09-21. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+
 import AppKit
 import Sparkle
 
@@ -32,7 +34,7 @@ class SparkleUpdateOperation: UpdateOperation, @unchecked Sendable {
             guard let bundle = Bundle(url: self.appIdentifier), bundle.bundleIdentifier == self.bundleIdentifier else {
                 self.finish(with: UpdateError.updateInfoUnavailable); return
             }
-            let updater = SPUUpdater(hostBundle: bundle, applicationBundle: Bundle.main, userDriver: self, delegate: self)
+            let updater = SPUUpdater(hostBundle: bundle, applicationBundle: bundle, userDriver: self, delegate: self)
             self.updater = updater
             do { try updater.start() } catch { self.finish(with: error); return }
             guard !self.isCancelled else { self.finish(); return }
@@ -81,7 +83,7 @@ class SparkleUpdateOperation: UpdateOperation, @unchecked Sendable {
 	
 	/// One instance of the currently updating application.
 	fileprivate var runningApplication: NSRunningApplication? {
-		return NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == self.bundleIdentifier })
+		return NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == self.bundleIdentifier && $0.bundleURL?.standardizedFileURL.resolvingSymlinksInPath() == self.appIdentifier.standardizedFileURL.resolvingSymlinksInPath() })
 	}
 
 }
@@ -207,6 +209,8 @@ extension SparkleUpdateOperation: SPUUserDriver {
 
 extension SparkleUpdateOperation: SPUUpdaterDelegate {
 	
+    func updaterShouldRelaunchApplication(_ updater: SPUUpdater) -> Bool { isAppOpen }
+
 	func feedURLString(for updater: SPUUpdater) -> String? {
 		// We can try to supply a valid feed as addition to Sparkle's own methods.
 		// For some cases (like DevMate) Sparkle fails to retrieve an appcast by itself.

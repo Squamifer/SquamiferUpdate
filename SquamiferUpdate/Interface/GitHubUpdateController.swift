@@ -29,7 +29,7 @@ import AppKit
             do { result = .success(try await GitHubReleaseChecker.latest()) }
             catch { result = .failure(error) }
             guard let self, let alert, self.alert === alert, !Task.isCancelled else { return }
-            indicator.stopAnimation(nil); alert.accessoryView = nil
+            indicator.stopAnimation(nil); indicator.isHidden = true; indicator.removeFromSuperview(); alert.accessoryView = nil
             alert.buttons[0].title = NSLocalizedString("GitHubUpdateClose", comment: "Close update sheet")
             switch result {
             case .success(let release):

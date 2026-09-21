@@ -1,4 +1,4 @@
-# V1 public distribution and network additions
+# Public distribution and network additions
 
 V1 is published without Developer ID or notarization because the creator has no paid Apple Developer membership. The explicit unsigned packaging mode produces ad hoc code and omits the inactive privileged helper/daemon. It is not a verified publisher identity and is not claimed to pass third-party Gatekeeper checks. No Gatekeeper setting or quarantine attribute is changed by the release scripts.
 
@@ -28,11 +28,15 @@ For a future privileged installer, require an Apple-anchored exact app signing i
 
 ## Network and self update
 
-Global ATS exceptions are removed. Latest's self-update feed and public keys do not ship or instantiate an updater. Automatic installation of Squamifer self-updates remains disabled; user-initiated checks use the public GitHub release endpoint described above. Its separate controller requires an explicit activation flag, exact app ID, HTTPS on a Squamifer domain and a valid new public Ed25519 key before constructing Sparkle. The unbundled template is inactive; never store a private signing key in the repository. Upstream copyright/source links remain attribution only.
+Global ATS exceptions are removed. Latest's self-update feed and public keys are not used. V1.1 Release builds use only the fixed Squamifer GitHub feed and dedicated Ed25519 public key, with explicit activation, signed-feed verification and verification before extraction. Signed-feed failure expiration is zero, so unsigned-feed fallback is disabled. The private key stays in the publisher's login Keychain; it is never bundled or committed. Debug builds keep this updater disabled and use the manual GitHub release checker.
+
+Sparkle handles user-requested self-update installation after authenticating both feed and archive. It does not install silently. Ad hoc distribution still has no Developer ID trust for the first installation. This self-update path is distinct from the stricter publisher-team requirements used when updating third-party apps.
+
+Persistent scan results are bounded, display-only and matched against path, installed version, bundle identifier, source and modification time. No action closure, download URL or trust decision is restored from disk; fresh verification is required before installation. Scheduled checks, notifications and menu bar mode are opt-in. Snoozes apply to an exact remote version. Inventory, cache, notification ledger and preferences stay on the Mac.
 
 Sparkle 2.9.6 performs its official cryptographic verification and installation. In-app eligibility additionally requires an HTTPS archive, a valid 32-byte Ed25519 public key, a verified installed publisher team and a non-major update. The original bundle/version/team are verified before the updater starts; the newly fetched appcast must still match the selected version and build. Success checks the installed signature (including nested code), identity, version and team again. Other Sparkle applications expose an external action. Checks time out after 60 seconds. A failure already recorded before an operation starts prevents execution even when main-thread completion is deferred.
 
-Remote release notes use an ephemeral, cancellable HTTPS request with bounded response size and timeouts. They render as inert plain text, without WebKit, JavaScript, HTML image loading or external resources. Rich HTML layout and pages requiring JavaScript are deliberately unsupported.
+Third-party remote release notes use an ephemeral, cancellable HTTPS request with bounded response size and timeouts. They render as inert plain text, without WebKit, JavaScript, HTML image loading or external resources. Rich HTML layout and pages requiring JavaScript are deliberately unsupported.
 
 ## Homebrew and direct download
 

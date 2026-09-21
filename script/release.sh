@@ -9,7 +9,7 @@ case "$MODE" in
     xcodebuild -version
     security find-identity -v -p codesigning
     echo 'Local mode requires Apple Development. Distribution mode requires Developer ID Application.'
-    echo 'Self-update is disabled. Notarization is a separate explicit network action.'
+    echo 'Release builds use the signed Squamifer GitHub feed. Notarization requires Developer ID.'
     exit 0;;
   --local) MODE=local; select_identity 'Apple Development'; LABEL=Development;;
   --distribution) MODE=distribution; select_identity 'Developer ID Application'; LABEL=Unnotarized;;
@@ -46,7 +46,7 @@ app, commit, version, build, mode = sys.argv[1:]
 manifest = dict(commit=commit, configuration='Release', version=version, build=build,
                 signing={'local': 'development-local', 'unsigned': 'ad-hoc-unnotarized'}.get(mode, 'developer-id'),
                 xcode=subprocess.check_output(['xcodebuild', '-version'], text=True).strip(),
-                selfUpdateEnabled=False)
+                selfUpdateEnabled=True)
 (pathlib.Path(app) / 'Contents/Resources/ReleaseManifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
 PY
 sign_app "$APP" "$MODE"

@@ -1,0 +1,151 @@
+// Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+import AppKit
+import UserNotifications
+
+@MainActor final class BackgroundActivityController: NSObject, NSMenuDelegate, UNUserNotificationCenterDelegate {
+    static let preferencesChanged = Notification.Name("fr.squamifer.Update.backgroundPreferencesChanged")
+    private var timer: Timer?
+    private var statusItem: NSStatusItem?
+    private var observers: [NSObjectProtocol] = []
+    private var wakeObserver: NSObjectProtocol?
+    private var inventory: [App] = []
+    private var ledger = UpdateNotificationLedger(seen: UserDefaults.standard.dictionary(forKey: "NotifiedUpdates") as? [String: String] ?? [:])
+    private var lastAttempt: Date?
+    var showWindow: (() -> Void)?
+    var showSettings: (() -> Void)?
+
+    override init() {
+        super.init()
+        UNUserNotificationCenter.current().delegate = self
+        UpdateCheckCoordinator.shared.appProvider.addObserver(self) { [weak self] apps in
+            self?.inventory = apps; self?.updateStatus(); self?.configureTimer()
+        }
+        observers.append(NotificationCenter.default.addObserver(forName: Self.preferencesChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.configure() }
+        })
+        observers.append(NotificationCenter.default.addObserver(forName: UpdateCheckCoordinator.didFinish, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checked() }
+        })
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkIfDue() }
+        }
+        configure()
+    }
+    private func configure() {
+        let enabled = UserDefaults.standard.bool(forKey: "MenuBarMode")
+        if enabled, statusItem == nil {
+            let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+            let menu = NSMenu(); menu.delegate = self; item.menu = menu
+            item.button?.image = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: "Squamifer Update")
+            item.button?.imagePosition = .imageLeading
+            statusItem = item
+        } else if !enabled, let item = statusItem { NSStatusBar.system.removeStatusItem(item); statusItem = nil }
+        updateStatus()
+        configureTimer()
+    }
+    private func configureTimer() {
+        let scheduled = (CheckFrequency(rawValue: UserDefaults.standard.integer(forKey: "CheckFrequency")) ?? .manual) != .manual
+        let needed = scheduled || inventory.contains { $0.isSnoozed }
+        guard needed else { timer?.invalidate(); timer = nil; return }
+        guard timer == nil else { return }
+        timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkIfDue() }
+        }
+        timer?.tolerance = 20
+    }
+
+    private func updateStatus() {
+        let count = AppSummary(inventory).updates
+        statusItem?.button?.title = count > 0 ? " \(count)" : ""
+        statusItem?.button?.toolTip = String(format: NSLocalizedString("MenuUpdateCount", comment: "Available updates"), count)
+    }
+    private func checkIfDue() {
+        UpdateCheckCoordinator.shared.refreshTimeSensitiveState()
+        checked()
+        let defaults = UserDefaults.standard
+        let frequency = CheckFrequency(rawValue: defaults.integer(forKey: "CheckFrequency")) ?? .manual
+        guard frequency.isDue(last: defaults.object(forKey: "LastFullCheck") as? Date),
+              lastAttempt.map({ Date().timeIntervalSince($0) > 300 }) ?? true else { return }
+        lastAttempt = Date()
+        UpdateCheckCoordinator.shared.run()
+    }
+    private func checked() {
+        let apps = UpdateCheckCoordinator.shared.apps
+        let previous = ledger.seen
+        let new = ledger.newUpdates(in: apps)
+        if previous != ledger.seen { UserDefaults.standard.set(ledger.seen, forKey: "NotifiedUpdates") }
+        guard UserDefaults.standard.bool(forKey: "UpdateNotifications"), !new.isEmpty else { return }
+        let content = UNMutableNotificationContent()
+        content.title = String(format: NSLocalizedString("MenuUpdateCount", comment: "Update count"), new.count)
+        content.body = new.prefix(3).map(\.name).joined(separator: ", ") + (new.count > 3 ? "…" : "")
+        content.threadIdentifier = "availableUpdates"
+        // No sound, automatic installation or per-app notification flood.
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "availableUpdates", content: content, trigger: nil))
+    }
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let count = AppSummary(inventory).updates
+        let summary = NSMenuItem(title: String(format: NSLocalizedString("MenuUpdateCount", comment: "Update count"), count), action: nil, keyEquivalent: "")
+        menu.addItem(summary); menu.addItem(.separator())
+        for (title, action) in [("MenuOpenWindow", #selector(openWindow)), ("MenuCheckApps", #selector(checkNow)), ("MenuSettings", #selector(settings)), ("MenuQuit", #selector(quit))] {
+            let item = NSMenuItem(title: NSLocalizedString(title, comment: "Menu bar action"), action: action, keyEquivalent: "")
+            item.target = self; menu.addItem(item)
+        }
+    }
+    @objc private func openWindow() { showWindow?() }
+    @objc private func checkNow() { showWindow?(); UpdateCheckCoordinator.shared.run() }
+    @objc private func settings() { showSettings?() }
+    @objc private func quit() { NSApp.terminate(nil) }
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+        Task { @MainActor in self.showWindow?(); completionHandler() }
+    }
+}
+
+@MainActor final class CheckSettingsViewController: NSViewController {
+    private let frequency = NSPopUpButton()
+    private let notifications = NSButton(checkboxWithTitle: NSLocalizedString("ChecksNotify", comment: "Notify new updates"), target: nil, action: nil)
+    private let menuBar = NSButton(checkboxWithTitle: NSLocalizedString("ChecksMenuBar", comment: "Menu bar mode"), target: nil, action: nil)
+    private let permission = NSTextField(wrappingLabelWithString: "")
+    override func loadView() { view = NSView(frame: NSRect(x: 0, y: 0, width: 520, height: 340)) }
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        let heading = NSTextField(labelWithString: NSLocalizedString("ChecksFrequency", comment: "Check frequency"))
+        frequency.addItems(withTitles: CheckFrequency.allCases.map(\.title))
+        frequency.selectItem(at: (CheckFrequency(rawValue: UserDefaults.standard.integer(forKey: "CheckFrequency")) ?? .manual).rawValue)
+        frequency.target = self; frequency.action = #selector(changeFrequency)
+        frequency.identifier = .init("settings.checkFrequency")
+        frequency.setAccessibilityLabel(heading.stringValue)
+        let row = NSStackView(views: [heading, frequency]); row.spacing = 16
+        notifications.state = UserDefaults.standard.bool(forKey: "UpdateNotifications") ? .on : .off
+        notifications.target = self; notifications.action = #selector(changeNotifications)
+        menuBar.state = UserDefaults.standard.bool(forKey: "MenuBarMode") ? .on : .off
+        menuBar.target = self; menuBar.action = #selector(changeMenuBar)
+        let hint = NSTextField(wrappingLabelWithString: NSLocalizedString("ChecksRunningHint", comment: "Only while running; no automatic installation"))
+        let backgroundHint = NSTextField(wrappingLabelWithString: NSLocalizedString("ChecksMenuBarHint", comment: "Closing keeps the app running; Quit stops it"))
+        for label in [hint, backgroundHint, permission] { label.font = .systemFont(ofSize: 12); label.textColor = .secondaryLabelColor }
+        permission.isHidden = true
+        let separator = NSBox(); separator.boxType = .separator
+        let stack = NSStackView(views: [row, hint, notifications, permission, separator, menuBar, backgroundHint])
+        stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 16
+        stack.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(stack)
+        for label in [hint, backgroundHint, permission] { label.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
+        separator.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        NSLayoutConstraint.activate([stack.topAnchor.constraint(equalTo: view.topAnchor, constant: 24), stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24), stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24)])
+    }
+    private func changed() { NotificationCenter.default.post(name: BackgroundActivityController.preferencesChanged, object: nil) }
+    @objc private func changeFrequency() { UserDefaults.standard.set(frequency.indexOfSelectedItem, forKey: "CheckFrequency"); changed() }
+    @objc private func changeMenuBar() { UserDefaults.standard.set(menuBar.state == .on, forKey: "MenuBarMode"); changed() }
+    @objc private func changeNotifications() {
+        guard notifications.state == .on else { UserDefaults.standard.set(false, forKey: "UpdateNotifications"); changed(); return }
+        notifications.isEnabled = false
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge]) { [weak self] granted, _ in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.notifications.isEnabled = true; self.notifications.state = granted ? .on : .off
+                UserDefaults.standard.set(granted, forKey: "UpdateNotifications")
+                self.permission.stringValue = NSLocalizedString("ChecksPermissionDenied", comment: "Enable notifications in System Settings")
+                self.permission.isHidden = granted; self.changed()
+            }
+        }
+    }
+}

@@ -14,7 +14,12 @@ final class ReleaseNotesViewController: NSViewController {
     private let icon = NSImageView()
     private let name = NSTextField(wrappingLabelWithString: "")
     private let source = NSTextField(labelWithString: "")
-    private let versions = NSTextField(labelWithString: "")
+    private let versions = NSTextField(wrappingLabelWithString: "")
+    private let freshness = NSTextField(wrappingLabelWithString: "")
+    private let statusLabel = NSTextField(wrappingLabelWithString: "")
+    private let snoozeButton = NSButton()
+    private let recheckButton = NSButton()
+    private let steps = NSTextField(wrappingLabelWithString: "")
     private let actionButton = NSButton()
     private let destination = NSTextField(labelWithString: "")
     private let storeAlternativeButton = NSButton()
@@ -27,6 +32,8 @@ final class ReleaseNotesViewController: NSViewController {
     private let date = NSTextField(labelWithString: "")
     private let notes = NSTextView()
     private let scroll = NSScrollView()
+    private let document = DetailDocumentView()
+    private var notesHeight: NSLayoutConstraint!
     private let body = NSStackView()
     private let empty = NSStackView()
     private let releaseNotesProvider = ReleaseNotesProvider()
@@ -74,7 +81,21 @@ final class ReleaseNotesViewController: NSViewController {
         identity.setContentHuggingPriority(.defaultLow, for: .horizontal)
         versions.font = .monospacedDigitSystemFont(ofSize: 14, weight: .regular)
         versions.textColor = .secondaryLabelColor; versions.isSelectable = true
-        versions.lineBreakMode = .byTruncatingTail
+        versions.maximumNumberOfLines = 2
+        freshness.font = .systemFont(ofSize: 11); freshness.textColor = .secondaryLabelColor
+        freshness.identifier = .init("detail.freshness")
+        statusLabel.font = .systemFont(ofSize: 13, weight: .medium)
+        statusLabel.identifier = .init("detail.status")
+        steps.font = .systemFont(ofSize: 11, weight: .medium); steps.textColor = .secondaryLabelColor
+        steps.identifier = .init("detail.steps")
+        snoozeButton.bezelStyle = .rounded; snoozeButton.controlSize = .small
+        snoozeButton.target = self; snoozeButton.action = #selector(snooze(_:))
+        snoozeButton.identifier = .init("detail.snooze")
+        recheckButton.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: nil)
+        recheckButton.bezelStyle = .accessoryBarAction; recheckButton.isBordered = false
+        recheckButton.toolTip = NSLocalizedString("CheckAgainAction", comment: "Recheck")
+        recheckButton.setAccessibilityLabel(recheckButton.toolTip)
+        recheckButton.target = self; recheckButton.action = #selector(recheck(_:))
 
         actionButton.bezelStyle = .glass
         actionButton.controlSize = .large
@@ -84,7 +105,10 @@ final class ReleaseNotesViewController: NSViewController {
         actionButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 140).isActive = true
         destination.font = .systemFont(ofSize: 11); destination.textColor = .secondaryLabelColor
         destination.identifier = .init("detail.actionDestination")
-        let actionGroup = NSStackView(views: [actionButton, destination]); actionGroup.orientation = .vertical; actionGroup.alignment = .centerX; actionGroup.spacing = 5
+        let primary = NSStackView(views: [actionButton, destination]); primary.orientation = .vertical; primary.alignment = .centerX; primary.spacing = 5
+        let actionGroup = NSStackView(views: [primary, snoozeButton, NSView(), recheckButton]); actionGroup.orientation = .horizontal; actionGroup.alignment = .top; actionGroup.spacing = 12; actionGroup.distribution = .fill
+        primary.setContentHuggingPriority(.required, for: .horizontal)
+        snoozeButton.setContentHuggingPriority(.required, for: .horizontal)
         storeAlternativeButton.title = NSLocalizedString("StoreAlternativeAction", comment: "Show verified store edition")
         storeAlternativeButton.bezelStyle = .glass
         storeAlternativeButton.target = self; storeAlternativeButton.action = #selector(openStoreAlternative(_:))
@@ -97,6 +121,8 @@ final class ReleaseNotesViewController: NSViewController {
         storeAlternativeGroup.isHidden = true
         explanation.font = .systemFont(ofSize: 12); explanation.textColor = .secondaryLabelColor
         explanation.maximumNumberOfLines = 3
+        progress.identifier = .init("detail.progress")
+        progressLabel.identifier = .init("detail.progressLabel")
         progress.style = .bar; progress.minValue = 0; progress.maxValue = 1
         progressLabel.font = .systemFont(ofSize: 12); progressLabel.textColor = .secondaryLabelColor; progressLabel.isSelectable = true
         progressLabel.maximumNumberOfLines = 3
@@ -106,23 +132,25 @@ final class ReleaseNotesViewController: NSViewController {
         let separator = NSBox(); separator.boxType = .separator
 
         body.orientation = .vertical; body.alignment = .leading; body.spacing = 12
-        for child in [header, versions, actionGroup, explanation, storeAlternativeGroup, progress, progressLabel, separator, notesHeader] {
+        for child in [header, versions, statusLabel, freshness, actionGroup, explanation, storeAlternativeGroup, steps, progress, progressLabel, separator, notesHeader] {
             body.addArrangedSubview(child)
-            if child !== actionGroup { child.widthAnchor.constraint(equalTo: body.widthAnchor).isActive = true }
+            child.widthAnchor.constraint(equalTo: body.widthAnchor).isActive = true
         }
-        body.setCustomSpacing(18, after: versions)
-        body.setCustomSpacing(22, after: progressLabel)
+        body.setCustomSpacing(4, after: versions)
+        body.setCustomSpacing(4, after: statusLabel)
+        body.setCustomSpacing(16, after: freshness)
+        body.setCustomSpacing(14, after: progressLabel)
         body.setCustomSpacing(20, after: separator)
 
         notes.isEditable = false; notes.isSelectable = true; notes.isRichText = false
         notes.drawsBackground = false; notes.font = .systemFont(ofSize: 14); notes.textColor = .labelColor
-        notes.isVerticallyResizable = true; notes.isHorizontallyResizable = false
-        notes.autoresizingMask = [.width]; notes.textContainer?.widthTracksTextView = true
+        notes.isVerticallyResizable = false; notes.isHorizontallyResizable = false
+        notes.autoresizingMask = []; notes.textContainer?.widthTracksTextView = true
         notes.textContainer?.lineFragmentPadding = 0
         notes.textContainerInset = NSSize(width: 0, height: 8)
         notes.minSize = .zero; notes.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         notes.setAccessibilityLabel(NSLocalizedString("Design_WhatsNew", comment: "Release notes"))
-        scroll.documentView = notes; scroll.hasVerticalScroller = true; scroll.autohidesScrollers = true
+        scroll.documentView = document; scroll.hasVerticalScroller = true; scroll.autohidesScrollers = true
         scroll.drawsBackground = false; scroll.borderType = .noBorder
         scroll.isTouchScrollingEnabled = true
 
@@ -136,13 +164,28 @@ final class ReleaseNotesViewController: NSViewController {
         empty.orientation = .vertical; empty.alignment = .centerX; empty.spacing = 12
         [emptyIcon, emptyTitle, emptyDescription].forEach { empty.addArrangedSubview($0) }
 
-        for child in [body, scroll, empty] { child.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(child) }
+        for child in [scroll, empty] { child.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(child) }
+        for child in [body, notes] { child.translatesAutoresizingMaskIntoConstraints = false; document.addSubview(child) }
+        document.translatesAutoresizingMaskIntoConstraints = false
+        notesHeight = notes.heightAnchor.constraint(equalToConstant: 100)
         NSLayoutConstraint.activate([
-            body.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 28),
-            body.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 30), body.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -30),
-            scroll.topAnchor.constraint(equalTo: body.bottomAnchor, constant: 8), scroll.leadingAnchor.constraint(equalTo: body.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: body.trailingAnchor), scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -16),
+            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor), scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            document.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor),
+            body.topAnchor.constraint(equalTo: document.topAnchor, constant: 28), body.leadingAnchor.constraint(equalTo: document.leadingAnchor, constant: 30), body.trailingAnchor.constraint(equalTo: document.trailingAnchor, constant: -30),
+            notes.topAnchor.constraint(equalTo: body.bottomAnchor, constant: 8), notes.leadingAnchor.constraint(equalTo: body.leadingAnchor), notes.trailingAnchor.constraint(equalTo: body.trailingAnchor), notes.bottomAnchor.constraint(equalTo: document.bottomAnchor, constant: -24), notesHeight,
             empty.centerXAnchor.constraint(equalTo: view.centerXAnchor), empty.centerYAnchor.constraint(equalTo: view.centerYAnchor), empty.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -60)
         ])
+    }
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        resizeNotes()
+    }
+    private func resizeNotes() {
+        guard let container = notes.textContainer, let manager = notes.layoutManager, notes.bounds.width > 0 else { return }
+        container.containerSize = NSSize(width: notes.bounds.width, height: .greatestFiniteMagnitude)
+        manager.ensureLayout(for: container)
+        let height = max(100, ceil(manager.usedRect(for: container).height) + 16)
+        if abs(notesHeight.constant - height) > 0.5 { notesHeight.constant = height }
     }
 
     func display(releaseNotesFor newApp: App?) {
@@ -166,13 +209,19 @@ final class ReleaseNotesViewController: NSViewController {
             guard let self, self.requestID == request else { return }; self.icon.image = image
         }
         date.stringValue = app.latestUpdateDate?.formatted(date: .abbreviated, time: .omitted) ?? ""
-        if app.hasCheckError { explanation.stringValue = app.error?.localizedDescription ?? "" }
+        let checked = app.checkedAt.map { String(format: NSLocalizedString(app.hasCheckError ? "CheckAttemptedAtFormat" : "CheckedAtFormat", comment: "Last check"), $0.formatted(date: .abbreviated, time: .shortened)) }
+        freshness.stringValue = [app.isCachedResult ? NSLocalizedString("CachedResultLabel", comment: "Saved result") : nil, checked].compactMap { $0 }.joined(separator: " · ")
+        freshness.isHidden = freshness.stringValue.isEmpty
+        updateStatusLabel()
+        snoozeButton.title = NSLocalizedString(app.isSnoozed ? "UnsnoozeAction" : "SnoozeAction", comment: "Snooze update")
+        if app.isCachedResult { explanation.stringValue = NSLocalizedString("CachedResultExplanation", comment: "Verify saved version before installation") }
+        else if app.hasCheckError { explanation.stringValue = app.error?.localizedDescription ?? "" }
         else if app.updateAvailable && app.source == .appStore { explanation.stringValue = NSLocalizedString("Design_AppStoreExplanation", comment: "Manual App Store update") }
         else if app.updateAvailable && app.capability == .checkOnly { explanation.stringValue = NSLocalizedString("Design_CheckOnlyExplanation", comment: "No integrated installer") }
         else if !app.hasUpdateInformation { explanation.stringValue = NSLocalizedString("Design_UnverifiedExplanation", comment: "Unknown update status") }
         else { explanation.stringValue = "" }
         explanation.isHidden = explanation.stringValue.isEmpty
-        if AppStoreAlternativeResolver.isEligible(app) {
+        if !app.isCachedResult && AppStoreAlternativeResolver.isEligible(app) {
             let bundleIdentifier = app.bundleIdentifier
             let resolver = storeResolver
             storeLookupTask = Task { [weak self] in
@@ -215,12 +264,22 @@ final class ReleaseNotesViewController: NSViewController {
     private func setNotes(_ text: String, secondary: Bool) {
         let paragraph = NSMutableParagraphStyle(); paragraph.lineSpacing = 5; paragraph.paragraphSpacing = 10
         notes.textStorage?.setAttributedString(NSAttributedString(string: text, attributes: [.font: NSFont.systemFont(ofSize: 14), .foregroundColor: secondary ? NSColor.secondaryLabelColor : NSColor.labelColor, .paragraphStyle: paragraph]))
-        notes.scrollRangeToVisible(NSRange(location: 0, length: 0))
+        resizeNotes()
+        scroll.contentView.scroll(to: .zero)
     }
 
-    private func render(_ state: UpdateOperation.ProgressState) {
+    private func updateStatusLabel() {
+        guard let app else { return }
+        statusLabel.stringValue = NSLocalizedString(app.isCachedResult ? "CachedStatus" : (app.hasCheckError ? "CheckFailedStatus" : (app.updateAvailable ? "AvailableStatus" : (app.hasUpdateInformation ? "CurrentStatus" : "UnverifiedStatus"))), comment: "Update status")
+        statusLabel.textColor = app.hasCheckError ? .systemOrange : .labelColor
+        if app.isSnoozed, let until = app.snoozedUntil { statusLabel.stringValue = String(format: NSLocalizedString("SnoozedUntilFormat", comment: "Snooze expiry"), until.formatted(date: .abbreviated, time: .shortened)) }
+    }
+    func render(_ state: UpdateOperation.ProgressState) {
         self.state = state
-        actionButton.isEnabled = true; progress.isHidden = true; progressLabel.isHidden = true
+        updateStatusLabel()
+        actionButton.isEnabled = true; progress.isHidden = true; progressLabel.isHidden = true; steps.isHidden = true
+        snoozeButton.isHidden = app?.updateAvailable != true || app?.isUpdating == true
+        recheckButton.isHidden = app?.isUpdating == true || app?.source == App.Source.none
         destination.stringValue = actionPresentation?.subtitle ?? ""
         destination.isHidden = destination.stringValue.isEmpty
         actionButton.title = actionPresentation?.title ?? ""
@@ -228,10 +287,18 @@ final class ReleaseNotesViewController: NSViewController {
         switch state {
         case .none: break
         case .error(let error):
-            actionButton.title = NSLocalizedString("RetryAction", comment: "Retry")
+            statusLabel.stringValue = NSLocalizedString("InstallationFailedStatus", comment: "Installation failed")
+            statusLabel.textColor = .systemOrange
+            actionButton.title = NSLocalizedString(app?.isCachedResult == false && (app?.usesBuiltInUpdater == true || app?.externalUpdaterName != nil) ? "RetryAction" : "CheckAgainAction", comment: "Retry or recheck")
             progressLabel.stringValue = error.localizedDescription; progressLabel.textColor = .systemOrange; progressLabel.isHidden = false
         default:
+            statusLabel.stringValue = NSLocalizedString("InstallationActiveStatus", comment: "Update in progress")
+            statusLabel.textColor = .labelColor
             destination.isHidden = true; progress.isHidden = false; progressLabel.isHidden = false
+            snoozeButton.isHidden = true; recheckButton.isHidden = true; steps.isHidden = false
+            let stage: Int
+            switch state { case .installing, .extracting: stage = 2; case .validating: stage = 3; default: stage = 1 }
+            steps.stringValue = String(format: NSLocalizedString("UpdateStepFormat", comment: "Update step"), stage)
             progressLabel.textColor = .secondaryLabelColor; progress.isIndeterminate = true
             actionButton.title = NSLocalizedString("CancelAction", comment: "Cancel update")
             switch state {
@@ -240,7 +307,7 @@ final class ReleaseNotesViewController: NSViewController {
             case .downloading(let received, let total):
                 if total > 0 {
                     progress.isIndeterminate = false; progress.doubleValue = min(1, Double(received) / Double(total))
-                    progressLabel.stringValue = String(format: NSLocalizedString("DownloadingUpdateStatus", comment: "Bytes received"), ByteCountFormatter.string(fromByteCount: received, countStyle: .file), ByteCountFormatter.string(fromByteCount: total, countStyle: .file))
+                    progressLabel.stringValue = "\(Int(progress.doubleValue * 100)) % · " + String(format: NSLocalizedString("DownloadingUpdateStatus", comment: "Bytes received"), ByteCountFormatter.string(fromByteCount: received, countStyle: .file), ByteCountFormatter.string(fromByteCount: total, countStyle: .file))
                 } else { progressLabel.stringValue = NSLocalizedString("DownloadingUnknownStatus", comment: "Downloading") }
             case .extracting(let fraction): progress.isIndeterminate = false; progress.doubleValue = min(1, max(0, fraction)); progressLabel.stringValue = NSLocalizedString("ExtractingUpdateStatus", comment: "Extracting")
             case .installing: actionButton.isEnabled = false; progressLabel.stringValue = NSLocalizedString("InstallingUpdateStatus", comment: "Installing")
@@ -257,11 +324,24 @@ final class ReleaseNotesViewController: NSViewController {
         guard let app else { return }
         switch state {
         case .none:
-            if actionPresentation?.action == .update { app.performUpdate() } else { app.open() }
-        case .error: app.performUpdate()
+            switch actionPresentation?.action {
+            case .refresh: UpdateCheckCoordinator.shared.refresh(app)
+            case .update: app.performUpdate()
+            default: app.open()
+            }
+        case .error:
+            if app.isCachedResult || (!app.usesBuiltInUpdater && app.externalUpdaterName == nil) { UpdateCheckCoordinator.shared.refresh(app) }
+            else { app.performUpdate() }
         case .installing, .validating, .cancelling: break
         default: app.cancelUpdate()
         }
+    }
+    @objc private func snooze(_ sender: Any?) {
+        guard let app else { return }
+        UpdateCheckCoordinator.shared.snooze(app, until: app.isSnoozed ? nil : Calendar.current.date(byAdding: .day, value: 1, to: Date()))
+    }
+    @objc private func recheck(_ sender: Any?) {
+        guard let app else { return }; UpdateCheckCoordinator.shared.refresh(app)
     }
     @objc private func openStoreAlternative(_ sender: Any?) {
         guard let app, AppStoreAlternativeResolver.isEligible(app), let entry = storeAlternative,
@@ -272,4 +352,8 @@ final class ReleaseNotesViewController: NSViewController {
             if let window = view.window { alert.beginSheetModal(for: window) } else { alert.runModal() }
         }
     }
+}
+
+private final class DetailDocumentView: NSView {
+    override var isFlipped: Bool { true }
 }

@@ -6,6 +6,8 @@
 //  Copyright © 2017 Max Langer. All rights reserved.
 //
 
+// Modified for Squamifer Update, 2026-09-21. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+
 import Cocoa
 
 /**
@@ -107,7 +109,7 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
         tableView.setAccessibilityLabel(NSLocalizedString("Nav_allApps", comment: "Applications"))
         scroll.documentView = tableView
         tableViewMenu = NSMenu()
-        for (title, action) in [("UpdateAction", #selector(updateApp(_:))), ("OpenAction", #selector(openApp(_:))), ("RevealAction", #selector(showAppInFinder(_:))), ("IgnoreVersionAction", #selector(ignoreVersion(_:))), ("Design_IgnoreApp", #selector(ignoreApp(_:))), ("Design_UnignoreApp", #selector(unignoreApp(_:)))] {
+        for (title, action) in [("UpdateAction", #selector(updateApp(_:))), ("OpenAction", #selector(openApp(_:))), ("RevealAction", #selector(showAppInFinder(_:))), ("SnoozeAction", #selector(snoozeApp(_:))), ("CheckAgainAction", #selector(recheckApp(_:))), ("IgnoreVersionAction", #selector(ignoreVersion(_:))), ("Design_IgnoreApp", #selector(ignoreApp(_:))), ("Design_UnignoreApp", #selector(unignoreApp(_:)))] {
             let item = NSMenuItem(title: NSLocalizedString(title, comment: "Application menu"), action: action, keyEquivalent: "")
             item.target = self; tableViewMenu.addItem(item)
         }
@@ -146,6 +148,9 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
             if summary.errors > 0 { updatesLabel.stringValue += String(format: NSLocalizedString("Design_ErrorCount", comment: "Error count"), summary.errors) }
         }
         updatesLabel.toolTip = updatesLabel.stringValue
+        if !scanning, let checked = UserDefaults.standard.object(forKey: "LastFullCheck") as? Date {
+            updatesLabel.toolTip = updatesLabel.stringValue + " · " + String(format: NSLocalizedString("CheckedAtFormat", comment: "Last checked"), checked.formatted(date: .abbreviated, time: .shortened))
+        }
     }
 
     override func viewWillAppear() {
@@ -431,6 +436,14 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 		self.updateApp(atIndex: self.rowIndex(forMenuItem: sender))
     }
 
+    @objc func snoozeApp(_ sender: NSMenuItem?) {
+        guard let app = snapshot.app(at: rowIndex(forMenuItem: sender)) else { return }
+        UpdateCheckCoordinator.shared.snooze(app, until: app.isSnoozed ? nil : Calendar.current.date(byAdding: .day, value: 1, to: Date()))
+    }
+    @objc func recheckApp(_ sender: NSMenuItem?) {
+        guard let app = snapshot.app(at: rowIndex(forMenuItem: sender)) else { return }
+        UpdateCheckCoordinator.shared.refresh(app)
+    }
     @objc func ignoreVersion(_ sender: NSMenuItem?) {
         guard let app = snapshot.app(at: rowIndex(forMenuItem: sender)) else { return }
         UpdateCheckCoordinator.shared.appProvider.ignoreVersion(for: app)
@@ -469,7 +482,11 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 			return app.updateAvailable && !app.isUpdating && (app.usesBuiltInUpdater || app.externalUpdaterName != nil)
 		case #selector(openApp(_:)), #selector(showAppInFinder(_:)):
             return true
-		case #selector(ignoreVersion(_:)):
+		case #selector(snoozeApp(_:)):
+            menuItem.title = NSLocalizedString(app.isSnoozed ? "UnsnoozeAction" : "SnoozeAction", comment: "Snooze")
+            return app.updateAvailable && !app.isUpdating
+        case #selector(recheckApp(_:)): return !app.isUpdating && app.source != .none
+        case #selector(ignoreVersion(_:)):
             return app.updateAvailable && !app.isIgnored
 		case #selector(ignoreApp(_:)):
 			menuItem.isHidden = app.isIgnored

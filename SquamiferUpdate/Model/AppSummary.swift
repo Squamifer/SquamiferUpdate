@@ -13,8 +13,8 @@ struct AppSummary {
     let ignored: Int
     init(_ apps: [App], operationFailures: Set<URL> = []) {
         total = apps.count
-        current = apps.filter { $0.hasUpdateInformation && !$0.updateAvailable }.count
-        let available = apps.filter { $0.updateAvailable && !$0.isIgnored }
+        current = apps.filter { $0.hasUpdateInformation && !$0.isCachedResult && !$0.updateAvailable }.count
+        let available = apps.filter { $0.updateAvailable && !$0.isIgnored && !$0.isSnoozed }
         updates = available.count
         installable = available.filter { $0.capability == .installable }.count
         external = available.filter { $0.capability == .externalUpdater }.count

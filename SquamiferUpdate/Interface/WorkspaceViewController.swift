@@ -39,7 +39,7 @@ enum DiagnosticReport {
     static func make(apps: [App], history: [HistoryEntry], historyError: String?) -> String {
         let info = Bundle.main.infoDictionary ?? [:]
         var lines = ["Squamifer Update diagnostic", "Generated: \(ISO8601DateFormatter().string(from: Date()))", "App: \(info["CFBundleShortVersionString"] ?? "unknown") (\(info["CFBundleVersion"] ?? "unknown"))", ProcessInfo.processInfo.operatingSystemVersionString,
-                     "Self-update: disabled; privileged App Store install: disabled", "Homebrew: \(HomebrewProvider.discover()?.path ?? "unavailable")", "", "Applications (\(apps.count))"]
+                     "Self-update: \(SelfUpdateConfiguration.canEnable(Bundle.main.infoDictionary ?? [:]) ? "signed GitHub feed" : "manual GitHub release check"); privileged App Store install: disabled", "Homebrew: \(HomebrewProvider.discover()?.path ?? "unavailable")", "", "Applications (\(apps.count))"]
         for app in apps.sorted(by: { $0.name < $1.name }) {
             lines.append("\(app.name) | \(app.bundleIdentifier) | \(HistoryEntry.version(app.version)) → \(HistoryEntry.version(app.remoteVersion)) | \(app.source.rawValue) | \(app.capability.rawValue) | ignored=\(app.isIgnored)")
             if let error = app.error { lines.append("  \(DiagnosticRedaction.clean(error.localizedDescription))") }

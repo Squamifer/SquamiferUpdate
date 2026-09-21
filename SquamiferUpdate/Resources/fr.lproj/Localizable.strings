@@ -319,3 +319,37 @@
 "GitHubUpdateManualInstall" = "Ouvrez la release officielle sur GitHub, téléchargez son DMG, puis remplacez l’application dans Applications. L’installation est manuelle. Vérifiez les informations de signature et de notarisation sur la page de la release.";
 "GitHubUpdateViewRelease" = "Voir la release";
 "GitHubUpdateFailed" = "Impossible de vérifier les mises à jour";
+
+/* Squamifer Update 1.1 */
+"ChecksTab" = "Vérifications";
+"ChecksManual" = "Manuellement";
+"ChecksDaily" = "Chaque jour";
+"ChecksWeekly" = "Chaque semaine";
+"ChecksFrequency" = "Rechercher les mises à jour";
+"ChecksNotify" = "Signaler les nouvelles mises à jour";
+"ChecksMenuBar" = "Afficher dans la barre des menus";
+"ChecksRunningHint" = "Les vérifications ont lieu lorsque Squamifer Update est ouvert, y compris après une sortie de veille. Aucune installation ne démarre automatiquement.";
+"ChecksMenuBarHint" = "Fermer la fenêtre garde alors l’application active. Choisissez Quitter dans son menu pour l’arrêter. Aucun lancement à l’ouverture de session.";
+"ChecksPermissionDenied" = "Autorisez les notifications pour Squamifer Update dans Réglages Système → Notifications.";
+"MenuUpdateCount" = "%ld mise(s) à jour disponible(s)";
+"MenuOpenWindow" = "Ouvrir Squamifer Update";
+"MenuCheckApps" = "Vérifier les applications";
+"MenuSettings" = "Réglages…";
+"MenuQuit" = "Quitter Squamifer Update";
+"CheckAgainAction" = "Revérifier";
+"SnoozeAction" = "Me rappeler demain";
+"UnsnoozeAction" = "Afficher maintenant";
+"SnoozedSection" = "Reportées";
+"CachedResultLabel" = "Résultat mémorisé";
+"CachedStatus" = "À confirmer";
+"CachedResultExplanation" = "Revérifiez cette application pour actualiser sa version disponible et ses options de mise à jour.";
+"CheckedAtFormat" = "Vérifié le %@";
+"SnoozedUntilFormat" = "Reportée au %@";
+"CheckFailedStatus" = "Vérification impossible";
+"AvailableStatus" = "Mise à jour disponible";
+"CurrentStatus" = "Application à jour";
+"UnverifiedStatus" = "Version disponible inconnue";
+"UpdateStepFormat" = "Étape %ld sur 3 · Téléchargement → Installation → Vérification";
+"InstallationActiveStatus" = "Mise à jour en cours";
+"InstallationFailedStatus" = "Installation interrompue";
+"CheckAttemptedAtFormat" = "Dernier essai le %@";

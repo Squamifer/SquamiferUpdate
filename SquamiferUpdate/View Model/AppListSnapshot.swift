@@ -1,3 +1,5 @@
+// Modified for Squamifer Update, 2026-09-21. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+
 import AppKit
 //
 //  AppListSnapshot.swift
@@ -53,7 +55,7 @@ struct AppListSnapshot {
 			}
 
             switch scope {
-            case .updates: return !app.isIgnored && (app.updateAvailable || app.hasCheckError || app.isUpdating)
+            case .updates: return app.isUpdating || (!app.isIgnored && !app.isSnoozed && (app.updateAvailable || app.hasCheckError))
             case .ignored: return app.isIgnored
             case .allApps: break
             }
@@ -71,28 +73,25 @@ struct AppListSnapshot {
 			}
 		})
 		
-		// Build final list. This is a very inefficient solution. Find a better one
-		var availableUpdates = filteredApps.filter({ $0.updateAvailable && !$0.isIgnored }).map({ Entry.app($0) })
-		if !availableUpdates.isEmpty {
-			availableUpdates = [.section(Self.updatableAppsSection(withCount: availableUpdates.count))] + availableUpdates
-		}
-		
-		var installedUpdates = filteredApps.filter({ $0.hasUpdateInformation && !$0.updateAvailable && !$0.isIgnored }).map({ Entry.app($0) })
-		if !installedUpdates.isEmpty {
-			installedUpdates = [.section(Self.updatedAppsSection(withCount: installedUpdates.count))] + installedUpdates
-		}
-		
-		var ignoredUpdates = filteredApps.filter({ $0.isIgnored }).map({ Entry.app($0) })
-		if !ignoredUpdates.isEmpty {
-			ignoredUpdates = [.section(Self.ignoredAppsSection(withCount: ignoredUpdates.count))] + ignoredUpdates
-		}
-		
-        var unresolved = filteredApps.filter { !$0.hasUpdateInformation && !$0.isIgnored }.map { Entry.app($0) }
-        if !unresolved.isEmpty {
-            let label = NSLocalizedString("UnresolvedAppsSection", comment: "Apps without verified update information")
-            unresolved.insert(.section(Section(title: label, shortTitle: label, numberOfApps: unresolved.count)), at: 0)
+
+        // Partition once after sorting; a cached “current” result is never presented as verified.
+        var available: [Entry] = [], current: [Entry] = [], unresolved: [Entry] = [], snoozed: [Entry] = [], ignored: [Entry] = []
+        for app in filteredApps {
+            if app.isIgnored { ignored.append(.app(app)) }
+            else if app.isSnoozed { snoozed.append(.app(app)) }
+            else if app.updateAvailable { available.append(.app(app)) }
+            else if app.hasUpdateInformation && !app.isCachedResult { current.append(.app(app)) }
+            else { unresolved.append(.app(app)) }
         }
-		return availableUpdates + installedUpdates + unresolved + ignoredUpdates
+        func section(_ entries: [Entry], _ title: String) -> [Entry] {
+            entries.isEmpty ? [] : [.section(Section(title: title, shortTitle: title, numberOfApps: entries.count))] + entries
+        }
+        return section(available, Self.updatableAppsSection(withCount: available.count).title)
+            + section(current, Self.updatedAppsSection(withCount: current.count).title)
+            + section(unresolved, NSLocalizedString("UnresolvedAppsSection", comment: "Unverified apps"))
+            + section(snoozed, NSLocalizedString("SnoozedSection", comment: "Remind later"))
+            + section(ignored, Self.ignoredAppsSection(withCount: ignored.count).title)
+
 	}
 	
 

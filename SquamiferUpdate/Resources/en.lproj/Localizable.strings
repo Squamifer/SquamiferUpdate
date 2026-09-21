@@ -370,3 +370,37 @@
 "GitHubUpdateManualInstall" = "View the official GitHub release, download its DMG, then replace the app in Applications. Installation is manual. Check the signing and notarization information on the release page.";
 "GitHubUpdateViewRelease" = "View release";
 "GitHubUpdateFailed" = "Unable to check for updates";
+
+/* Squamifer Update 1.1 */
+"ChecksTab" = "Checks";
+"ChecksManual" = "Manually";
+"ChecksDaily" = "Every day";
+"ChecksWeekly" = "Every week";
+"ChecksFrequency" = "Check for updates";
+"ChecksNotify" = "Notify me of new updates";
+"ChecksMenuBar" = "Show in the menu bar";
+"ChecksRunningHint" = "Checks run while Squamifer Update is open, including after wake. Installations never start automatically.";
+"ChecksMenuBarHint" = "Closing the window then keeps the app running. Choose Quit in its menu to stop it. The app does not launch at login.";
+"ChecksPermissionDenied" = "Allow notifications for Squamifer Update in System Settings → Notifications.";
+"MenuUpdateCount" = "%ld update(s) available";
+"MenuOpenWindow" = "Open Squamifer Update";
+"MenuCheckApps" = "Check applications";
+"MenuSettings" = "Settings…";
+"MenuQuit" = "Quit Squamifer Update";
+"CheckAgainAction" = "Check again";
+"SnoozeAction" = "Remind me tomorrow";
+"UnsnoozeAction" = "Show now";
+"SnoozedSection" = "Snoozed";
+"CachedResultLabel" = "Saved result";
+"CachedStatus" = "Awaiting verification";
+"CachedResultExplanation" = "Check this app again to refresh its available version and update options.";
+"CheckedAtFormat" = "Checked %@";
+"SnoozedUntilFormat" = "Snoozed until %@";
+"CheckFailedStatus" = "Unable to check";
+"AvailableStatus" = "Update available";
+"CurrentStatus" = "App is up to date";
+"UnverifiedStatus" = "Available version unknown";
+"UpdateStepFormat" = "Step %ld of 3 · Download → Install → Verify";
+"InstallationActiveStatus" = "Update in progress";
+"InstallationFailedStatus" = "Installation interrupted";
+"CheckAttemptedAtFormat" = "Last attempted %@";

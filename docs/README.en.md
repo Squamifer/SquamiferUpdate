@@ -13,13 +13,16 @@ A native application update manager for **macOS 27 and Apple Silicon**, created 
 - When Homebrew is absent, an exact bundle-ID match can offer a separate Mac App Store edition. That edition may require a separate purchase and does not update the copy installed outside the store.
 - Search, multi-selection, ignored apps/versions, local history and diagnostics.
 - Optional list transitions that respect Reduce Motion and Low Power Mode.
-- User-initiated checks for new Squamifer Update releases on GitHub, with manual installation.
+- Clear update stages, percentages and last-check dates; “Remind me tomorrow” for individual versions.
+- Display-only persistent results, targeted checks after external updates and coalesced scan requests.
+- Optional daily/weekly checking, deduplicated notifications and menu bar mode, while the app is running. No silent installations or login item.
+- User-initiated Sparkle self-updates from GitHub with a dedicated Ed25519 key, signed feeds and archives. V1.0 users first install V1.1 using the DMG.
 
 ## Installation and signing
 
 Download the DMG, drag Squamifer Update to Applications, eject the disk and open the app.
 
-**V1 is ad hoc signed and is not Developer ID signed or notarized by Apple.** macOS may block the first launch. Read [Apple's official guidance](https://support.apple.com/en-us/102445). Do not disable your Mac's protections globally. The release includes SHA-256 checksums; the DMG includes exact corresponding source and licenses in Documentation.
+**This release is ad hoc signed and is not Developer ID signed or notarized by Apple.** macOS may block the first launch. Read [Apple's official guidance](https://support.apple.com/en-us/102445). Do not disable your Mac's protections globally. The release includes SHA-256 checksums; the DMG includes exact corresponding source and licenses in Documentation.
 
 Requires macOS 27 and Apple Silicon. No Squamifer account, ads or added analytics. Checks contact Apple, Homebrew, app publishers and GitHub as needed. History stays on your Mac.
 
@@ -32,7 +35,7 @@ Use Xcode 27 / Swift 6.4. The code currently uses Swift 5 language mode.
 ./script/build_and_run.sh --test
 ```
 
-145 tests pass on macOS 27 / Apple Silicon. The signed-caller test requires a local Apple Development identity. Tests use fixtures rather than updating real installed apps. Real installation exercises, a second Mac, VoiceOver and prolonged sessions remain to be validated. Generic direct-download installers and automatic updates of Squamifer Update itself are not enabled.
+160 tests pass on macOS 27 / Apple Silicon. The signed-caller test requires a local Apple Development identity. A separate real Sparkle installation exercise uses a disposable app and covers successful replacement, modified feed/archive signatures, download interruption and cancellation. No real installed app is changed. A second Mac, real Homebrew installations and VoiceOver listening remain untested here. See [V1.1 evidence](V1.1.md).
 
 [Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md) · [Release process](RELEASE.md) · [V1 evidence](V1.md)
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0 — 2026-09-21
+
+- Clearer application update details: freshness, status, percentage, three installation stages, safe cancellation and retry.
+- Persistent display-only results; cached metadata cannot authorize installations. Changed bundles lose stale installation actions.
+- Targeted rechecks after external update handoffs, coalesced check requests and oldest-result-first scheduling.
+- Per-version “Remind me tomorrow”, optional daily/weekly checks, version-deduplicated notifications and menu bar mode.
+- Native Sparkle self-update from the fixed Squamifer GitHub release feed; Ed25519 signatures on both feed and update archive, validated before extraction. No automatic installation.
+- Correct Sparkle termination/relaunch target for third-party applications; do not relaunch apps that were closed.
+- 160 unit/regression tests and five isolated Sparkle installation/failure scenarios pass on macOS 27 / Apple Silicon.
+
+Distribution remains ad hoc signed and unnotarized. Existing V1.0 users install this DMG once; V1.1 can install later signed releases in-app. Creator: Squamifer — https://squamifer.fr. Latest attribution and GNU GPL v3 are preserved.
+
 ## 1.0.0 — 2026-09-16
 
 First public release of **Squamifer Update**, created by Squamifer, based on Latest by Max Langer.

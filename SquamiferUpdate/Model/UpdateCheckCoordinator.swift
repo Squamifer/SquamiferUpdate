@@ -6,7 +6,10 @@
 //  Copyright © 2017 Max Langer. All rights reserved.
 //
 
-import Foundation
+// Modified for Squamifer Update, 2026-09-21. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+
+import AppKit
+import os
 
 /**
  Protocol that defines some methods on reporting the progress of the update checking process.
@@ -50,15 +53,43 @@ class UpdateCheckCoordinator {
 	static let shared = UpdateCheckCoordinator()
 	
 	
+    static let didFinish = Notification.Name("fr.squamifer.Update.checkFinished")
     private var installationObserver: NSObjectProtocol?
+    private var externalObserver: NSObjectProtocol?
+    private var pendingExternal: [URL: App.Bundle] = [:]
+    var apps: [App] { dataStore.snapshot }
+    func snooze(_ app: App, until: Date?) { dataStore.snooze(app, until: until) }
+    func refreshTimeSensitiveState() { dataStore.refreshTimeSensitiveState() }
     init() {
         installationObserver = NotificationCenter.default.addObserver(forName: .squamiferDidValidateInstallation, object: nil, queue: nil) { [weak self] notification in
             guard let self, let bundle = notification.object as? App.Bundle else { return }
             self.dataStore.refresh(bundle)
             self.runUpdateCheck(on: [bundle])
         }
+        externalObserver = NotificationCenter.default.addObserver(forName: .squamiferExternalUpdateRequested, object: nil, queue: .main) { [weak self] notification in
+            guard let bundle = notification.object as? App.Bundle else { return }
+            self?.pendingExternal[bundle.identifier] = bundle
+        }
     }
-    deinit { if let installationObserver { NotificationCenter.default.removeObserver(installationObserver) } }
+    /// Re-read only handed-off bundles. Directory monitoring handles installations that finish later.
+    func applicationDidBecomeActive() {
+        refreshTimeSensitiveState()
+        let urls = Array(pendingExternal.keys)
+        pendingExternal.removeAll()
+        guard !urls.isEmpty else { return }
+        refresh(urls: urls)
+    }
+    func refresh(_ app: App) { refresh(urls: [app.identifier]) }
+    private func refresh(urls: [URL]) {
+        DispatchQueue.global(qos: .utility).async {
+            let bundles = urls.compactMap { BundleCollector.bundle(forAppAt: $0) }
+            bundles.forEach { self.dataStore.refresh($0) }
+            self.runUpdateCheck(on: bundles)
+        }
+    }
+    deinit {
+        if let externalObserver { NotificationCenter.default.removeObserver(externalObserver) }
+        if let installationObserver { NotificationCenter.default.removeObserver(installationObserver) } }
 
 	// MARK: - Update Checking
 	
@@ -73,15 +104,19 @@ class UpdateCheckCoordinator {
 		return AppLibrary { bundles in
 			// Set new bundles and check for updates
 			let newApps = self.dataStore.set(appBundles: Set(bundles))
-			self.runUpdateCheck(on: newApps.map({ $0.bundle }))
+			self.runUpdateCheck(on: newApps.map({ $0.bundle }), fullCheck: false)
 		}
 	}()
 	
 	/// The data store updated apps should be passed to
-	private let dataStore = AppDataStore()
+	private let dataStore = AppDataStore(cache: .production())
 
     // Keep progress lifecycles ordered when a scan, refresh and post-install check overlap.
     private let checkBatchQueue = DispatchQueue(label: "fr.squamifer.Update.check-batches", qos: .utility)
+    private var pendingBundles: [URL: App.Bundle] = [:]
+    private var activeBundles: [URL: App.Bundle] = [:]
+    private var pendingFullCheck = false
+    private var checking = false
 	
 	/// The queue to run update checks on.
 	private let updateOperationQueue: OperationQueue = {
@@ -99,43 +134,63 @@ class UpdateCheckCoordinator {
 
 		if self.waitForInitialCheck {
 			self.waitForInitialCheck = false
-			self.library.startQuery()
+			checkBatchQueue.async { self.pendingFullCheck = true }
+            self.library.startQuery()
 			return
 		}
 
-		self.runUpdateCheck(on: self.library.bundles)
+		self.runUpdateCheck(on: self.library.bundles, fullCheck: true)
 	}
 	
-	/// Performs the update check on the given bundles.
-	private func runUpdateCheck(on bundles: [App.Bundle]) {
+
+    /// Coalesce duplicate refreshes without blocking the scheduler or starting overlapping scans.
+    private func runUpdateCheck(on bundles: [App.Bundle], fullCheck: Bool = false) {
         checkBatchQueue.async {
-            let repository = UpdateRepository.newRepository()
-            let operations = bundles.compactMap { bundle in
-                Self.operation(forChecking: bundle, repository: repository) { result in
-                    self.didCheck(bundle, result)
-                }
+            self.pendingFullCheck = self.pendingFullCheck || fullCheck
+            for bundle in bundles {
+                if let active = self.activeBundles[bundle.identifier], active == bundle,
+                   active.modificationDate == bundle.modificationDate, active.bundleIdentifier == bundle.bundleIdentifier, active.source == bundle.source { continue }
+                self.pendingBundles[bundle.identifier] = bundle
             }
-			self.performUpdateCheck(with: operations)
-		}
-	}
-	
-	/// Performs update checks for the given check operations.
-	private func performUpdateCheck(with operations: [UpdateCheckerOperation]) {
-		assert(!Thread.current.isMainThread, "Must not be called on main thread.")
-		
-		// Inform delegate of update check
-		DispatchQueue.main.async {
-			self.progressDelegate?.updateChecker(self, didStartCheckingApps: operations.count)
-		}
-		
-		// Start update check
-		self.updateOperationQueue.addOperations(operations, waitUntilFinished: true)
-			
-		DispatchQueue.main.async {
-			// Update Checks finished
-			self.progressDelegate?.updateCheckerDidFinishCheckingForUpdates(self)
-		}
-	}
+            if !self.checking { self.startNextBatch() }
+        }
+    }
+    static func requiresRepository(for bundles: [App.Bundle]) -> Bool {
+        // Unclassified bundles enter the Homebrew fallback; .homebrew is a result source.
+        bundles.contains { $0.source == HomebrewCheckerOperation.sourceType }
+    }
+    private func startNextBatch() {
+        let full = pendingFullCheck; pendingFullCheck = false
+        let ages = Dictionary(uniqueKeysWithValues: dataStore.snapshot.map { ($0.identifier, $0.checkedAt ?? .distantPast) })
+        let bundles = pendingBundles.values.sorted { (ages[$0.identifier] ?? .distantPast) < (ages[$1.identifier] ?? .distantPast) }
+        pendingBundles.removeAll()
+        activeBundles = Dictionary(uniqueKeysWithValues: bundles.map { ($0.identifier, $0) })
+        checking = true
+        let start = Date()
+        let repository = Self.requiresRepository(for: bundles) ? UpdateRepository.newRepository() : nil
+        let operations = bundles.compactMap { bundle in
+            Self.operation(forChecking: bundle, repository: repository) { result in self.didCheck(bundle, result) }
+        }
+        DispatchQueue.main.async {
+            self.progressDelegate?.updateCheckerDidStartScanningForApps(self)
+            self.progressDelegate?.updateChecker(self, didStartCheckingApps: operations.count)
+        }
+        let completion = BlockOperation {
+            self.checkBatchQueue.async {
+                self.checking = false; self.activeBundles.removeAll()
+                let duration = Date().timeIntervalSince(start)
+                Logger(subsystem: "fr.squamifer.Update", category: "scanner").notice("check.finish apps=\(operations.count) seconds=\(duration)")
+                DispatchQueue.main.async {
+                    if full { UserDefaults.standard.set(Date(), forKey: "LastFullCheck") }
+                    self.progressDelegate?.updateCheckerDidFinishCheckingForUpdates(self)
+                    NotificationCenter.default.post(name: Self.didFinish, object: self)
+                }
+                if !self.pendingBundles.isEmpty || self.pendingFullCheck { self.startNextBatch() }
+            }
+        }
+        operations.forEach { completion.addDependency($0) }
+        updateOperationQueue.addOperations(operations + [completion], waitUntilFinished: false)
+    }
     
 	/// Callback to notify that an app has been updated.
 	private func didCheck(_ bundle: App.Bundle, _ update: Result<App.Update, Error>?) {

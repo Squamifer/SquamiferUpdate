@@ -6,6 +6,8 @@
 //  Copyright © 2018 Max Langer. All rights reserved.
 //
 
+// Modified for Squamifer Update, 2026-09-21. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+
 import Foundation
 
 /// An interface for objects providing apps.
@@ -40,7 +42,9 @@ class AppDataStore: AppProviding {
 	
 	
     private let defaults: UserDefaults
-    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+    private let cache: CheckResultCache?
+    init(defaults: UserDefaults = .standard, cache: CheckResultCache? = nil) { self.defaults = defaults; self.cache = cache }
+    var snapshot: [App] { updateQueue.sync { Array(apps) } }
     private var pendingNotification: DispatchWorkItem?
     deinit { pendingNotification?.cancel() }
     private func scheduleFilterUpdate() {
@@ -67,14 +71,14 @@ class AppDataStore: AppProviding {
 	/// A subset of apps that can be updated. Ignored apps are not part of this list.
 	var updatableApps: [App] {
 		updateQueue.sync {
-			return self.apps.filter({ $0.updateAvailable && $0.usesBuiltInUpdater && !$0.isIgnored })
+			return self.apps.filter({ $0.updateAvailable && $0.usesBuiltInUpdater && !$0.isIgnored && !$0.isSnoozed })
 		}
 	}
 		
 	/// The cached count of apps with updates available
 	func countOfAvailableUpdates(where condition: (App) -> Bool) -> Int {
 		updateQueue.sync {
-			return self.apps.filter({ $0.updateAvailable && !$0.isIgnored && condition($0) }).count
+			return self.apps.filter({ $0.updateAvailable && !$0.isIgnored && !$0.isSnoozed && condition($0) }).count
 		}
 	}
 	
@@ -84,15 +88,22 @@ class AppDataStore: AppProviding {
 	func set(appBundles: Set<App.Bundle>) -> Set<App> {
 		self.updateQueue.sync {
 			let oldApps = self.apps
+            let byID = Dictionary(uniqueKeysWithValues: oldApps.map { ($0.identifier, $0) })
 			self.apps = Set(appBundles.map({ bundle in
-				if let app = oldApps.first(where: { $0.identifier == bundle.identifier }) {
+				if let app = byID[bundle.identifier] {
 					return app.with(bundle: bundle)
 				}
 				
-				return App(bundle: bundle, update: nil, isIgnored: self.isIdentifierIgnored(bundle.bundleIdentifier))
+				let cached = cache?.preview(for: bundle)
+                let remote = cached?.0.remoteVersion
+                let ignored = isIdentifierIgnored(bundle.bundleIdentifier) || (remote.map { ignoredVersions[bundle.bundleIdentifier] == Self.versionKey($0) } ?? false)
+                return App(bundle: bundle, update: cached.map { .success($0.0) }, isIgnored: ignored, checkedAt: cached?.1, isCachedResult: cached != nil, snoozedUntil: snoozeDate(for: bundle.bundleIdentifier, version: remote))
 			}))
 			
-			return self.apps.subtracting(oldApps)
+			return Set(self.apps.filter { app in
+                guard let old = byID[app.identifier] else { return true }
+                return old.bundle != app.bundle || old.bundle.modificationDate != app.bundle.modificationDate || old.bundle.source != app.bundle.source || old.bundle.bundleIdentifier != app.bundleIdentifier
+            })
 		}
 	}
 	
@@ -103,11 +114,13 @@ class AppDataStore: AppProviding {
                 // A scan may remove the app while its network request is finishing.
                 return App(bundle: bundle, update: update, isIgnored: false)
             }
-            guard oldApp.bundle == bundle else { return oldApp }
+            guard oldApp.bundle == bundle, oldApp.bundle.bundleIdentifier == bundle.bundleIdentifier, oldApp.bundle.modificationDate == bundle.modificationDate, oldApp.bundle.source == bundle.source else { return oldApp }
 			
             let remote = try? update?.get().remoteVersion
             let ignored = isIdentifierIgnored(bundle.bundleIdentifier) || (remote.map { ignoredVersions[bundle.bundleIdentifier] == Self.versionKey($0) } ?? false)
-			let app = App(bundle: bundle, update: update, isIgnored: ignored)
+			let checked = Date()
+            if case .success(let result) = update { cache?.record(result, checked: checked) }
+            let app = App(bundle: bundle, update: update, isIgnored: ignored, checkedAt: checked, snoozedUntil: snoozeDate(for: bundle.bundleIdentifier, version: remote))
 			self.update(app)
 			
 			return app
@@ -147,6 +160,29 @@ class AppDataStore: AppProviding {
             var versions = ignoredVersions; versions[app.bundleIdentifier] = Self.versionKey(version)
             defaults.set(versions, forKey: Self.IgnoredVersionsKey)
             update(app.with(ignoredState: true))
+        }
+    }
+
+    private func snoozeDate(for identifier: String, version: Version?) -> Date? {
+        guard let version, let entry = defaults.dictionary(forKey: "SnoozedUpdates")?[identifier] as? [String: Any],
+              entry["version"] as? String == Self.versionKey(version), let date = entry["until"] as? Date, date > Date() else { return nil }
+        return date
+    }
+    func snooze(_ app: App, until: Date?) {
+        updateQueue.sync {
+            guard let current = apps.first(where: { $0.identifier == app.identifier }) else { return }
+            var entries = defaults.dictionary(forKey: "SnoozedUpdates") ?? [:]
+            if let until, let version = current.remoteVersion, current.updateAvailable {
+                entries[current.bundleIdentifier] = ["version": Self.versionKey(version), "until": until]
+            } else { entries.removeValue(forKey: current.bundleIdentifier) }
+            defaults.set(entries, forKey: "SnoozedUpdates")
+            update(current.with(snoozedUntil: until))
+        }
+    }
+    func refreshTimeSensitiveState() {
+        updateQueue.async {
+            let expired = self.apps.filter { $0.snoozedUntil != nil && !$0.isSnoozed }
+            expired.forEach { self.update($0.with(snoozedUntil: nil)) }
         }
     }
 

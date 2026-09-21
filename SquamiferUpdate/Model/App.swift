@@ -6,6 +6,8 @@
 //  Copyright © 2022 Max Langer. All rights reserved.
 //
 
+// Modified for Squamifer Update, 2026-09-21. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+
 import Cocoa
 
 /// The combined representation of an app bundle and its associated update information.
@@ -19,29 +21,41 @@ class App {
 	
 	/// Whether the app is ignored.
 	let isIgnored: Bool
+    let checkedAt: Date?
+    let isCachedResult: Bool
+    let snoozedUntil: Date?
+    var isSnoozed: Bool { snoozedUntil.map { $0 > Date() } ?? false }
 	
 	
 	// MARK: - Initialization
 	
 	/// Initializes the app with the given parameters.
-	init(bundle: App.Bundle, update: Result<Update, Error>?, isIgnored: Bool) {
+	init(bundle: App.Bundle, update: Result<Update, Error>?, isIgnored: Bool, checkedAt: Date? = nil, isCachedResult: Bool = false, snoozedUntil: Date? = nil) {
 		self.bundle = bundle
 		self.updateResult = Self.sanitize(update: update, for: bundle)
 		self.isIgnored = isIgnored
+        self.checkedAt = checkedAt
+        self.isCachedResult = isCachedResult
+        self.snoozedUntil = snoozedUntil
 	}
 	
 	/// Returns a new app object with an updated bundle.
 	func with(bundle: Bundle) -> App {
-		return App(bundle: bundle, update: self.updateResult, isIgnored: self.isIgnored)
+		let unchanged = self.bundle == bundle && self.bundle.bundleIdentifier == bundle.bundleIdentifier && self.bundle.source == bundle.source && self.bundle.modificationDate == bundle.modificationDate
+        return App(bundle: bundle, update: unchanged ? updateResult : nil, isIgnored: isIgnored, checkedAt: unchanged ? checkedAt : nil, isCachedResult: unchanged && isCachedResult, snoozedUntil: snoozedUntil)
 	}
 	
 	/// Returns a new app object with an updated ignored state.
 	func with(ignoredState: Bool) -> App {
-		return App(bundle: self.bundle, update: self.updateResult, isIgnored: ignoredState)
+		return App(bundle: bundle, update: updateResult, isIgnored: ignoredState, checkedAt: checkedAt, isCachedResult: isCachedResult, snoozedUntil: snoozedUntil)
 	}
 	
 	
-	// MARK: - Sanitization
+	func with(snoozedUntil: Date?) -> App {
+        App(bundle: bundle, update: updateResult, isIgnored: isIgnored, checkedAt: checkedAt, isCachedResult: isCachedResult, snoozedUntil: snoozedUntil)
+    }
+
+    // MARK: - Sanitization
 	
 	/// Sanitizes the update result for the given app bundle.
 	///
@@ -145,7 +159,7 @@ extension App {
 	
 	/// Whether the app is currently being updated.
 	var isUpdating: Bool {
-		return self.update?.isUpdating ?? false
+		return UpdateQueue.shared.contains(identifier)
 	}
 	
 	/// Whether the update is performed using a built in updater.
@@ -162,7 +176,8 @@ extension App {
 	
 	/// Updates the app. This is a sub-classing hook. The default implementation opens the app.
 	final func performUpdate(isBulkUpdate: Bool = false) {
-		self.update?.perform(isBulkUpdate: isBulkUpdate)
+		guard !isCachedResult else { return }
+        self.update?.perform(isBulkUpdate: isBulkUpdate)
 	}
 	
 	/// Cancels the ongoing app update.
@@ -175,7 +190,8 @@ extension App {
 	
 	/// Opens the app
 	func open() {
-		bundle.open()
+		if updateAvailable { NotificationCenter.default.post(name: .squamiferExternalUpdateRequested, object: bundle) }
+        bundle.open()
 	}
 	
 	/// Reveals the app at a given index in Finder

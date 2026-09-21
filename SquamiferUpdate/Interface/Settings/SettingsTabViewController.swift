@@ -6,6 +6,8 @@
 //  Copyright © 2024 Max Langer. All rights reserved.
 //
 
+// Modified for Squamifer Update, 2026-09-21. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+
 import AppKit
 
 /// Base view controller for settings views.
@@ -36,6 +38,10 @@ class SettingsTabViewController: NSTabViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         for (item, key) in zip(tabViewItems, ["GeneralSettingsTab", "LocationsSettingsTab"]) { item.label = NSLocalizedString(key, comment: "Settings tab") }
+        let checks = NSTabViewItem(viewController: CheckSettingsViewController())
+        checks.label = NSLocalizedString("ChecksTab", comment: "Checks settings")
+        checks.image = NSImage(systemSymbolName: "arrow.clockwise.circle", accessibilityDescription: nil)
+        addTabViewItem(checks)
     }
 	
 	// MARK: - View Lifecycle

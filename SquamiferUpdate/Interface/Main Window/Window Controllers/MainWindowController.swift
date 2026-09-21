@@ -6,6 +6,8 @@
 //  Copyright © 2017 Max Langer. All rights reserved.
 //
 
+// Modified for Squamifer Update, 2026-09-21. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+
 import Cocoa
 
 /**
@@ -157,7 +159,7 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 
     @objc private func navigateMenu(_ sender: NSMenuItem) { if let route = WorkspaceRoute(rawValue: sender.tag) { navigate(to: route) } }
     @objc func updateSelected(_ sender: Any?) {
-        listViewController.selectedApps.filter { $0.updateAvailable && $0.usesBuiltInUpdater && !$0.isIgnored }.forEach { $0.performUpdate(isBulkUpdate: true) }
+        listViewController.selectedApps.filter { $0.updateAvailable && $0.usesBuiltInUpdater && !$0.isIgnored && !$0.isSnoozed }.forEach { $0.performUpdate(isBulkUpdate: true) }
     }
 
     
@@ -199,7 +201,7 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 		case #selector(reload(_:)):
 			!isRunningUpdateCheck
         case #selector(updateSelected(_:)):
-            listViewController.selectedApps.contains { $0.updateAvailable && $0.usesBuiltInUpdater && !$0.isIgnored }
+            listViewController.selectedApps.contains { $0.updateAvailable && $0.usesBuiltInUpdater && !$0.isIgnored && !$0.isSnoozed }
 		default:
 			true
 		}
@@ -304,7 +306,7 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 	
 	/// Whether there are any updatable apps.
 	private var hasUpdatesAvailable: Bool {
-		UpdateCheckCoordinator.shared.appProvider.updatableApps.contains { $0.updateAvailable && $0.usesBuiltInUpdater && !$0.isIgnored && !$0.isUpdating }
+		UpdateCheckCoordinator.shared.appProvider.updatableApps.contains { $0.updateAvailable && $0.usesBuiltInUpdater && !$0.isIgnored && !$0.isSnoozed && !$0.isUpdating }
 	}
 	
 	/// Whether an update check is currently running

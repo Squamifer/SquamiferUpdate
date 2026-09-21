@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 MODE="${1:-run}"
-case "$MODE" in run|--verify|--logs|--telemetry|--debug|--build|--test) ;; *) echo "Usage: $0 [--verify|--logs|--telemetry|--debug|--build|--test]" >&2; exit 2;; esac
+case "$MODE" in run|--verify|--logs|--telemetry|--debug|--build|--test|--preview-ui) ;; *) echo "Usage: $0 [--verify|--logs|--telemetry|--debug|--build|--test|--preview-ui]" >&2; exit 2;; esac
 APP_NAME="Squamifer Update"
 DATA_DIR="${SQUAMIFER_DERIVED_DATA:-$HOME/Library/Caches/fr.squamifer.Update/DerivedData}"
 APP_BUNDLE="$DATA_DIR/Build/Products/Debug/$APP_NAME.app"
@@ -57,7 +57,11 @@ fi
 /usr/bin/codesign --verify --deep --strict "$APP_BUNDLE"
 if [[ "$MODE" == --build ]]; then exit 0; fi
 if [[ "$MODE" == --debug ]]; then exec xcrun lldb -- "$APP_BUNDLE/Contents/MacOS/$APP_NAME"; fi
-/usr/bin/open -n "$APP_BUNDLE"
+if [[ "$MODE" == --preview-ui ]]; then
+  /usr/bin/open -n "$APP_BUNDLE" --args --preview-update-interface
+else
+  /usr/bin/open -n "$APP_BUNDLE"
+fi
 if [[ "$MODE" == --verify ]]; then
   sleep 3
   /usr/bin/pgrep -x "$APP_NAME"

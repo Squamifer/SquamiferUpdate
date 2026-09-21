@@ -6,16 +6,32 @@
 //  Copyright © 2017 Max Langer. All rights reserved.
 //
 
+// Modified for Squamifer Update, 2026-09-21. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+
 import Cocoa
 import os
 
 @NSApplicationMain
 @MainActor class AppDelegate: NSObject, NSApplicationDelegate {
     private var selfUpdater: SelfUpdateController?
+    private var activity: BackgroundActivityController?
+    private var mainController: MainWindowController?
+    #if DEBUG
+    private var previewController: NSWindowController?
+    #endif
     private let gitHubUpdater = GitHubUpdateController()
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
         GeneralSettingsViewController.applyAppearance()
+        mainController = NSApp.windows.compactMap { $0.windowController as? MainWindowController }.first
+        if NSClassFromString("XCTestCase") == nil && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            activity = BackgroundActivityController()
+            activity?.showWindow = { [weak self] in self?.showMainWindow() }
+            activity?.showSettings = { [weak self] in self?.showMainWindow(); self?.mainController?.showSettings(nil) }
+        }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--preview-update-interface") { showUpdatePreview() }
+        #endif
         selfUpdater = SelfUpdateController()
         let status = selfUpdater?.isEnabled == true ? "enabled" : "disabled"
         Logger(subsystem: "fr.squamifer.Update", category: "updater").notice("app.launch selfUpdate=\(status, privacy: .public)")
@@ -25,14 +41,40 @@ import os
         Logger(subsystem: "fr.squamifer.Update", category: "updater").notice("app.terminate")
     }
 
+    #if DEBUG
+    /// Disposable visual fixture; excluded from every Release build and never enqueues an installer.
+    private func showUpdatePreview() {
+        let detail = ReleaseNotesViewController()
+        let bundle = App.Bundle(version: Version(versionNumber: "1.4.0", buildNumber: "140"), name: "Application exemple", bundleIdentifier: "fr.squamifer.visual-fixture", fileURL: URL(fileURLWithPath: "/nonexistent/Squamifer-Visual-Fixture.app"), source: .sparkle)
+        let update = App.Update(app: bundle, remoteVersion: Version(versionNumber: "1.5.0", buildNumber: "150"), minimumOSVersion: nil, source: .sparkle, date: Date(), releaseNotes: .html(string: "<p>Une mise à jour pour une application de démonstration.</p><ul><li>Des actions plus claires.</li><li>Une progression lisible à chaque étape.</li></ul>"), updateAction: .builtIn { _ in })
+        let window = NSWindow(contentViewController: detail)
+        window.title = "Aperçu de test — aucune installation"
+        window.styleMask = [.titled, .closable, .resizable]
+        window.setContentSize(NSSize(width: 480, height: 590)); window.center()
+        window.contentMinSize = NSSize(width: 440, height: 540)
+        detail.display(releaseNotesFor: App(bundle: bundle, update: .success(update), isIgnored: false, checkedAt: Date()))
+        DispatchQueue.main.async { detail.render(.downloading(loadedSize: 43_000_000, totalSize: 100_000_000)) }
+        previewController = NSWindowController(window: window); previewController?.showWindow(nil)
+    }
+    #endif
+
+    private func showMainWindow() {
+        NSApp.activate(ignoringOtherApps: true)
+        mainController?.showWindow(nil)
+        mainController?.window?.makeKeyAndOrderFront(nil)
+    }
+    func applicationDidBecomeActive(_ notification: Notification) { UpdateCheckCoordinator.shared.applicationDidBecomeActive() }
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag { showMainWindow() }; return true
+    }
+
     @IBAction func showSelfUpdateStatus(_ sender: Any?) {
         if selfUpdater?.isEnabled == true { selfUpdater?.checkForUpdates(sender); return }
         gitHubUpdater.check()
     }
 	
 	func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-		// Always terminate the app if the main window is closed
-		return true
+		return !UserDefaults.standard.bool(forKey: "MenuBarMode") && UpdateQueue.shared.operationCount == 0
 	}
     
 }

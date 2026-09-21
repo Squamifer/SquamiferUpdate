@@ -21,6 +21,7 @@ enum UpdateCapability: String, Codable, CaseIterable {
 
 extension App {
     var capability: UpdateCapability {
+        if isCachedResult { return .checkOnly }
         guard source != .none else { return .unsupported }
         if usesBuiltInUpdater { return .installable }
         if externalUpdaterName != nil || source == .appStore { return .externalUpdater }

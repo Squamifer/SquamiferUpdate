@@ -6,7 +6,7 @@ macOS 27 ou ultérieur · Mac avec puce Apple Silicon
 2. Éjectez l’image disque.
 3. Ouvrez Squamifer Update depuis Applications.
 
-Cette V1 est distribuée sans certificat Developer ID et sans notarisation Apple.
+Cette version est distribuée sans certificat Developer ID et sans notarisation Apple.
 Une signature ad hoc assure la cohérence technique du code, mais ne certifie
 pas l’identité de l’éditeur auprès d’Apple. macOS peut bloquer le premier
 lancement. Consultez les explications et le parcours officiel d’Apple :
@@ -15,8 +15,10 @@ Ne désactivez pas globalement les protections de votre Mac.
 
 Téléchargement officiel, notes de version et empreintes SHA-256 :
 https://github.com/Squamifer/SquamiferUpdate/releases
-La commande « Vérifier les mises à jour… » de l’application consulte ces releases.
-Elle n’installe pas automatiquement une nouvelle version.
+La commande « Vérifier les mises à jour… » propose les versions publiées via
+Sparkle. Le flux et le téléchargement sont signés avec la clé de Squamifer.
+L’installation demande votre action ; aucun téléchargement automatique.
+Depuis la V1.0, installez ce DMG une fois pour bénéficier de ce nouveau canal.
 
 Homebrew est facultatif. Il est nécessaire pour les installations via Homebrew.
 Sans Homebrew, une fiche Mac App Store peut être proposée si l’identifiant exact
@@ -36,5 +38,6 @@ Requires macOS 27+ and Apple Silicon. This release is ad hoc signed, without
 Developer ID or Apple notarization. Read Apple's official guidance:
 https://support.apple.com/en-us/102445
 Download only from the official GitHub releases page above. The app checks that
-page for newer versions when requested; installing its updates remains manual.
+signed release feed when requested and offers installation through Sparkle.
+No silent installation. V1.0 users install this DMG once to enable the new channel.
 Source code and licenses are included. Homebrew is optional.

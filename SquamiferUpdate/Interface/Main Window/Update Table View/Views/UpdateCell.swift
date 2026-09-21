@@ -58,11 +58,13 @@ final class UpdateCell: NSTableCellView {
         switch state {
         case .error(let error): symbol = "exclamationmark.circle"; status.toolTip = error.localizedDescription; status.contentTintColor = .systemOrange
         case .none:
-            if app.hasCheckError { symbol = "exclamationmark.circle"; status.contentTintColor = .systemOrange }
+            if app.isSnoozed { symbol = "clock"; status.contentTintColor = .secondaryLabelColor }
+            else if app.isCachedResult { symbol = "clock.arrow.circlepath"; status.contentTintColor = .secondaryLabelColor }
+            else if app.hasCheckError { symbol = "exclamationmark.circle"; status.contentTintColor = .systemOrange }
             else if app.updateAvailable { symbol = "arrow.down.circle"; status.contentTintColor = .secondaryLabelColor }
             else if app.hasUpdateInformation { symbol = "checkmark"; status.contentTintColor = .tertiaryLabelColor }
             else { symbol = "minus"; status.contentTintColor = .tertiaryLabelColor }
-            status.toolTip = app.hasCheckError ? app.error?.localizedDescription : app.capability.label
+            status.toolTip = app.isSnoozed ? NSLocalizedString("SnoozedSection", comment: "Snoozed") : (app.isCachedResult ? NSLocalizedString("CachedResultLabel", comment: "Saved result") : (app.hasCheckError ? app.error?.localizedDescription : app.capability.label))
         default: status.isHidden = true; spinner.isHidden = false; spinner.startAnimation(nil); return
         }
         // System symbol images may be shared; the description belongs to this individual view.

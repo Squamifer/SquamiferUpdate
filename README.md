@@ -1,7 +1,7 @@
 <p align="center"><img src="design/github-header.svg" alt="Squamifer Update — Vos applications, simplement à jour" width="920"></p>
 
 <p align="center">
-  <a href="https://github.com/Squamifer/SquamiferUpdate/releases/latest"><strong>Télécharger la V1</strong></a> ·
+  <a href="https://github.com/Squamifer/SquamiferUpdate/releases/latest"><strong>Télécharger la V1.1</strong></a> ·
   <a href="https://squamifer.fr">Site de Squamifer</a> ·
   <a href="docs/README.en.md">English</a> ·
   <a href="https://github.com/Squamifer/SquamiferUpdate/issues">Signaler un problème</a>
@@ -13,14 +13,17 @@ Un gestionnaire de mises à jour d’applications pour **macOS 27 sur Apple Sili
 
 Squamifer Update est un logiciel libre modifié basé sur **[Latest de Max Langer](https://github.com/mangerlahn/Latest)**. Il conserve sa licence **GNU GPL v3**, son historique et ses attributions.
 
-## Dans la V1
+## Dans la V1.1
 
 - **Une interface macOS simple.** Recherche, filtres Mises à jour / Toutes, détails, versions et nouveautés. Contrôles Liquid Glass natifs et icône originale en couches pour Icon Composer.
 - **Des actions explicites.** Les applications du Mac App Store affichent « Mettre à jour », puis « dans Mac App Store » lorsqu’une mise à jour est disponible. Le bouton ouvre leur fiche officielle.
 - **Homebrew facultatif.** Les casks réellement gérés par Homebrew peuvent être mis à jour depuis l’application. Sans Homebrew, un second bouton affiche l’édition Mac App Store lorsqu’une correspondance exacte existe.
 - **Une liste qui reste réactive.** Transition discrète entre les filtres, désactivable dans Réglages → Général. Elle s’efface aussi avec Réduire les animations ou le mode économie d’énergie.
 - **Le suivi des opérations.** Progression, annulation lorsque possible, nouvel essai, historique local, versions ou applications ignorées et nouvelle vérification après une installation.
-- **Les prochaines versions sur GitHub.** « Vérifier les mises à jour… » consulte la dernière release publique de Squamifer Update et permet de l’ouvrir pour une installation manuelle.
+- **Une mise à jour plus lisible.** État, date de vérification, pourcentage et étapes de téléchargement, installation et validation. « Me rappeler demain » permet de reporter une version sans ignorer l’application.
+- **Des vérifications mieux suivies.** Derniers résultats mémorisés, actualisation ciblée au retour d’un logiciel externe, requêtes regroupées et priorité aux résultats les plus anciens. Un résultat mémorisé doit être revérifié avant une installation.
+- **À votre rythme.** Vérifications quotidiennes ou hebdomadaires, notifications des nouvelles versions et mode barre des menus, tous facultatifs dans Réglages → Vérifications. Les contrôles programmés s’exécutent pendant que l’application est ouverte ; aucune installation silencieuse.
+- **Les prochaines versions sur GitHub.** « Vérifier les mises à jour… » utilise Sparkle pour proposer le téléchargement et l’installation de Squamifer Update. Le flux et les archives sont signés avec sa propre clé Ed25519. La V1.0 passe à cette version par le DMG.
 
 ## Installer
 
@@ -30,7 +33,7 @@ Squamifer Update est un logiciel libre modifié basé sur **[Latest de Max Lange
 2. Ouvrez-le et glissez **Squamifer Update** dans **Applications**.
 3. Éjectez le disque, puis ouvrez l’application depuis Applications.
 
-**Cette V1 n’a pas de signature Developer ID ni de notarisation Apple.** Le code porte une signature ad hoc, qui ne certifie pas l’identité de l’éditeur auprès d’Apple. macOS peut bloquer le premier lancement. Consultez le [parcours officiel expliqué par Apple](https://support.apple.com/fr-fr/102445) et les [instructions incluses](docs/INSTALLATION.txt). Ne désactivez pas globalement les protections du Mac.
+**Cette version n’a pas de signature Developer ID ni de notarisation Apple.** Le code porte une signature ad hoc, qui ne certifie pas l’identité de l’éditeur auprès d’Apple. macOS peut bloquer le premier lancement. Consultez le [parcours officiel expliqué par Apple](https://support.apple.com/fr-fr/102445) et les [instructions incluses](docs/INSTALLATION.txt). Ne désactivez pas globalement les protections du Mac.
 
 Le DMG contient aussi les licences et les sources exactes de l’application et de Sparkle. La release fournit une empreinte SHA-256 pour vérifier le fichier téléchargé.
 
@@ -50,7 +53,7 @@ Une édition App Store peut nécessiter un achat séparé et ne met pas à jour 
 
 Pas de compte Squamifer requis, pas de publicité ni de service d’analytics ajouté. L’inventaire, les préférences et l’historique restent sur le Mac. Les vérifications contactent les services nécessaires : Apple, le catalogue Homebrew, les serveurs des éditeurs et GitHub pour les releases de Squamifer Update. Ces services reçoivent les informations nécessaires à leurs requêtes, notamment l’identifiant d’application ou l’URL du flux.
 
-Les notes de version sont rendues en texte inerte. L’application n’enregistre pas d’assistant privilégié, n’utilise pas les frameworks privés d’installation App Store et n’installe pas de téléchargement générique non vérifié. Détails : [sécurité](docs/SECURITY.md), [Homebrew](docs/HOMEBREW.md), [signalement d’une vulnérabilité](SECURITY.md).
+Les notes de version des applications détectées sont rendues en texte inerte. L’application n’enregistre pas d’assistant privilégié, n’utilise pas les frameworks privés d’installation App Store et n’installe pas de téléchargement générique non vérifié. Détails : [sécurité](docs/SECURITY.md), [Homebrew](docs/HOMEBREW.md), [signalement d’une vulnérabilité](SECURITY.md).
 
 ## Développement
 
@@ -65,7 +68,7 @@ cd SquamiferUpdate
 
 Le workflow construit et lance un vrai bundle `.app`. Il détecte une identité Apple Development locale ; le build Debug peut aussi utiliser une signature ad hoc. Le test d’identité de l’appelant nécessite un hôte signé Apple Development, certificat disponible avec un compte Apple de développement gratuit. Aucun identifiant distant n’est requis par les scripts.
 
-**145 tests passent sur macOS 27 / Apple Silicon**, sans échec ni test ignoré. Les tests d’installation emploient des fixtures et ne modifient pas les vraies applications. Les résultats et limites sont détaillés dans [la validation V1](docs/V1.md). Les essais d’installation réels sur une application dédiée, un second Mac, VoiceOver et les longues sessions restent à compléter. La V1 ne propose pas d’installation automatique de ses propres releases ni de remplacement générique depuis un DMG/ZIP.
+**160 tests passent sur macOS 27 / Apple Silicon**, sans échec ni test ignoré. Un test Sparkle supplémentaire remplace réellement une application jetable et vérifie le refus des signatures altérées, l’interruption du téléchargement et l’annulation. Les applications installées ne sont pas modifiées par les tests. Voir [la validation V1.1](docs/V1.1.md) et [la V1 historique](docs/V1.md). Un second Mac, Homebrew réel et l’écoute VoiceOver restent hors du périmètre des essais effectués ici.
 
 [Contribuer](CONTRIBUTING.md) · [Construire un DMG](docs/RELEASE.md) · [Architecture](docs/ARCHITECTURE.md) · [Changelog](CHANGELOG.md)
 

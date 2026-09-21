@@ -3,14 +3,17 @@ import Foundation
 
 /// The label and its action stay paired; an external update must never open the installed app by accident.
 struct UpdateActionPresentation: Equatable {
-    enum Action { case update, open }
+    enum Action { case update, open, refresh }
     let title: String
     let subtitle: String?
     let action: Action
 
     init(app: App) {
         let canRequestUpdate = app.updateAvailable && (app.usesBuiltInUpdater || app.externalUpdaterName != nil)
-        if canRequestUpdate {
+        if app.isCachedResult || app.hasCheckError {
+            title = NSLocalizedString("CheckAgainAction", comment: "Verify before acting")
+            subtitle = nil; action = .refresh
+        } else if canRequestUpdate {
             title = NSLocalizedString("UpdateAction", comment: "Update")
             action = .update
             let destination = app.source == .appStore ? NSLocalizedString("AppStoreSource", comment: "Mac App Store") : app.externalUpdaterName

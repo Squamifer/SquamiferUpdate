@@ -6,6 +6,8 @@
 //  Copyright © 2017 Max Langer. All rights reserved.
 //
 
+// Modified for Squamifer Update, 2026-09-21. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+
 import Cocoa
 
 extension App {
@@ -86,6 +88,7 @@ extension App {
 				return
 			}
             if case .external = updateAction, !isBulkUpdate {
+                NotificationCenter.default.post(name: .squamiferExternalUpdateRequested, object: app)
                 OperationHistory.shared.append(HistoryEntry(id: UUID(), date: Date(), finishedAt: Date(), appName: app.name, bundleIdentifier: app.bundleIdentifier,
                     oldVersion: HistoryEntry.version(app.version), targetVersion: HistoryEntry.version(remoteVersion), provider: String(describing: source), outcome: .externalRequested))
             }
@@ -172,4 +175,8 @@ extension App.Update {
 		}
 	}
 	
+}
+
+extension Notification.Name {
+    static let squamiferExternalUpdateRequested = Notification.Name("fr.squamifer.Update.externalUpdateRequested")
 }

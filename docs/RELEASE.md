@@ -1,26 +1,26 @@
-# Public V1 — 2026-09-16
+# Public release workflow — V1.1
 
-[V1.0.0](https://github.com/Squamifer/SquamiferUpdate/releases/tag/v1.0.0) is published. The source commit, final archive hashes, actual launch, Finder inspection and anonymous download checks are recorded in [V1 validation](V1.md).
+V1.0.0 and its original assets are immutable; see [V1 evidence](V1.md). V1.1 adds a signed Sparkle channel. The creator authorized public distribution through `Squamifer/SquamiferUpdate`. Packages remain **ad hoc signed and not notarized** until a Developer ID membership is available. No Gatekeeper setting is changed.
 
-The creator explicitly authorized publication to `Squamifer/SquamiferUpdate`. The earlier local-only milestone below is historical. V1 can be packaged without a paid Apple Developer membership using `--unsigned`; it is **ad hoc signed and not notarized**, and must be described that way wherever downloaded. No Gatekeeper setting is changed.
-
-Use Python 3.10+ for the Finder metadata tools (not bundled with the application):
+Use Python 3.10+ for the Finder metadata tools (not included in the app):
 
 ```sh
 python3 -m venv .local/dmg-tools
 .local/dmg-tools/bin/python -m pip install -r script/requirements-release.txt
-./script/release.sh --unsigned 1.0.0 1
+./script/build_and_run.sh --test
+./script/test_sparkle_install.sh
+# Commit the reviewed source first.
+./script/release.sh --unsigned 1.1.0 2
+./script/generate_update_feed.sh '/absolute/path/Payload/Squamifer Update.app' '/absolute/path/release-output'
 ```
 
-The unsigned archive omits the inactive privileged helper and daemon. Code is signed inside out; the validator requires ad hoc signatures, no inherited publisher authority, no debug entitlements, Apple Silicon code, license files and a manifest naming the exact source commit. Validate the resulting app by launching that exact packaged copy as well as checking signatures.
+The second script signs an app-only ZIP and `appcast.xml` using Sparkle 2.9.6 and the dedicated `fr.squamifer.Update` Keychain account. It refuses a public-key mismatch or existing output files. The private key is never exported. Release notes are embedded in the signed feed; editing the feed after signing invalidates it. Preserve the signing key securely using your normal encrypted Mac/Keychain backup process; losing it can require manual reinstallation.
 
-Without a Team ID, loading the embedded Sparkle framework requires the main executable's documented library-validation exception in `config/UnsignedRelease.entitlements`. The validator permits it only in unsigned mode and only for that executable. Developer ID mode uses the normal empty app entitlements and rejects this exception. Other hardened runtime protections remain active. This distinction is recorded in [SECURITY](SECURITY.md).
+Upload the DMG, app-only ZIP, signed appcast, exact application and Sparkle source ZIPs, and SHA-256 checksums to a GitHub release draft. Confirm all bytes against the packaged payload, launch the exact app from the final DMG, inspect Finder, then publish the new version/tag. Verify the anonymous latest-release endpoint, download and compare all public assets, and test the in-app check. Never move an existing tag or replace a released binary.
 
-The DMG uses macOS 27 `diskutil image` commands, a temporary mounted APFS image, a generated 1×/2× background and `.DS_Store` records for the 760×520 Finder window. The background alias is created on the image's filesystem. Hidden flags from cache directories are cleared without following symlinks. The visible items are the application, Applications link and Documentation folder (installation guide, licenses and exact source ZIPs).
+The feed URL is fixed to `https://github.com/Squamifer/SquamiferUpdate/releases/latest/download/appcast.xml`. The signed enclosure uses the immutable version-specific asset URL. Each future stable release must include a valid signed feed, otherwise the stable endpoint will stop serving updates.
 
-`release.sh` requires a clean committed checkout and never uploads anything. For publication, create a release draft for tag `v1.0.0` at the manifest commit, attach the DMG, SHA-256 checksums and corresponding source, then publish. Check the unauthenticated public release endpoint, download the asset and compare its hash, and test the in-app menu against the published metadata. Do not move an existing release tag to change its binary.
-
-The in-app GitHub check uses the fixed public repository and accepts numeric stable release tags only. It opens the verified release page for manual installation. The optional future Sparkle signed-feed configuration remains disabled.
+The DMG uses macOS 27 `diskutil image`, a temporary APFS mount, a generated Retina background and Finder metadata. It contains the app, Applications link, installation instructions, licence notices and corresponding source. The unsigned mode omits the inactive privileged helper and daemon. See [V1.1 validation](V1.1.md).
 
 # Reproducible local packaging and future distribution
 
@@ -34,13 +34,13 @@ These scripts build from a clean Git commit and retain logs, an `.xcarchive`, va
 ./script/release.sh --local 0.2.0 1
 ```
 
-`--local` requires an Apple Development identity and explicitly labels the DMG **Development**. It produces an optimized Release Apple Silicon build with numeric version/build, disabled self-update, Hardened Runtime and inside-out signatures for Sparkle's Installer/Downloader XPC services, Autoupdate, Updater.app, framework, the read-only fork helper and the main app. The helper is embedded in `Contents/Library/HelperTools`, with matching launchd path and actual certificate team constraint. It is never registered by this workflow.
+`--local` requires an Apple Development identity and explicitly labels the DMG **Development**. It produces an optimized Release Apple Silicon build with numeric version/build, the signed self-update channel, Hardened Runtime and inside-out signatures for Sparkle's Installer/Downloader XPC services, Autoupdate, Updater.app, framework, the read-only fork helper and the main app. The helper is embedded in `Contents/Library/HelperTools`, with matching launchd path and actual certificate team constraint. It is never registered by this workflow.
 
 The app and helper target arm64: Xcode 27 deprecates x86_64 for the macOS 27 deployment target. Prebuilt Sparkle components may retain an additional Intel slice. DMG creation uses macOS 27 `diskutil image create from` (APFS volume, UDZO compression); verification remains read-only.
 
 The certificate is selected from the local keychain; optional `SQUAMIFER_SIGNING_IDENTITY` specifies its SHA-1 fingerprint. No team is committed. Build products/staging live under `~/Library/Caches/fr.squamifer.Update` to avoid Finder metadata acquired in Documents. Distinct runs retain separate staging/output paths; nothing overwrites an earlier package. `.local`, `.build` and `dist` are ignored by Git.
 
-Each DMG includes the application, an Applications alias, GPL text, legal and Sparkle notices, the exact fork source commit and the exact Sparkle source revision recorded in Package.resolved. The archive and DMG are retained at the paths printed by the script. `release.json` records those paths and the source commit. `validate_release.py` checks actual files, every Mach-O signature/team/runtime/Apple Silicon architecture, release entitlements, private-framework dependencies, identity, disabled feed configuration, launchd constraints, licences, DMG integrity/signature and hash.
+Each DMG includes the application, an Applications alias, GPL text, legal and Sparkle notices, the exact fork source commit and the exact Sparkle source revision recorded in Package.resolved. The archive and DMG are retained at the paths printed by the script. `release.json` records those paths and the source commit. `validate_release.py` checks actual files, every Mach-O signature/team/runtime/Apple Silicon architecture, release entitlements, private-framework dependencies, identity, pinned signed-feed configuration, launchd constraints, licences, DMG integrity/signature and hash.
 
 Read-only verification can be repeated with:
 
@@ -68,8 +68,10 @@ After a successful notarized build, a separate Mac must validate quarantine/Gate
 
 ## Squamifer self-update channel
 
-`SelfUpdateController` constructs no Sparkle updater unless all gates pass: explicit `SquamiferSelfUpdateEnabled=true`, exact fork bundle ID, HTTPS on `squamifer.fr` or `updates.squamifer.fr`, a valid 32-byte public Ed25519 key, and no DSA key. Current builds supply none of the feed/key/enable settings. The menu now uses the separate anonymous GitHub release check; automatic Sparkle self-installation remains unavailable.
+`SelfUpdateController` constructs Sparkle only when the explicit Release flag, exact fork bundle ID, fixed GitHub feed URL, dedicated public Ed25519 key and required verification flags all match. Debug remains disabled and uses the manual GitHub checker. The controller pins its feed through the Sparkle delegate as well as the bundle configuration. Latest's feed and keys are never reused.
 
-`config/SelfUpdate.example.plist` is an unbundled, disabled template. Its URL is a proposed location, not an assertion that a feed is deployed. Before activation: establish the chosen domain/feed, generate and protect a new Sparkle Ed25519 private key outside this repository, merge the public configuration into the app Info.plist, review the validator's current feed prohibition, generate the appcast using Sparkle's supplied tools and sign only final notarized artifacts. Test a complete old-to-new update on disposable installations. Keep automatic downloading disabled unless a later product decision enables it. Never reuse Latest's feed or signing keys.
+`SURequireSignedFeed` and `SUVerifyUpdateBeforeExtraction` are enabled; `SUSignedFeedFailureExpirationInterval=0` prevents unsigned-feed fallback. Automatic checks/downloads/installations of Squamifer itself remain disabled. Users choose **Check for Updates…**, review the native Sparkle dialog and request installation.
+
+The separate optional application-check scheduler only checks installed third-party applications while Squamifer is running. It does not grant permission to install them.
 
 References: [Sparkle nested signing guidance](https://sparkle-project.org/documentation/sandboxing/), [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution). The scripts also use the installed Xcode `notarytool`, `stapler` and `xcodebuild` command help as the toolchain contract.

@@ -114,6 +114,10 @@
 		65D725AC6917EE0BA6AEAC20 /* GitHubReleaseChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 828555F158BC82B96E699915; };
 		429E1D57E47054942971896E /* GitHubUpdateController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5EDCFAD17AE3D070786E8C3; };
 		90DC7F8A2CE2A183091080DA /* GitHubReleaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9C48E788FD15AF108E1CC47; };
+		E46EF29DD5AF478597E85D1F /* CheckResultCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC74B52F4E294D15B282DA88; };
+		AC605B8E2CFB42FCA2A8C2A5 /* BackgroundCheckPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71A6A354ECFD4CDD98F29794; };
+		4B1A81A6366445DEAD528940 /* BackgroundActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 069791582F9943F096E1ABF2; };
+		89725D2FDD2643D6B0E665F2 /* V11Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3425198436ED4896B5F272EA; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -444,6 +448,10 @@
 		828555F158BC82B96E699915 /* GitHubReleaseChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/GitHubReleaseChecker.swift"; sourceTree = SOURCE_ROOT; };
 		C5EDCFAD17AE3D070786E8C3 /* GitHubUpdateController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Interface/GitHubUpdateController.swift"; sourceTree = SOURCE_ROOT; };
 		C9C48E788FD15AF108E1CC47 /* GitHubReleaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/GitHubReleaseTests.swift"; sourceTree = SOURCE_ROOT; };
+		BC74B52F4E294D15B282DA88 /* CheckResultCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/CheckResultCache.swift"; sourceTree = SOURCE_ROOT; };
+		71A6A354ECFD4CDD98F29794 /* BackgroundCheckPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/BackgroundCheckPolicy.swift"; sourceTree = SOURCE_ROOT; };
+		069791582F9943F096E1ABF2 /* BackgroundActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Interface/BackgroundActivityController.swift"; sourceTree = SOURCE_ROOT; };
+		3425198436ED4896B5F272EA /* V11Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/V11Tests.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -486,6 +494,10 @@
 		50290E681E53EB6A00133E3D = {
 			isa = PBXGroup;
 			children = (
+				3425198436ED4896B5F272EA /* V11Tests.swift */,
+				069791582F9943F096E1ABF2 /* BackgroundActivityController.swift */,
+				71A6A354ECFD4CDD98F29794 /* BackgroundCheckPolicy.swift */,
+				BC74B52F4E294D15B282DA88 /* CheckResultCache.swift */,
 				C9C48E788FD15AF108E1CC47 /* GitHubReleaseTests.swift */,
 				C5EDCFAD17AE3D070786E8C3 /* GitHubUpdateController.swift */,
 				828555F158BC82B96E699915 /* GitHubReleaseChecker.swift */,
@@ -1139,6 +1151,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4B1A81A6366445DEAD528940 /* BackgroundActivityController.swift in Sources */,
+				AC605B8E2CFB42FCA2A8C2A5 /* BackgroundCheckPolicy.swift in Sources */,
+				E46EF29DD5AF478597E85D1F /* CheckResultCache.swift in Sources */,
 				429E1D57E47054942971896E /* GitHubUpdateController.swift in Sources */,
 				65D725AC6917EE0BA6AEAC20 /* GitHubReleaseChecker.swift in Sources */,
 				ABB8CCC67DFDBA5DB998A880 /* ListMotionPreference.swift in Sources */,
@@ -1239,6 +1254,7 @@
 			files = (
 				90DC7F8A2CE2A183091080DA /* GitHubReleaseTests.swift in Sources */,
 				59D00E5FC1172E49455D9E43 /* V1Tests.swift in Sources */,
+				89725D2FDD2643D6B0E665F2 /* V11Tests.swift in Sources */,
 				728A5DC756C511F9A8AA130A /* UpdateInterfaceTests.swift in Sources */,
 				6F4759D1AE2A4E168AA5D605 /* TrustPolicyTests.swift in Sources */,
 				44917A3E9E08614E1A12CAE2 /* HistoryTests.swift in Sources */,
@@ -1586,8 +1602,9 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/Frameworks",
 				);
-				CURRENT_PROJECT_VERSION = 1;
-                MARKETING_VERSION = "1.0.0";
+				CURRENT_PROJECT_VERSION = 2;
+                MARKETING_VERSION = "1.1.0";
+                SQUAMIFER_SELF_UPDATE_ENABLED = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = "fr.squamifer.Update";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PRODUCT_MODULE_NAME = SquamiferUpdate;
@@ -1621,8 +1638,9 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/Frameworks",
 				);
-				CURRENT_PROJECT_VERSION = 1;
-                MARKETING_VERSION = "1.0.0";
+				CURRENT_PROJECT_VERSION = 2;
+                MARKETING_VERSION = "1.1.0";
+                SQUAMIFER_SELF_UPDATE_ENABLED = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = "fr.squamifer.Update";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PRODUCT_MODULE_NAME = SquamiferUpdate;
