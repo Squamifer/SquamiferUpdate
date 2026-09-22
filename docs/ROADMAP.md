@@ -12,6 +12,10 @@ Implemented: clearer update state/progress, last-check dates, persistent display
 
 Implemented on 2026-09-22: search, an attention filter, scrollable error details, stable selection/reading position and immediate retention after operations finish. The change adds no installation source or historical retry action. The public V1.1.0 tag and artifacts remain unchanged. Validation evidence: [history refinement](HISTORY_REFINEMENT.md).
 
+## Small next phase — diagnostic preview (local, unreleased)
+
+Implemented on 2026-09-22: a local preview before copying or saving a diagnostic, optional inventory/history details, and explicit cached/check/snooze states. Every output uses the same snapshot. Validation evidence: [diagnostic preview](DIAGNOSTIC_PREVIEW.md).
+
 ## Remaining validation and future work
 
 - Developer ID and notarization require the creator's future paid Apple Developer membership. No such identity is currently available.

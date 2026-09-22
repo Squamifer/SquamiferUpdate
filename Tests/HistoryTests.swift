@@ -95,6 +95,95 @@ final class HistoryTests: XCTestCase {
         for secret in ["password", "abcdef", "hidden", FileManager.default.homeDirectoryForCurrentUser.path] { XCTAssertFalse(result.contains(secret)) }
         XCTAssertFalse(DiagnosticRedaction.clean("Authorization: Bearer private-token").contains("private-token"))
     }
+    func testDiagnosticSnapshotSeparatesVerifiedCachedFailedAndDeferredResults() throws {
+        let b = try bundle(), defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let now = Date(timeIntervalSince1970: 1_000), checked = Date(timeIntervalSince1970: 900)
+        let apps = [
+            App(bundle: b, update: .success(update(b, version: "1.0")), isIgnored: false, checkedAt: checked),
+            App(bundle: b, update: nil, isIgnored: false),
+            App(bundle: b, update: .failure(URLError(.timedOut)), isIgnored: false, checkedAt: checked),
+            App(bundle: b, update: .success(update(b, version: "2.0", action: .builtIn { _ in XCTFail("Reporting must not install") })), isIgnored: true, checkedAt: checked, isCachedResult: true),
+            App(bundle: b, update: .success(update(b, version: "2.0")), isIgnored: false, checkedAt: checked, snoozedUntil: now.addingTimeInterval(60))
+        ]
+        let report = DiagnosticReport.capture(apps: apps, history: [], historyError: nil, now: now, defaults: defaults)
+        let summary = report.text(includingDetails: false), details = report.text(includingDetails: true)
+        for state in ["current", "update-available", "check-failed", "unverified", "cached-unverified"] {
+            XCTAssertTrue(summary.contains("\n\(state): 1\n"), state)
+            XCTAssertTrue(details.contains("result=\(state);"), state)
+        }
+        XCTAssertTrue(summary.contains("Flags: ignored=1; snoozed=1"))
+        XCTAssertTrue(details.contains("checkedAt=1970-01-01T00:15:00Z; cached=true"))
+        XCTAssertTrue(details.contains("checkedAt=never; cached=false"))
+        XCTAssertTrue(details.contains("snoozed=true; snoozedUntil=1970-01-01T00:17:40Z"))
+        XCTAssertFalse(details.contains("capability=installable"), "A saved result must never regain installation authority in the report")
+        XCTAssertTrue(details.contains("capability=checkOnly"))
+    }
+    func testDiagnosticDefaultSummaryOmitsInventoryAndErrorBodies() throws {
+        let b = try bundle(), defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let failure = NSError(domain: "DiagnosticFixture", code: 1, userInfo: [NSLocalizedDescriptionKey: "PRIVATE CURRENT ERROR"])
+        let app = App(bundle: b, update: .failure(failure), isIgnored: false)
+        var record = entry(outcome: .failed); record.error = "PRIVATE HISTORY ERROR"
+        let report = DiagnosticReport.capture(apps: [app], history: [record], historyError: "PRIVATE STORAGE ERROR", defaults: defaults)
+        let summary = report.text(includingDetails: false), details = report.text(includingDetails: true)
+        for privateDetail in [b.name, b.bundleIdentifier, "PRIVATE CURRENT ERROR", "PRIVATE HISTORY ERROR", "PRIVATE STORAGE ERROR"] {
+            XCTAssertFalse(summary.contains(privateDetail), privateDetail)
+            XCTAssertTrue(details.contains(privateDetail), privateDetail)
+        }
+        XCTAssertTrue(summary.contains("check-failed: 1"))
+        XCTAssertTrue(summary.contains("History: 1 operations; storage=error"))
+        XCTAssertFalse(summary.contains("Recent local operations"))
+        XCTAssertFalse(details.contains(b.fileURL.path))
+    }
+    func testDiagnosticDetailedReportRedactsLegacyFieldsAndPreservesLongBoundedHistory() throws {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let b = App.Bundle(version: Version(versionNumber: "1.0", buildNumber: nil), name: "Fixture secret=name-private", bundleIdentifier: "fr.fixture.report", fileURL: root.appendingPathComponent("Report.app"), source: .sparkle)
+        let failure = NSError(domain: "Fixture", code: 1, userInfo: [NSLocalizedDescriptionKey: home + "/Documents https://user:current-password@example.com/feed?token=query-private"])
+        let app = App(bundle: b, update: .failure(failure), isIgnored: false)
+        var records = (0..<51).map { index in
+            HistoryEntry(id: UUID(), date: Date(timeIntervalSince1970: Double(index)), appName: "History fixture \(index)", bundleIdentifier: "fr.fixture.history", oldVersion: "1.0", targetVersion: "2.0", provider: "sparkle", outcome: .failed, error: String(repeating: "Readable diagnostic context. ", count: 5) + "token=history-private")
+        }
+        records[49].error = "LAST INCLUDED HISTORY ERROR\nAuthorization: Bearer header-private"
+        records[50].error = "EXCLUDED HISTORY ERROR"
+        let report = DiagnosticReport.capture(apps: [app], history: records, historyError: "STORAGE END MARKER secret=storage-private", defaults: defaults).text(includingDetails: true)
+        XCTAssertGreaterThan(report.count, 4096)
+        for secret in [home, "name-private", "current-password", "query-private", "history-private", "header-private", "storage-private"] { XCTAssertFalse(report.contains(secret), secret) }
+        XCTAssertTrue(report.contains("LAST INCLUDED HISTORY ERROR"))
+        XCTAssertFalse(report.contains("EXCLUDED HISTORY ERROR"))
+        XCTAssertFalse(report.contains("History fixture 50"))
+        XCTAssertTrue(report.contains("STORAGE END MARKER"), "Cleaning must not truncate the entire report at one field's size bound")
+    }
+    @MainActor func testDiagnosticPreviewCopiesAndSavesOnlyTheDisplayedSnapshot() throws {
+        let b = try bundle(), defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let report = DiagnosticReport.capture(apps: [App(bundle: b, update: nil, isIgnored: false)], history: [entry()], historyError: nil, defaults: defaults)
+        let pasteboard = NSPasteboard(name: .init("fr.squamifer.Update.diagnostic-test." + UUID().uuidString))
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.clearContents(); pasteboard.setString("untouched clipboard", forType: .string)
+        let controller = DiagnosticPreviewController(report: report, pasteboard: pasteboard)
+        func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
+        let views = descendants(controller.view)
+        let text = try XCTUnwrap(views.first { $0.identifier?.rawValue == "diagnostic.text" } as? NSTextView)
+        let details = try XCTUnwrap(views.first { $0.identifier?.rawValue == "diagnostic.includeDetails" } as? NSButton)
+        let copy = try XCTUnwrap(views.first { $0.identifier?.rawValue == "diagnostic.copy" } as? NSButton)
+        XCTAssertEqual(pasteboard.string(forType: .string), "untouched clipboard")
+        XCTAssertEqual(details.state, .off)
+        XCTAssertEqual(text.string, report.text(includingDetails: false))
+        XCTAssertFalse(text.isEditable); XCTAssertTrue(text.isSelectable)
+        XCTAssertTrue(text.enclosingScrollView?.hasVerticalScroller == true)
+        copy.performClick(nil)
+        XCTAssertEqual(pasteboard.string(forType: .string), text.string)
+        details.performClick(nil)
+        XCTAssertEqual(text.string, report.text(includingDetails: true))
+        XCTAssertEqual(pasteboard.string(forType: .string), report.text(includingDetails: false), "Including details must not implicitly change the clipboard")
+        copy.performClick(nil)
+        XCTAssertEqual(pasteboard.string(forType: .string), text.string)
+        let destination = root.appendingPathComponent("diagnostic.txt")
+        try DiagnosticReport.write(text.string, to: destination)
+        XCTAssertEqual(try String(contentsOf: destination, encoding: .utf8), text.string)
+        details.performClick(nil)
+        XCTAssertEqual(text.string, report.text(includingDetails: false))
+        XCTAssertEqual(try String(contentsOf: destination, encoding: .utf8), report.text(includingDetails: true), "A later preview change must leave the explicit saved snapshot intact")
+    }
     func testHistorySearchCombinesAccentsWordsAndAttentionScope() {
         let photo = HistoryEntry(id: UUID(), date: Date(), appName: "Éditeur Photo", bundleIdentifier: "fr.fixture.photo", oldVersion: "1.0", targetVersion: "2.0", provider: "sparkle", outcome: .failed)
         var interrupted = photo; interrupted.outcome = .interrupted

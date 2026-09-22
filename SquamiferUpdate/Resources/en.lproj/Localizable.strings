@@ -416,3 +416,15 @@
 "HistoryNoResults" = "No operations match your search or filter.";
 "HistoryCount" = "Operations: %ld / %ld";
 "HistorySelectOperation" = "Select an operation to view its details.";
+
+/* Local diagnostic preview */
+"DiagnosticTitle" = "Diagnostic preview";
+"DiagnosticDescription" = "This report is generated on this Mac. The application list and history details are optional. Review its contents before sharing.";
+"DiagnosticIncludeDetails" = "Include the application list and history";
+"DiagnosticContent" = "Diagnostic contents";
+"DiagnosticClose" = "Close";
+"DiagnosticCopy" = "Copy";
+"DiagnosticSave" = "Save…";
+"DiagnosticCopied" = "Copied.";
+"DiagnosticCopyFailed" = "Could not copy.";
+"DiagnosticSaved" = "Saved.";

@@ -365,3 +365,15 @@
 "HistoryNoResults" = "Aucune opération ne correspond à votre recherche ou au filtre.";
 "HistoryCount" = "Opérations : %ld / %ld";
 "HistorySelectOperation" = "Sélectionnez une opération pour consulter ses détails.";
+
+/* Local diagnostic preview */
+"DiagnosticTitle" = "Aperçu du diagnostic";
+"DiagnosticDescription" = "Ce rapport est généré sur ce Mac. La liste des applications et les détails de l’historique sont facultatifs. Vérifiez son contenu avant de le partager.";
+"DiagnosticIncludeDetails" = "Inclure la liste des applications et l’historique";
+"DiagnosticContent" = "Contenu du diagnostic";
+"DiagnosticClose" = "Fermer";
+"DiagnosticCopy" = "Copier";
+"DiagnosticSave" = "Enregistrer…";
+"DiagnosticCopied" = "Copié.";
+"DiagnosticCopyFailed" = "Copie impossible.";
+"DiagnosticSaved" = "Enregistré.";
