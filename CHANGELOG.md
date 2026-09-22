@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — history refinement
+
+- Search local operations by application, identifier, provider, version or result, with case/accent-insensitive matching.
+- “Needs attention” isolates failed and interrupted operations; intentional cancellation and external handoffs remain distinct.
+- Scrollable, selectable operation details put errors first and redact legacy diagnostic text again before display.
+- Preserve the selected operation and reading position during unrelated history changes; clear stale details when filtering or deselecting.
+- Enforce terminal history retention immediately when an operation finishes.
+
 ## 1.1.0 — 2026-09-21
 
 - Clearer application update details: freshness, status, percentage, three installation stages, safe cancellation and retry.

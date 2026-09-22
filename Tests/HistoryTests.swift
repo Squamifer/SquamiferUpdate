@@ -1,4 +1,5 @@
 // Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+import AppKit
 import XCTest
 @testable import SquamiferUpdate
 
@@ -14,8 +15,8 @@ final class HistoryTests: XCTestCase {
         UserDefaults.standard.removePersistentDomain(forName: suite)
         try FileManager.default.removeItem(at: root)
     }
-    private func entry(outcome: HistoryOutcome = .running) -> HistoryEntry {
-        HistoryEntry(id: UUID(), date: Date(), appName: "Fixture", bundleIdentifier: "fr.fixture.app", oldVersion: "1.0", targetVersion: "2.0", provider: "homebrew", outcome: outcome)
+    private func entry(outcome: HistoryOutcome = .running, date: Date = Date()) -> HistoryEntry {
+        HistoryEntry(id: UUID(), date: date, appName: "Fixture", bundleIdentifier: "fr.fixture.app", oldVersion: "1.0", targetVersion: "2.0", provider: "homebrew", outcome: outcome)
     }
     private func bundle() throws -> App.Bundle {
         let app = root.appendingPathComponent("Fixture.app")
@@ -55,6 +56,26 @@ final class HistoryTests: XCTestCase {
         for _ in 0..<5 { store.append(entry(outcome: .failed)) }
         let records = await store.read(); XCTAssertEqual(records.count, 3); XCTAssertTrue(records.contains { $0.id == active.id })
     }
+    func testFinishingActiveRecordEnforcesTerminalRetentionImmediatelyAndOnDisk() async throws {
+        let file = root.appendingPathComponent("history.json")
+        let store = OperationHistory(file: file, limit: 2)
+        let active = entry(date: Date(timeIntervalSince1970: 100)); try store.beginAndWait(active)
+        let terminal = [entry(outcome: .failed, date: Date(timeIntervalSince1970: 200)),
+                        entry(outcome: .succeeded, date: Date(timeIntervalSince1970: 300))]
+        terminal.forEach { store.append($0) }
+        let pending = await store.read()
+        XCTAssertEqual(pending.count, 3)
+        XCTAssertTrue(pending.contains { $0.id == active.id && $0.outcome == .running })
+
+        store.finish(id: active.id, outcome: .succeeded, error: nil)
+        let records = await store.read()
+        XCTAssertEqual(records.count, 2)
+        XCTAssertEqual(Set(records.map(\.id)), Set(terminal.map(\.id)))
+        let persisted = try JSONDecoder().decode([HistoryEntry].self, from: Data(contentsOf: file))
+        XCTAssertEqual(persisted, records)
+        let reopened = await OperationHistory(file: file, limit: 2).read()
+        XCTAssertEqual(reopened, records)
+    }
     func testHistoryTerminalResultCannotBeOverwritten() async throws {
         let store = OperationHistory(file: root.appendingPathComponent("history.json")), item = entry()
         try store.beginAndWait(item); store.finish(id: item.id, outcome: .failed, error: URLError(.timedOut)); store.finish(id: item.id, outcome: .succeeded, error: nil)
@@ -73,6 +94,82 @@ final class HistoryTests: XCTestCase {
         let result = DiagnosticRedaction.clean(FileManager.default.homeDirectoryForCurrentUser.path + " https://user:password@example.com/feed?token=abcdef secret=hidden")
         for secret in ["password", "abcdef", "hidden", FileManager.default.homeDirectoryForCurrentUser.path] { XCTAssertFalse(result.contains(secret)) }
         XCTAssertFalse(DiagnosticRedaction.clean("Authorization: Bearer private-token").contains("private-token"))
+    }
+    func testHistorySearchCombinesAccentsWordsAndAttentionScope() {
+        let photo = HistoryEntry(id: UUID(), date: Date(), appName: "Éditeur Photo", bundleIdentifier: "fr.fixture.photo", oldVersion: "1.0", targetVersion: "2.0", provider: "sparkle", outcome: .failed)
+        var interrupted = photo; interrupted.outcome = .interrupted
+        var cancelled = photo; cancelled.outcome = .cancelled
+        var external = photo; external.outcome = .externalRequested
+        let entries = [photo, interrupted, cancelled, external]
+        XCTAssertEqual(HistoryPresentation.filter(entries, query: "  EDITEUR   sparkle ", issuesOnly: false).count, 4)
+        XCTAssertEqual(HistoryPresentation.filter(entries, query: "photo 2.0", issuesOnly: true).map(\.outcome), [.failed, .interrupted])
+        XCTAssertEqual(HistoryPresentation.filter(entries, query: "fr.fixture", issuesOnly: false).count, 4)
+        XCTAssertTrue(HistoryPresentation.filter(entries, query: "other", issuesOnly: true).isEmpty)
+        XCTAssertEqual(HistoryPresentation.filter(entries, query: "  \n ", issuesOnly: true).count, 2)
+    }
+    func testHistoryDetailsRedactLegacyErrorsAndKeepTheirEndingReadable() {
+        var item = entry(outcome: .failed)
+        item.finishedAt = Date()
+        item.error = FileManager.default.homeDirectoryForCurrentUser.path + "/Library/Fixture "
+            + "https://user:private-pass@example.com/download?token=private-token\n"
+            + String(repeating: "A diagnostic line to inspect.\n", count: 80) + "END OF ERROR"
+        let text = HistoryPresentation.details(for: item)
+        XCTAssertTrue(text.contains("END OF ERROR"))
+        XCTAssertTrue(text.contains("1.0 → 2.0"))
+        for secret in [FileManager.default.homeDirectoryForCurrentUser.path, "private-pass", "private-token"] { XCTAssertFalse(text.contains(secret)) }
+    }
+    @MainActor func testHistorySelectionSurvivesRefreshAndClearsWhenFilteredOrDeselected() throws {
+        let controller = HistoryViewController(history: nil)
+        let selected = entry(outcome: .failed)
+        controller.display(records: [selected], error: "History storage warning")
+        func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
+        let views = descendants(controller.view)
+        let table = try XCTUnwrap(views.first { $0.identifier?.rawValue == "history.table" } as? NSTableView)
+        let details = try XCTUnwrap(views.first { $0.identifier?.rawValue == "history.details" } as? NSTextView)
+        let search = try XCTUnwrap(views.first { $0.identifier?.rawValue == "history.search" } as? NSSearchField)
+        let warning = try XCTUnwrap(views.first { $0.identifier?.rawValue == "history.warning" } as? NSTextField)
+        table.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+        XCTAssertEqual(details.string, HistoryPresentation.details(for: selected))
+        details.setSelectedRange(NSRange(location: 0, length: 7))
+        controller.display(records: [entry(), selected], error: "History storage warning")
+        XCTAssertEqual(table.selectedRow, 1)
+        XCTAssertEqual(details.selectedRange(), NSRange(location: 0, length: 7))
+        var changed = selected; changed.outcome = .succeeded
+        controller.display(records: [entry(), changed], error: "History storage warning")
+        XCTAssertEqual(table.selectedRow, 1)
+        XCTAssertEqual(details.string, HistoryPresentation.details(for: changed))
+        XCTAssertEqual(warning.stringValue, "History storage warning")
+        search.stringValue = "unmatched application"
+        controller.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: search))
+        XCTAssertEqual(table.numberOfRows, 0); XCTAssertEqual(table.selectedRow, -1)
+        let placeholder = NSLocalizedString("HistorySelectOperation", comment: "")
+        XCTAssertEqual(details.string, placeholder)
+        search.stringValue = ""
+        controller.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: search))
+        table.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
+        table.deselectAll(nil)
+        XCTAssertEqual(details.string, placeholder)
+        XCTAssertFalse(details.isEditable); XCTAssertTrue(details.isSelectable)
+        XCTAssertTrue(details.enclosingScrollView?.hasVerticalScroller == true)
+    }
+    @MainActor func testHistoryColumnsFitTheMinimumWindowWidth() throws {
+        let controller = HistoryViewController(history: nil)
+        let window = NSWindow(contentViewController: controller)
+        window.setContentSize(NSSize(width: 700, height: 440))
+        controller.display(records: [entry(outcome: .failed)])
+        window.contentView?.layoutSubtreeIfNeeded()
+        func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
+        let table = try XCTUnwrap(descendants(controller.view).first { $0.identifier?.rawValue == "history.table" } as? NSTableView)
+        let clip = try XCTUnwrap(table.enclosingScrollView?.contentView)
+        XCTAssertGreaterThan(clip.bounds.width, 500)
+        XCTAssertLessThanOrEqual(table.frame.width, clip.bounds.width + 1)
+        XCTAssertGreaterThanOrEqual(table.rect(ofColumn: 0).minX, 0)
+        XCTAssertLessThanOrEqual(table.rect(ofColumn: table.numberOfColumns - 1).maxX, clip.bounds.width + 1)
+        XCTAssertFalse(controller.view.needsLayout)
+        window.setContentSize(NSSize(width: 820, height: 520))
+        window.contentView?.layoutSubtreeIfNeeded()
+        XCTAssertLessThanOrEqual(table.rect(ofColumn: table.numberOfColumns - 1).maxX, clip.bounds.width + 1)
+        XCTAssertFalse(controller.view.needsLayout)
     }
     func testSnapshotScopeAndBounds() throws {
         let b = try bundle(), current = App(bundle: b, update: .success(update(b, version: "1.0")), isIgnored: false)

@@ -404,3 +404,15 @@
 "InstallationActiveStatus" = "Update in progress";
 "InstallationFailedStatus" = "Installation interrupted";
 "CheckAttemptedAtFormat" = "Last attempted %@";
+
+/* History refinement */
+"HistoryScopeAll" = "All";
+"HistoryScopeIssues" = "Needs attention";
+"HistorySearch" = "Search history";
+"HistoryFilter" = "Filter history";
+"HistoryDetails" = "Operation details";
+"HistoryStarted" = "Started";
+"HistoryFinished" = "Finished";
+"HistoryNoResults" = "No operations match your search or filter.";
+"HistoryCount" = "Operations: %ld / %ld";
+"HistorySelectOperation" = "Select an operation to view its details.";

@@ -59,6 +59,7 @@ final class OperationHistory: @unchecked Sendable {
             guard let index = self.entries.firstIndex(where: { $0.id == id }), self.entries[index].outcome == .running else { return }
             self.entries[index].finishedAt = Date(); self.entries[index].outcome = outcome
             self.entries[index].error = error.map { DiagnosticRedaction.clean($0.localizedDescription) }
+            self.trim()
             self.save()
         }
     }

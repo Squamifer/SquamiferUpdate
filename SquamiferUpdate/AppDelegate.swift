@@ -6,7 +6,7 @@
 //  Copyright © 2017 Max Langer. All rights reserved.
 //
 
-// Modified for Squamifer Update, 2026-09-21. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+// Modified for Squamifer Update, 2026-09-22. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
 
 import Cocoa
 import os
@@ -31,6 +31,7 @@ import os
         }
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--preview-update-interface") { showUpdatePreview() }
+        if ProcessInfo.processInfo.arguments.contains("--preview-history-interface") { showHistoryPreview() }
         #endif
         selfUpdater = SelfUpdateController()
         let status = selfUpdater?.isEnabled == true ? "enabled" : "disabled"
@@ -42,6 +43,23 @@ import os
     }
 
     #if DEBUG
+    /// In-memory fixture: no journal writes, provider actions or installed application changes.
+    private func showHistoryPreview() {
+        let history = HistoryViewController(history: nil)
+        let outcomes: [HistoryOutcome] = [.failed, .succeeded, .interrupted, .externalRequested, .cancelled]
+        let names = ["Éditeur Photo", "Application exemple", "Notes exemple", "Application App Store", "Téléchargement exemple"]
+        let records = outcomes.enumerated().map { index, outcome in
+            HistoryEntry(id: UUID(), date: Date().addingTimeInterval(Double(-index * 600)), finishedAt: Date(), appName: names[index], bundleIdentifier: "fr.squamifer.history-fixture.\(index)", oldVersion: "1.4.0", targetVersion: "1.5.0", provider: index == 3 ? "appStore" : "sparkle", outcome: outcome,
+                error: index == 0 ? "La connexion a été interrompue.\n" + String(repeating: "Détail de démonstration : le téléchargement n’a pas été terminé.\n", count: 24) + "Fin du diagnostic de démonstration." : nil)
+        }
+        let window = NSWindow(contentViewController: history)
+        window.title = "Aperçu de test — historique fictif"
+        window.styleMask = [.titled, .closable, .resizable]
+        window.setContentSize(NSSize(width: 700, height: 440)); window.contentMinSize = NSSize(width: 700, height: 440)
+        window.center(); history.display(records: records)
+        previewController = NSWindowController(window: window); previewController?.showWindow(nil)
+    }
+
     /// Disposable visual fixture; excluded from every Release build and never enqueues an installer.
     private func showUpdatePreview() {
         let detail = ReleaseNotesViewController()

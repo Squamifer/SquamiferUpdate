@@ -353,3 +353,15 @@
 "InstallationActiveStatus" = "Mise à jour en cours";
 "InstallationFailedStatus" = "Installation interrompue";
 "CheckAttemptedAtFormat" = "Dernier essai le %@";
+
+/* History refinement */
+"HistoryScopeAll" = "Toutes";
+"HistoryScopeIssues" = "À vérifier";
+"HistorySearch" = "Rechercher dans l’historique";
+"HistoryFilter" = "Filtrer l’historique";
+"HistoryDetails" = "Détails de l’opération";
+"HistoryStarted" = "Début";
+"HistoryFinished" = "Fin";
+"HistoryNoResults" = "Aucune opération ne correspond à votre recherche ou au filtre.";
+"HistoryCount" = "Opérations : %ld / %ld";
+"HistorySelectOperation" = "Sélectionnez une opération pour consulter ses détails.";

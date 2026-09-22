@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 MODE="${1:-run}"
-case "$MODE" in run|--verify|--logs|--telemetry|--debug|--build|--test|--preview-ui) ;; *) echo "Usage: $0 [--verify|--logs|--telemetry|--debug|--build|--test|--preview-ui]" >&2; exit 2;; esac
+case "$MODE" in run|--verify|--logs|--telemetry|--debug|--build|--test|--preview-ui|--preview-history) ;; *) echo "Usage: $0 [--verify|--logs|--telemetry|--debug|--build|--test|--preview-ui|--preview-history]" >&2; exit 2;; esac
 APP_NAME="Squamifer Update"
 DATA_DIR="${SQUAMIFER_DERIVED_DATA:-$HOME/Library/Caches/fr.squamifer.Update/DerivedData}"
 APP_BUNDLE="$DATA_DIR/Build/Products/Debug/$APP_NAME.app"
@@ -59,6 +59,8 @@ if [[ "$MODE" == --build ]]; then exit 0; fi
 if [[ "$MODE" == --debug ]]; then exec xcrun lldb -- "$APP_BUNDLE/Contents/MacOS/$APP_NAME"; fi
 if [[ "$MODE" == --preview-ui ]]; then
   /usr/bin/open -n "$APP_BUNDLE" --args --preview-update-interface
+elif [[ "$MODE" == --preview-history ]]; then
+  /usr/bin/open -n "$APP_BUNDLE" --args --preview-history-interface
 else
   /usr/bin/open -n "$APP_BUNDLE"
 fi

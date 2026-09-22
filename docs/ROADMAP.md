@@ -8,6 +8,10 @@ V1.0.0 established the public macOS 27 / Apple Silicon fork, native two-pane UI,
 
 Implemented: clearer update state/progress, last-check dates, persistent display-only results, coalesced checks, targeted external-return refresh, per-version snooze, optional scheduled checks/notifications/menu bar, and signed GitHub/Sparkle self-update. The real isolated Sparkle exercise also corrected the application termination/relaunch target. See [V1.1](V1.1.md).
 
+## Small next phase — history refinement (local, unreleased)
+
+Implemented on 2026-09-22: search, an attention filter, scrollable error details, stable selection/reading position and immediate retention after operations finish. The change adds no installation source or historical retry action. The public V1.1.0 tag and artifacts remain unchanged. Validation evidence: [history refinement](HISTORY_REFINEMENT.md).
+
 ## Remaining validation and future work
 
 - Developer ID and notarization require the creator's future paid Apple Developer membership. No such identity is currently available.
