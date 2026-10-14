@@ -35,16 +35,47 @@ import AppKit
     @objc func openHomebrewDocumentation() { NSWorkspace.shared.open(HomebrewSetupPolicy.documentationURL) }
 }
 
+/// The window owns this view's size; child layout must never shrink the content view to its fitting size.
+@MainActor private final class HomebrewSetupContainerView: NSView {
+    let banner: NSView
+    let panels = NSView()
+    var suggestionVisible = false { didSet { needsLayout = true } }
+    init(banner: NSView, panels: NSView) {
+        self.banner = banner
+        super.init(frame: NSRect(x: 0, y: 0, width: 960, height: 660))
+        self.panels.frame = bounds
+        addSubview(self.panels)
+        panels.translatesAutoresizingMaskIntoConstraints = false
+        self.panels.addSubview(panels)
+        NSLayoutConstraint.activate([
+            panels.topAnchor.constraint(equalTo: self.panels.topAnchor), panels.bottomAnchor.constraint(equalTo: self.panels.bottomAnchor),
+            panels.leadingAnchor.constraint(equalTo: self.panels.leadingAnchor), panels.trailingAnchor.constraint(equalTo: self.panels.trailingAnchor)
+        ])
+    }
+    required init?(coder: NSCoder) { fatalError("Use init(banner:panels:)") }
+    override func setFrameSize(_ newSize: NSSize) { super.setFrameSize(newSize); needsLayout = true }
+    override func layout() {
+        super.layout()
+        let top = bounds.maxY - safeAreaInsets.top
+        banner.setFrameSize(NSSize(width: bounds.width, height: max(80, banner.frame.height)))
+        banner.layoutSubtreeIfNeeded()
+        let bannerHeight = max(80, banner.fittingSize.height)
+        let occupiedHeight = suggestionVisible ? bannerHeight : 0
+        banner.frame = NSRect(x: 0, y: top - bannerHeight, width: bounds.width, height: bannerHeight)
+        panels.frame = NSRect(x: 0, y: bounds.minY, width: bounds.width, height: max(0, top - occupiedHeight - bounds.minY))
+    }
+}
+
 /// Adds one compact row while keeping the original split controller and its selection alive.
 @MainActor final class HomebrewSetupRootViewController: HomebrewObservedViewController {
     let split: NSSplitViewController
-    private let banner = NSView()
+    private let banner = NSView(frame: NSRect(x: 0, y: 0, width: 960, height: 80))
     private let bannerTitle = NSTextField(labelWithString: "")
     private let explanation = NSTextField(wrappingLabelWithString: "")
     private var install: NSButton!
     init(split: NSSplitViewController, setup: HomebrewSetupController) { self.split = split; super.init(setup: setup) }
     required init?(coder: NSCoder) { fatalError("Use init(split:setup:)") }
-    override func loadView() { view = NSView(frame: NSRect(x: 0, y: 0, width: 960, height: 660)) }
+    override func loadView() { view = HomebrewSetupContainerView(banner: banner, panels: split.view) }
     override func viewDidLoad() {
         super.viewDidLoad()
         addChild(split)
@@ -65,6 +96,8 @@ import AppKit
         let actions = NSStackView(views: [install, hide]); actions.spacing = 8
         actions.setContentHuggingPriority(.required, for: .horizontal)
         let row = NSStackView(views: [image, text, actions]); row.alignment = .centerY; row.spacing = 14
+        row.setHuggingPriority(.required, for: .vertical)
+        text.setHuggingPriority(.required, for: .vertical)
         row.translatesAutoresizingMaskIntoConstraints = false; banner.addSubview(row)
         let line = NSBox(); line.boxType = .separator; line.translatesAutoresizingMaskIntoConstraints = false; banner.addSubview(line)
         NSLayoutConstraint.activate([
@@ -72,20 +105,14 @@ import AppKit
             row.leadingAnchor.constraint(equalTo: banner.leadingAnchor, constant: 20), row.trailingAnchor.constraint(equalTo: banner.trailingAnchor, constant: -20),
             line.leadingAnchor.constraint(equalTo: banner.leadingAnchor), line.trailingAnchor.constraint(equalTo: banner.trailingAnchor), line.bottomAnchor.constraint(equalTo: banner.bottomAnchor)
         ])
-        split.view.setContentHuggingPriority(.defaultLow, for: .vertical)
-        split.view.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
-        banner.setContentHuggingPriority(.required, for: .vertical)
-        let stack = NSStackView(views: [banner, split.view]); stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 0; stack.detachesHiddenViews = true
-        stack.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(stack)
-        NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), stack.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: view.trailingAnchor), stack.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            banner.widthAnchor.constraint(equalTo: stack.widthAnchor), split.view.widthAnchor.constraint(equalTo: stack.widthAnchor)
-        ])
+        // Internal banner content uses Auto Layout. The container sizes its two direct children.
+        banner.translatesAutoresizingMaskIntoConstraints = true; banner.autoresizingMask = []
+        view.addSubview(banner)
         render()
     }
     override func render() {
         banner.isHidden = !setup.showSuggestion
+        (view as? HomebrewSetupContainerView)?.suggestionVisible = !banner.isHidden
         bannerTitle.stringValue = brewText("BrewSetupBannerTitle")
         explanation.stringValue = brewText("BrewSetupBannerBody")
         switch setup.state {

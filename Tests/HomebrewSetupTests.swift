@@ -280,8 +280,8 @@ private actor HomebrewTestPackages: HomebrewPackagePreparing {
     var discards = 0
     var rejectValidation = false
     let started: @Sendable (Int) -> Void
-    let discarded: @Sendable () -> Void
-    init(started: @escaping @Sendable (Int) -> Void = { _ in }, discarded: @escaping @Sendable () -> Void = {}) { self.started = started; self.discarded = discarded }
+    let discarded: @Sendable (Int) -> Void
+    init(started: @escaping @Sendable (Int) -> Void = { _ in }, discarded: @escaping @Sendable (Int) -> Void = { _ in }) { self.started = started; self.discarded = discarded }
     func prepare(progress: @escaping @Sendable (HomebrewPackageProgress) -> Void) async throws -> PreparedHomebrewPackage {
         self.progress.append(progress); preparations += 1
         // Deliberately ignores cancellation to prove that stale responses cannot open Installer.
@@ -293,7 +293,7 @@ private actor HomebrewTestPackages: HomebrewPackagePreparing {
     }
     func emit(_ event: HomebrewPackageProgress, request: Int = 0) { progress[request](event) }
     func validateForOpening(_ package: PreparedHomebrewPackage) throws { validations += 1; if rejectValidation { throw HomebrewSetupError.invalidPackage } }
-    func discard(_ package: PreparedHomebrewPackage) { discards += 1; discarded() }
+    func discard(_ package: PreparedHomebrewPackage) { discards += 1; discarded(discards) }
 }
 
 extension HomebrewSetupTests {
@@ -304,7 +304,7 @@ extension HomebrewSetupTests {
     @MainActor func testControllerSingleAttemptCancellationAndLateResponse() async throws {
         let (defaults, name) = isolatedDefaults(); defer { defaults.removePersistentDomain(forName: name) }
         let started = expectation(description: "Single preparation"), discarded = expectation(description: "Cancelled result discarded")
-        let packages = HomebrewTestPackages(started: { _ in started.fulfill() }, discarded: { discarded.fulfill() })
+        let packages = HomebrewTestPackages(started: { _ in started.fulfill() }, discarded: { _ in discarded.fulfill() })
         var opens = 0, refreshes = 0
         let controller = HomebrewSetupController(checker: HomebrewTestChecker(), packages: packages, defaults: defaults, openInstaller: { _ in opens += 1 }, becameAvailable: { refreshes += 1 })
         controller.install(); controller.install()
@@ -317,7 +317,8 @@ extension HomebrewSetupTests {
     @MainActor func testOldResponseCannotAffectReplacementAttempt() async throws {
         let (defaults, name) = isolatedDefaults(); defer { defaults.removePersistentDomain(forName: name) }
         let first = expectation(description: "First request"), second = expectation(description: "Second request"), discarded = expectation(description: "Old package discarded")
-        let packages = HomebrewTestPackages(started: { count in if count == 1 { first.fulfill() } else { second.fulfill() } }, discarded: { discarded.fulfill() })
+        let secondDiscarded = expectation(description: "Replacement cancelled result discarded")
+        let packages = HomebrewTestPackages(started: { count in if count == 1 { first.fulfill() } else { second.fulfill() } }, discarded: { count in if count == 1 { discarded.fulfill() } else { secondDiscarded.fulfill() } })
         var opens = 0
         let controller = HomebrewSetupController(checker: HomebrewTestChecker(), packages: packages, defaults: defaults, openInstaller: { _ in opens += 1 }, becameAvailable: {})
         controller.install(); await fulfillment(of: [first], timeout: 3)
@@ -326,11 +327,12 @@ extension HomebrewSetupTests {
         await packages.finishSuccessfully(); await fulfillment(of: [discarded], timeout: 3)
         XCTAssertEqual(controller.state, .preparing); XCTAssertEqual(opens, 0)
         controller.cancel(); await packages.finishSuccessfully()
+        await fulfillment(of: [secondDiscarded], timeout: 3)
     }
     @MainActor func testExternalInstallationCancelsPreparationAndRefreshesOnlyOnce() async throws {
         let (defaults, name) = isolatedDefaults(); defer { defaults.removePersistentDomain(forName: name) }
         let started = expectation(description: "Preparation started"), discarded = expectation(description: "Unneeded result discarded")
-        let packages = HomebrewTestPackages(started: { _ in started.fulfill() }, discarded: { discarded.fulfill() })
+        let packages = HomebrewTestPackages(started: { _ in started.fulfill() }, discarded: { _ in discarded.fulfill() })
         let checker = HomebrewTestChecker(); var opens = 0, refreshes = 0
         let controller = HomebrewSetupController(checker: checker, packages: packages, defaults: defaults, openInstaller: { _ in opens += 1 }, becameAvailable: { refreshes += 1 })
         controller.setSuggestionHidden(true)
@@ -380,7 +382,7 @@ extension HomebrewSetupTests {
     @MainActor func testOpenFailureDiscardsPackageAndOffersRetry() async throws {
         let (defaults, name) = isolatedDefaults(); defer { defaults.removePersistentDomain(forName: name) }
         let started = expectation(description: "Preparation"), discarded = expectation(description: "Refused handoff cleaned")
-        let packages = HomebrewTestPackages(started: { _ in started.fulfill() }, discarded: { discarded.fulfill() })
+        let packages = HomebrewTestPackages(started: { _ in started.fulfill() }, discarded: { _ in discarded.fulfill() })
         let controller = HomebrewSetupController(checker: HomebrewTestChecker(), packages: packages, defaults: defaults, openInstaller: { _ in throw CocoaError(.fileReadNoPermission) }, becameAvailable: {})
         controller.install(); await fulfillment(of: [started], timeout: 3)
         await packages.finishSuccessfully(); await fulfillment(of: [discarded], timeout: 3)
@@ -400,6 +402,7 @@ extension HomebrewSetupTests {
 
 private final class HomebrewFixtureTable: NSObject, NSTableViewDataSource {
     func numberOfRows(in tableView: NSTableView) -> Int { 2 }
+    func tableView(_ tableView: NSTableView, objectValueFor tableColumn: NSTableColumn?, row: Int) -> Any? { "Fixture \(row)" }
 }
 extension HomebrewSetupTests {
     @MainActor func control<T: NSView>(_ identifier: String, in view: NSView, as type: T.Type = T.self) throws -> T {
@@ -431,7 +434,9 @@ extension HomebrewSetupTests {
             XCTAssertFalse(banner.isHidden); XCTAssertGreaterThan(banner.frame.height, 40); XCTAssertLessThan(banner.frame.height, 140)
             let install: NSButton = try control("homebrew.install", in: root.view)
             XCTAssertTrue(install.isEnabled); XCTAssertGreaterThan(install.frame.width, 80)
+            XCTAssertGreaterThanOrEqual(split.view.frame.height, size.height - banner.frame.height - 50, "Both panels must fill the remaining window height")
             XCTAssertGreaterThanOrEqual(list.view.frame.width, 300); XCTAssertGreaterThanOrEqual(detail.view.frame.width, 440)
+            XCTAssertFalse(split.view.hasAmbiguousLayout, "The divider must have a fully constrained host")
             XCTAssertTrue(root.split === split); XCTAssertTrue(split.splitViewItems[0].viewController === list); XCTAssertTrue(split.splitViewItems[1].viewController === detail)
             XCTAssertEqual(table.selectedRow, 1)
         }
