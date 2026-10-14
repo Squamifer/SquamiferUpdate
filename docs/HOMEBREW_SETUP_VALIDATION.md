@@ -23,13 +23,15 @@ Les commandes utilisent `SQUAMIFER_DERIVED_DATA` avec ce chemin dédié :
 ./script/build_and_run.sh --verify
 ```
 
-La référence comportait 169 tests. La suite actuelle passe **198 tests, sans échec, skip ni avertissement xcresult**. Reçu avant revue finale : `.build/Test-20261014-063846.xcresult`. Le script vérifie aussi la signature du bundle de développement avec codesign --deep --strict avant le lancement. Compilation et lancement réels : `.build/logs/build-20261014-063953.log`, processus 30937.
+La référence comportait 169 tests. Après la correction issue de la revue indépendante, la suite passe **199 tests, sans échec, skip ni avertissement xcresult** : `.build/Test-20261014-065749.xcresult`. Le script vérifie aussi la signature du bundle de développement avec codesign --deep --strict avant le lancement. Compilation et lancement réels après correction : `.build/logs/build-20261014-065902.log`, processus 32667.
 
 ## Couverture automatisée
 
 Les 29 tests Homebrew ajoutés couvrent la découverte absente, refusée ou fonctionnelle, la véritable exécution d’une fixture isolée de version, les métadonnées officielles strictes et le minimum de sécurité, les tailles, digests et redirections. Des réponses URLProtocol traversent les vrais delegates URLSession et les écritures sur disque.
 
 Les refus de digest, troncature, HTTP, limite, signature, lien, remplacement et chemin étranger n’ouvrent aucun paquet. Les tests couvrent aussi l’annulation, une réponse tardive après remplacement de tentative, l’installation externe pendant la préparation, le regroupement des contrôles, le masquage persistant, l’échec d’ouverture et l’actualisation unique des capacités.
+
+Un test supplémentaire exerce le véritable ordonnanceur : une opération garde une analyse ouverte après un résultat sans capacité de mise à jour ; deux demandes de réévaluation des capacités doivent produire une seule analyse suivante, sans chevauchement. Le test vérifie les nouveaux contrôles et la capacité restaurée. Il échouait avec l’ancien comportement, qui ignorait les applications inchangées encore actives.
 
 La composition est testée à 820 × 540 et 960 × 660 : les contrôleurs de liste et de détail restent identiques, la sélection reste conservée, les panneaux remplissent la hauteur disponible, l’explication est complète et le séparateur finit sans ambiguïté de layout. La progression utilise les octets réels et une plage native 0–100 ; une mise à jour d’octets ne relance pas l’animation indéterminée. L’annulation disparaît après transfert à macOS.
 
@@ -58,13 +60,19 @@ Le parcours terminé a téléchargé puis vérifié :
 
 Le paquet a été ouvert explicitement dans `/System/Library/CoreServices/Installer.app`, processus 31004. Le contrôle interactif a confirmé l’écran **Installer Homebrew**, introduction indiquant la destination `/opt/homebrew`. Squamifer Update affichait **Terminez l’installation dans macOS**, avec Revérifier, sans annoncer de réussite ni proposer Annuler.
 
-L’essai s’est arrêté à l’introduction. **L’authentification administrateur, l’installation système complète et la transition réelle vers Homebrew disponible n’ont pas encore été qualifiées.** Elles ne sont pas remplacées par le succès des fixtures. Aucun mot de passe n’a été saisi, aucun brew upgrade réel n’a été lancé et aucune application installée n’a été mise à jour pendant ces essais. Le paquet remis à Installer est conservé pendant son utilisation.
+Le contrôle de l’installeur par l’agent s’est arrêté à l’introduction. Après cette remise, Homebrew est devenu disponible sur le Mac. **Le contrôle de production puis l’interface réelle des réglages ont confirmé Homebrew 7.0.9 dans `/opt/homebrew/bin/brew` ; la bannière a disparu.** Cette preuve repose sur l’exécution réussie de la sonde de version, pas sur la seule présence d’un fichier. L’agent n’a ni piloté ni observé les écrans d’authentification administrateur.
+
+Après correction, une analyse réelle a également abouti et la liste affiche ses nouveaux contrôles. La lecture de `brew info --json=v2 --installed --cask`, avec l’environnement contrôlé du fournisseur, a réussi et renvoyé un inventaire vide. Aucune application ne devient artificiellement gérée du seul fait de l’installation de Homebrew. Un véritable cask compatible déjà géré reste nécessaire pour qualifier une mise à jour réelle.
+
+Aucun mot de passe n’a été saisi par l’agent, aucun brew upgrade réel n’a été lancé et aucune application installée n’a été mise à jour pendant ces essais. Le paquet remis à Installer est conservé pendant son utilisation. L’annulation de l’installeur externe et la fermeture de Squamifer Update pendant l’installation restent des essais interactifs distincts ; les protections de cycle de vie et de cache ont des fixtures.
 
 Une évaluation normale sur un Mac où Gatekeeper est actif reste également un essai réel distinct ; la branche active et ses refus ont des tests de politique. Les reçus en lecture seule du paquet officiel et des outils Apple sont dans `.build/homebrew-official/`.
 
 ## Revue et limites de livraison
 
-La revue indépendante de l’ensemble du changement suit la clôture des commandes de qualification. Son résultat et les éventuelles corrections seront ajoutés ici avant livraison. Les décisions d’exécution sont consignées dans le ledger de ce plan ; aucun tag, push ou publication n’est effectué dans cette phase.
+La revue indépendante en lecture seule (GPT-6 Astra, plage `167134e..da988cd`) n’a trouvé aucun problème critique et a signalé une actualisation pouvant être perdue pendant une analyse. Ce problème important est corrigé dans `5f493bc` : l’événement de disponibilité programme une réévaluation regroupée après le lot actif, en conservant la suppression habituelle des doublons. Régression observée avant correction dans `.build/Test-20261014-065704.xcresult`, puis suite complète verte mentionnée ci-dessus. Aucune seconde revue n’est présentée comme effectuée.
+
+La note documentaire du relecteur sur l’ancien reçu est remplacée par les preuves de clôture ci-dessus. Aucun autre point mineur de code n’a été établi. Le relecteur n’a exécuté ni tests ni interface ; les reçus d’exécution viennent de l’auteur. Les décisions et limites sont conservées dans le [registre d’exécution](superpowers/reviews/2026-10-14-homebrew-onboarding-execution.md). Aucun tag, push ou publication n’est effectué dans cette phase.
 
 La signature/notarisation observée ci-dessus concerne **le paquet officiel Homebrew**. Elle ne constitue pas une notarisation de Squamifer Update : le lancement local utilise le certificat Apple Development déjà disponible, et la distribution publique conserve ses limites documentées.
 

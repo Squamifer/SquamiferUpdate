@@ -20,7 +20,7 @@ Implemented on 2026-09-22: a local preview before copying or saving a diagnostic
 
 Implemented on 2026-10-14: functional local detection, dismissible banner, Homebrew settings, official package preparation, cancellation, independent Apple signature/notarization checks and native Installer handoff. Gatekeeper disabled/All Sources is supported by explicit user request, without changing OS settings. Only already managed compatible applications are eligible for subsequent updates.
 
-198 tests pass. The official 7.0.9 package was downloaded, verified and opened in macOS Installer on this Mac. The administrator installation and real post-install availability/inventory transition remain a distinct human trial. See [Homebrew setup validation](HOMEBREW_SETUP_VALIDATION.md).
+199 tests pass after independent review and a regression fix for provider refresh during an active scan. The official 7.0.9 package was downloaded, verified and opened in macOS Installer on this Mac. The production application subsequently detected working Homebrew7.0.9 and removed its banner; the real installed-cask inventory is empty. Administrator screens, external Installer interruption and a real managed-cask upgrade remain separate human trials. See [Homebrew setup validation](HOMEBREW_SETUP_VALIDATION.md).
 
 ## Remaining validation and future work
 
