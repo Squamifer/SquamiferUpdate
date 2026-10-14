@@ -434,6 +434,9 @@ extension HomebrewSetupTests {
             XCTAssertFalse(banner.isHidden); XCTAssertGreaterThan(banner.frame.height, 40); XCTAssertLessThan(banner.frame.height, 140)
             let install: NSButton = try control("homebrew.install", in: root.view)
             XCTAssertTrue(install.isEnabled); XCTAssertGreaterThan(install.frame.width, 80)
+            let explanation: NSTextField = try control("homebrew.banner.explanation", in: root.view)
+            let needed = explanation.cell!.cellSize(forBounds: NSRect(x: 0, y: 0, width: explanation.bounds.width, height: 1000)).height
+            XCTAssertGreaterThanOrEqual(explanation.bounds.height, needed, "The complete benefit explanation must be visible")
             XCTAssertGreaterThanOrEqual(split.view.frame.height, size.height - banner.frame.height - 50, "Both panels must fill the remaining window height")
             XCTAssertGreaterThanOrEqual(list.view.frame.width, 300); XCTAssertGreaterThanOrEqual(detail.view.frame.width, 440)
             XCTAssertFalse(split.view.hasAmbiguousLayout, "The divider must have a fully constrained host")

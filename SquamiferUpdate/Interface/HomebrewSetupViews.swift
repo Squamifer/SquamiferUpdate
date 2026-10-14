@@ -35,6 +35,48 @@ import AppKit
     @objc func openHomebrewDocumentation() { NSWorkspace.shared.open(HomebrewSetupPolicy.documentationURL) }
 }
 
+@MainActor private final class HomebrewBannerView: NSView {
+    let heading = NSTextField(labelWithString: "")
+    let explanation = NSTextField(wrappingLabelWithString: "")
+    let install = NSButton()
+    let hide = NSButton()
+    private let icon = NSImageView()
+    private let separator = NSBox()
+    init() {
+        super.init(frame: NSRect(x: 0, y: 0, width: 960, height: 80))
+        identifier = .init("homebrew.banner")
+        heading.font = .systemFont(ofSize: 13, weight: .semibold)
+        explanation.font = .systemFont(ofSize: 12); explanation.textColor = .secondaryLabelColor
+        explanation.identifier = .init("homebrew.banner.explanation")
+        icon.image = NSImage(systemSymbolName: "shippingbox", accessibilityDescription: nil); icon.contentTintColor = .secondaryLabelColor
+        separator.boxType = .separator
+        for item in [icon, heading, explanation, install, hide, separator] { addSubview(item) }
+    }
+    required init?(coder: NSCoder) { fatalError("Use init()") }
+    private func metrics(for width: CGFloat) -> (install: CGFloat, hide: CGFloat, text: CGFloat, heading: CGFloat, body: CGFloat) {
+        let installWidth = max(100, install.intrinsicContentSize.width), hideWidth = max(44, hide.intrinsicContentSize.width)
+        let textWidth = max(120, width - 40 - 24 - 28 - installWidth - hideWidth - 8)
+        explanation.preferredMaxLayoutWidth = textWidth
+        let bodyHeight = ceil(explanation.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: textWidth, height: 1000)).height ?? 30)
+        return (installWidth, hideWidth, textWidth, ceil(heading.intrinsicContentSize.height), bodyHeight)
+    }
+    func height(for width: CGFloat) -> CGFloat {
+        let sizes = metrics(for: width)
+        return max(80, 29 + sizes.heading + 4 + sizes.body)
+    }
+    override func layout() {
+        super.layout()
+        let sizes = metrics(for: bounds.width)
+        let buttonHeight = max(24, install.intrinsicContentSize.height)
+        icon.frame = NSRect(x: 20, y: (bounds.height - 24) / 2, width: 24, height: 24)
+        heading.frame = NSRect(x: 58, y: bounds.height - 14 - sizes.heading, width: sizes.text, height: sizes.heading)
+        explanation.frame = NSRect(x: 58, y: heading.frame.minY - 4 - sizes.body, width: sizes.text, height: sizes.body)
+        hide.frame = NSRect(x: bounds.width - 20 - sizes.hide, y: (bounds.height - buttonHeight) / 2, width: sizes.hide, height: buttonHeight)
+        install.frame = NSRect(x: hide.frame.minX - 8 - sizes.install, y: hide.frame.minY, width: sizes.install, height: buttonHeight)
+        separator.frame = NSRect(x: 0, y: 0, width: bounds.width, height: 1)
+    }
+}
+
 /// The window owns this view's size; child layout must never shrink the content view to its fitting size.
 @MainActor private final class HomebrewSetupContainerView: NSView {
     let banner: NSView
@@ -57,56 +99,31 @@ import AppKit
     override func layout() {
         super.layout()
         let top = bounds.maxY - safeAreaInsets.top
-        banner.setFrameSize(NSSize(width: bounds.width, height: max(80, banner.frame.height)))
-        banner.layoutSubtreeIfNeeded()
-        let bannerHeight = max(80, banner.fittingSize.height)
+        let bannerHeight = (banner as? HomebrewBannerView)?.height(for: bounds.width) ?? 80
         let occupiedHeight = suggestionVisible ? bannerHeight : 0
         banner.frame = NSRect(x: 0, y: top - bannerHeight, width: bounds.width, height: bannerHeight)
         panels.frame = NSRect(x: 0, y: bounds.minY, width: bounds.width, height: max(0, top - occupiedHeight - bounds.minY))
+        banner.needsLayout = true
     }
 }
 
 /// Adds one compact row while keeping the original split controller and its selection alive.
 @MainActor final class HomebrewSetupRootViewController: HomebrewObservedViewController {
     let split: NSSplitViewController
-    private let banner = NSView(frame: NSRect(x: 0, y: 0, width: 960, height: 80))
-    private let bannerTitle = NSTextField(labelWithString: "")
-    private let explanation = NSTextField(wrappingLabelWithString: "")
-    private var install: NSButton!
+    private let banner = HomebrewBannerView()
+    private var bannerTitle: NSTextField { banner.heading }
+    private var explanation: NSTextField { banner.explanation }
+    private var install: NSButton { banner.install }
     init(split: NSSplitViewController, setup: HomebrewSetupController) { self.split = split; super.init(setup: setup) }
     required init?(coder: NSCoder) { fatalError("Use init(split:setup:)") }
     override func loadView() { view = HomebrewSetupContainerView(banner: banner, panels: split.view) }
     override func viewDidLoad() {
         super.viewDidLoad()
         addChild(split)
-        banner.identifier = .init("homebrew.banner")
-        bannerTitle.font = .systemFont(ofSize: 13, weight: .semibold)
-        explanation.font = .systemFont(ofSize: 12); explanation.textColor = .secondaryLabelColor
-        explanation.identifier = .init("homebrew.banner.explanation")
-        let text = NSStackView(views: [bannerTitle, explanation]); text.orientation = .vertical; text.alignment = .leading; text.spacing = 4
-        text.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        explanation.widthAnchor.constraint(equalTo: text.widthAnchor).isActive = true
-        let image = NSImageView(image: NSImage(systemSymbolName: "shippingbox", accessibilityDescription: nil) ?? NSImage())
-        image.contentTintColor = .secondaryLabelColor
-        image.widthAnchor.constraint(equalToConstant: 24).isActive = true; image.heightAnchor.constraint(equalToConstant: 24).isActive = true
-        install = brewButton("BrewSetupInstall", id: "homebrew.install", target: self, action: #selector(configureHomebrew))
-        let hide = brewButton("BrewSetupHide", id: "homebrew.hide", target: self, action: #selector(hideSuggestion))
-        hide.bezelStyle = .accessoryBarAction; hide.isBordered = false
-        let actions = NSStackView(views: [install, hide]); actions.spacing = 8
-        actions.setContentHuggingPriority(.required, for: .horizontal)
-        let row = NSStackView(views: [image, text, actions]); row.alignment = .centerY; row.spacing = 14
-        row.setHuggingPriority(.required, for: .vertical)
-        text.setHuggingPriority(.required, for: .vertical)
-        row.translatesAutoresizingMaskIntoConstraints = false; banner.addSubview(row)
-        let line = NSBox(); line.boxType = .separator; line.translatesAutoresizingMaskIntoConstraints = false; banner.addSubview(line)
-        NSLayoutConstraint.activate([
-            row.topAnchor.constraint(equalTo: banner.topAnchor, constant: 14), row.bottomAnchor.constraint(equalTo: line.topAnchor, constant: -14),
-            row.leadingAnchor.constraint(equalTo: banner.leadingAnchor, constant: 20), row.trailingAnchor.constraint(equalTo: banner.trailingAnchor, constant: -20),
-            line.leadingAnchor.constraint(equalTo: banner.leadingAnchor), line.trailingAnchor.constraint(equalTo: banner.trailingAnchor), line.bottomAnchor.constraint(equalTo: banner.bottomAnchor)
-        ])
-        // Internal banner content uses Auto Layout. The container sizes its two direct children.
-        banner.translatesAutoresizingMaskIntoConstraints = true; banner.autoresizingMask = []
+        install.title = brewText("BrewSetupInstall"); install.bezelStyle = .glass
+        install.identifier = .init("homebrew.install"); install.target = self; install.action = #selector(configureHomebrew)
+        banner.hide.title = brewText("BrewSetupHide"); banner.hide.bezelStyle = .accessoryBarAction; banner.hide.isBordered = false
+        banner.hide.identifier = .init("homebrew.hide"); banner.hide.target = self; banner.hide.action = #selector(hideSuggestion)
         view.addSubview(banner)
         render()
     }
@@ -122,6 +139,7 @@ import AppKit
         default: install.title = brewText("BrewSetupInstall")
         }
         install.setAccessibilityLabel(install.title)
+        banner.needsLayout = true; view.needsLayout = true
     }
     @objc private func hideSuggestion() { setup.setSuggestionHidden(true) }
 }
