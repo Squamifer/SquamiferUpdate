@@ -137,7 +137,7 @@ extension HomebrewSetupTests {
             }
         }
         let config = URLSessionConfiguration.ephemeral; config.protocolClasses = [HomebrewURLProtocol.self]
-        return HomebrewPackageService(cacheRoot: root.appendingPathComponent("cache"), configuration: config, limits: limits, validateSystem: validate)
+        return HomebrewPackageService(cacheRoot: root.appendingPathComponent("cache"), configuration: config, limits: limits, installerIsRunning: { false }, validateSystem: validate)
     }
     func assertThrows(_ operation: () async throws -> Void, file: StaticString = #filePath, line: UInt = #line) async {
         do { try await operation(); XCTFail("Expected refusal", file: file, line: line) } catch {}
