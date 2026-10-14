@@ -118,6 +118,8 @@
 		AC605B8E2CFB42FCA2A8C2A5 /* BackgroundCheckPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71A6A354ECFD4CDD98F29794; };
 		4B1A81A6366445DEAD528940 /* BackgroundActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 069791582F9943F096E1ABF2; };
 		89725D2FDD2643D6B0E665F2 /* V11Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3425198436ED4896B5F272EA; };
+		A3902D68B9038DE67E1AE759 /* HomebrewSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E89AB4B35D5A4FCEE6C1F24B; };
+		179BA14B40E5B3EA1641E6B7 /* HomebrewSetupPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48285E3386EA09020E07AD04; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -452,6 +454,8 @@
 		71A6A354ECFD4CDD98F29794 /* BackgroundCheckPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/BackgroundCheckPolicy.swift"; sourceTree = SOURCE_ROOT; };
 		069791582F9943F096E1ABF2 /* BackgroundActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Interface/BackgroundActivityController.swift"; sourceTree = SOURCE_ROOT; };
 		3425198436ED4896B5F272EA /* V11Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/V11Tests.swift"; sourceTree = SOURCE_ROOT; };
+		E89AB4B35D5A4FCEE6C1F24B /* HomebrewSetupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/HomebrewSetupTests.swift"; sourceTree = SOURCE_ROOT; };
+		48285E3386EA09020E07AD04 /* HomebrewSetupPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/HomebrewSetupPolicy.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -518,6 +522,8 @@
 				6DA79E4A9B2280AD81CE97FD /* AppStoreSecurityTests.swift */,
 				B801826C5CE85855F3E2E4CF /* CallerIdentityPolicy.swift */,
 				40A607DFF4F46485A4B7503E /* HomebrewTests.swift */,
+				E89AB4B35D5A4FCEE6C1F24B /* HomebrewSetupTests.swift */,
+				48285E3386EA09020E07AD04 /* HomebrewSetupPolicy.swift */,
 				A65BAA3E63B5B5D620054394 /* HomebrewProvider.swift */,
 				40707CAEF8D3522E86D7D350 /* CommandRunner.swift */,
 				8993647EB887C19CC01F67EC /* EngineTests.swift */,
@@ -1151,6 +1157,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				179BA14B40E5B3EA1641E6B7 /* HomebrewSetupPolicy.swift in Sources */,
 				4B1A81A6366445DEAD528940 /* BackgroundActivityController.swift in Sources */,
 				AC605B8E2CFB42FCA2A8C2A5 /* BackgroundCheckPolicy.swift in Sources */,
 				E46EF29DD5AF478597E85D1F /* CheckResultCache.swift in Sources */,
@@ -1252,6 +1259,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A3902D68B9038DE67E1AE759 /* HomebrewSetupTests.swift in Sources */,
 				90DC7F8A2CE2A183091080DA /* GitHubReleaseTests.swift in Sources */,
 				59D00E5FC1172E49455D9E43 /* V1Tests.swift in Sources */,
 				89725D2FDD2643D6B0E665F2 /* V11Tests.swift in Sources */,

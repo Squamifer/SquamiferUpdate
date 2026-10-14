@@ -103,17 +103,21 @@ actor HomebrewProvider {
     private var loading: Task<(URL, URL, [ManagedCask]), Error>?
     private var installing = false
 
+    nonisolated static func candidateExecutableURLs(path: String = ProcessInfo.processInfo.environment["PATH"] ?? "", configured: String? = UserDefaults.standard.string(forKey: "HomebrewExecutablePath")) -> [URL] {
+        let paths = [configured].compactMap { $0 } + ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"] + path.split(separator: ":").map { String($0) + "/brew" }
+        var seen = Set<URL>()
+        return paths.filter { $0.hasPrefix("/") }.map { URL(fileURLWithPath: $0).standardizedFileURL }.filter { seen.insert($0).inserted }
+    }
     nonisolated static func discover(path: String = ProcessInfo.processInfo.environment["PATH"] ?? "", configured: String? = UserDefaults.standard.string(forKey: "HomebrewExecutablePath")) -> URL? {
-        let candidates = [configured].compactMap { $0 } + ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"] + path.split(separator: ":").map { String($0) + "/brew" }
-        return candidates.lazy.compactMap { path -> URL? in
-            guard path.hasPrefix("/"), FileManager.default.isExecutableFile(atPath: path),
-                  let attributes = try? FileManager.default.attributesOfItem(atPath: URL(fileURLWithPath: path).resolvingSymlinksInPath().path),
+        candidateExecutableURLs(path: path, configured: configured).first { url in
+            guard FileManager.default.isExecutableFile(atPath: url.path),
+                  let attributes = try? FileManager.default.attributesOfItem(atPath: url.resolvingSymlinksInPath().path),
                   let permissions = attributes[.posixPermissions] as? NSNumber,
                   attributes[.type] as? FileAttributeType == .typeRegular,
                   let owner = attributes[.ownerAccountID] as? NSNumber, [0, Int(getuid())].contains(owner.intValue),
-                  permissions.intValue & 0o022 == 0 else { return nil }
-            return URL(fileURLWithPath: path).standardizedFileURL
-        }.first
+                  permissions.intValue & 0o022 == 0 else { return false }
+            return true
+        }
     }
     nonisolated static func environment(for executable: URL) -> [String: String] {
         ["PATH": executable.deletingLastPathComponent().path + ":/usr/bin:/bin:/usr/sbin:/sbin",
