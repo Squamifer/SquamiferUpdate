@@ -81,13 +81,26 @@ final class HistoryTests: XCTestCase {
         try store.beginAndWait(item); store.finish(id: item.id, outcome: .failed, error: URLError(.timedOut)); store.finish(id: item.id, outcome: .succeeded, error: nil)
         let records = await store.read(); XCTAssertEqual(records.first?.outcome, .failed); XCTAssertNotNil(records.first?.error)
     }
-    func testUnwritableJournalPreventsInstallerExecution() throws {
+    func testUnwritableJournalPreventsInstallerExecution() async throws {
         let parent = root.appendingPathComponent("not-a-directory"); try Data().write(to: parent)
-        let store = OperationHistory(file: parent.appendingPathComponent("history.json")), queue = UpdateQueue(history: OperationHistory(file: parent.appendingPathComponent("other.json")))
+        let store = OperationHistory(file: parent.appendingPathComponent("history.json"))
+        let queueHistory = OperationHistory(file: parent.appendingPathComponent("other.json"))
+        let queue = UpdateQueue(history: queueHistory)
+        let journalFinished = expectation(description: "Terminal journal write drained")
+        var observedTerminal = false
+        let observer = NotificationCenter.default.addObserver(forName: OperationHistory.didChange, object: nil, queue: .main) { note in
+            guard note.object as? OperationHistory === queueHistory else { return }
+            queueHistory.snapshot { records, _ in
+                if !observedTerminal, records.contains(where: { $0.outcome == .failed }) {
+                    observedTerminal = true; journalFinished.fulfill()
+                }
+            }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
         XCTAssertThrowsError(try store.beginAndWait(entry()))
         let op = JournalTestOperation(bundleIdentifier: "fixture", appIdentifier: root.appendingPathComponent("Fixture.app")); op.provider = .homebrew
         let done = expectation(description: "journal failure"); op.completionBlock = { done.fulfill() }
-        queue.addOperation(op); wait(for: [done], timeout: 3)
+        queue.addOperation(op); await fulfillment(of: [done, journalFinished], timeout: 3)
         XCTAssertFalse(op.executed); XCTAssertNotNil(op.error)
     }
     func testDiagnosticsRedactHomeCredentialsQueriesAndTokens() {
