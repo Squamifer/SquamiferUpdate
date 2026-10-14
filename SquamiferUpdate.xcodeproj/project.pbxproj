@@ -121,6 +121,7 @@
 		A3902D68B9038DE67E1AE759 /* HomebrewSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E89AB4B35D5A4FCEE6C1F24B; };
 		179BA14B40E5B3EA1641E6B7 /* HomebrewSetupPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48285E3386EA09020E07AD04; };
 		CA28B23E899668DC0C8E1EB2 /* HomebrewPackageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0EFD8E559269703FA806E35; };
+		89923BB52BC7A5A764A3D7D0 /* HomebrewSetupController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77ECC7A5802E8813C5BD3EB0; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -458,6 +459,7 @@
 		E89AB4B35D5A4FCEE6C1F24B /* HomebrewSetupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/HomebrewSetupTests.swift"; sourceTree = SOURCE_ROOT; };
 		48285E3386EA09020E07AD04 /* HomebrewSetupPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/HomebrewSetupPolicy.swift"; sourceTree = SOURCE_ROOT; };
 		C0EFD8E559269703FA806E35 /* HomebrewPackageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/HomebrewPackageService.swift"; sourceTree = SOURCE_ROOT; };
+		77ECC7A5802E8813C5BD3EB0 /* HomebrewSetupController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Interface/HomebrewSetupController.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -527,6 +529,7 @@
 				E89AB4B35D5A4FCEE6C1F24B /* HomebrewSetupTests.swift */,
 				48285E3386EA09020E07AD04 /* HomebrewSetupPolicy.swift */,
 				C0EFD8E559269703FA806E35 /* HomebrewPackageService.swift */,
+				77ECC7A5802E8813C5BD3EB0 /* HomebrewSetupController.swift */,
 				A65BAA3E63B5B5D620054394 /* HomebrewProvider.swift */,
 				40707CAEF8D3522E86D7D350 /* CommandRunner.swift */,
 				8993647EB887C19CC01F67EC /* EngineTests.swift */,
@@ -1160,6 +1163,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				89923BB52BC7A5A764A3D7D0 /* HomebrewSetupController.swift in Sources */,
 				CA28B23E899668DC0C8E1EB2 /* HomebrewPackageService.swift in Sources */,
 				179BA14B40E5B3EA1641E6B7 /* HomebrewSetupPolicy.swift in Sources */,
 				4B1A81A6366445DEAD528940 /* BackgroundActivityController.swift in Sources */,

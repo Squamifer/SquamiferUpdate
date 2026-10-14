@@ -255,3 +255,145 @@ extension HomebrewSetupTests {
         await assertThrows { _ = try await service.prepare(progress: { _ in }) }
     }
 }
+
+private actor HomebrewTestChecker: HomebrewAvailabilityChecking {
+    var result: HomebrewAvailability = .missing
+    var checks = 0
+    var held: CheckedContinuation<HomebrewAvailability, Never>?
+    var shouldHold = false
+    var onCheck: (@Sendable () -> Void)?
+    func configure(_ result: HomebrewAvailability, hold: Bool = false, onCheck: (@Sendable () -> Void)? = nil) {
+        self.result = result; shouldHold = hold; self.onCheck = onCheck
+    }
+    func check() async -> HomebrewAvailability {
+        checks += 1
+        if shouldHold { return await withCheckedContinuation { held = $0; onCheck?() } }
+        onCheck?(); return result
+    }
+    func finish() { held?.resume(returning: result); held = nil; shouldHold = false }
+}
+private actor HomebrewTestPackages: HomebrewPackagePreparing {
+    var requests: [CheckedContinuation<PreparedHomebrewPackage, Error>] = []
+    var progress: [@Sendable (HomebrewPackageProgress) -> Void] = []
+    var preparations = 0
+    var validations = 0
+    var discards = 0
+    var rejectValidation = false
+    let started: @Sendable (Int) -> Void
+    let discarded: @Sendable () -> Void
+    init(started: @escaping @Sendable (Int) -> Void = { _ in }, discarded: @escaping @Sendable () -> Void = {}) { self.started = started; self.discarded = discarded }
+    func prepare(progress: @escaping @Sendable (HomebrewPackageProgress) -> Void) async throws -> PreparedHomebrewPackage {
+        self.progress.append(progress); preparations += 1
+        // Deliberately ignores cancellation to prove that stale responses cannot open Installer.
+        return try await withCheckedThrowingContinuation { requests.append($0); started(preparations) }
+    }
+    func finishSuccessfully() {
+        guard !requests.isEmpty else { return }
+        requests.removeFirst().resume(returning: PreparedHomebrewPackage(fileURL: URL(fileURLWithPath: "/fixture/Homebrew.pkg"), release: HomebrewPackage(tag: "7.0.9", url: HomebrewSetupPolicy.endpoint, byteCount: 10, sha256: "fixture")))
+    }
+    func emit(_ event: HomebrewPackageProgress, request: Int = 0) { progress[request](event) }
+    func validateForOpening(_ package: PreparedHomebrewPackage) throws { validations += 1; if rejectValidation { throw HomebrewSetupError.invalidPackage } }
+    func discard(_ package: PreparedHomebrewPackage) { discards += 1; discarded() }
+}
+
+extension HomebrewSetupTests {
+    @MainActor func isolatedDefaults() -> (UserDefaults, String) {
+        let name = "fr.squamifer.homebrew.tests." + UUID().uuidString
+        return (UserDefaults(suiteName: name)!, name)
+    }
+    @MainActor func testControllerSingleAttemptCancellationAndLateResponse() async throws {
+        let (defaults, name) = isolatedDefaults(); defer { defaults.removePersistentDomain(forName: name) }
+        let started = expectation(description: "Single preparation"), discarded = expectation(description: "Cancelled result discarded")
+        let packages = HomebrewTestPackages(started: { _ in started.fulfill() }, discarded: { discarded.fulfill() })
+        var opens = 0, refreshes = 0
+        let controller = HomebrewSetupController(checker: HomebrewTestChecker(), packages: packages, defaults: defaults, openInstaller: { _ in opens += 1 }, becameAvailable: { refreshes += 1 })
+        controller.install(); controller.install()
+        await fulfillment(of: [started], timeout: 3)
+        let preparations = await packages.preparations; XCTAssertEqual(preparations, 1)
+        controller.cancel(); await packages.finishSuccessfully()
+        await fulfillment(of: [discarded], timeout: 3)
+        XCTAssertEqual(opens, 0); XCTAssertEqual(refreshes, 0); XCTAssertEqual(controller.state, .missing)
+    }
+    @MainActor func testOldResponseCannotAffectReplacementAttempt() async throws {
+        let (defaults, name) = isolatedDefaults(); defer { defaults.removePersistentDomain(forName: name) }
+        let first = expectation(description: "First request"), second = expectation(description: "Second request"), discarded = expectation(description: "Old package discarded")
+        let packages = HomebrewTestPackages(started: { count in if count == 1 { first.fulfill() } else { second.fulfill() } }, discarded: { discarded.fulfill() })
+        var opens = 0
+        let controller = HomebrewSetupController(checker: HomebrewTestChecker(), packages: packages, defaults: defaults, openInstaller: { _ in opens += 1 }, becameAvailable: {})
+        controller.install(); await fulfillment(of: [first], timeout: 3)
+        controller.cancel(); controller.install(); await fulfillment(of: [second], timeout: 3)
+        await packages.emit(.downloading(received: 999, total: 1000))
+        await packages.finishSuccessfully(); await fulfillment(of: [discarded], timeout: 3)
+        XCTAssertEqual(controller.state, .preparing); XCTAssertEqual(opens, 0)
+        controller.cancel(); await packages.finishSuccessfully()
+    }
+    @MainActor func testExternalInstallationCancelsPreparationAndRefreshesOnlyOnce() async throws {
+        let (defaults, name) = isolatedDefaults(); defer { defaults.removePersistentDomain(forName: name) }
+        let started = expectation(description: "Preparation started"), discarded = expectation(description: "Unneeded result discarded")
+        let packages = HomebrewTestPackages(started: { _ in started.fulfill() }, discarded: { discarded.fulfill() })
+        let checker = HomebrewTestChecker(); var opens = 0, refreshes = 0
+        let controller = HomebrewSetupController(checker: checker, packages: packages, defaults: defaults, openInstaller: { _ in opens += 1 }, becameAvailable: { refreshes += 1 })
+        controller.setSuggestionHidden(true)
+        controller.install(); await fulfillment(of: [started], timeout: 3)
+        let brew = URL(fileURLWithPath: "/opt/homebrew/bin/brew")
+        await checker.configure(.ready(executable: brew, version: "7.0.9"))
+        await controller.refreshAvailability(); await controller.refreshAvailability()
+        await packages.finishSuccessfully(); await fulfillment(of: [discarded], timeout: 3)
+        XCTAssertEqual(controller.state, .available(executable: brew, version: "7.0.9"))
+        XCTAssertEqual(opens, 0); XCTAssertEqual(refreshes, 1); XCTAssertTrue(controller.suggestionHidden)
+    }
+    @MainActor func testControllerCoalescesAvailabilityChecks() async throws {
+        let (defaults, name) = isolatedDefaults(); defer { defaults.removePersistentDomain(forName: name) }
+        let started = expectation(description: "Shared availability check")
+        let checker = HomebrewTestChecker(); await checker.configure(.missing, hold: true, onCheck: { started.fulfill() })
+        let controller = HomebrewSetupController(checker: checker, packages: HomebrewTestPackages(), defaults: defaults, openInstaller: { _ in XCTFail() }, becameAvailable: {})
+        let first = Task { await controller.refreshAvailability() }, second = Task { await controller.refreshAvailability() }
+        await fulfillment(of: [started], timeout: 3)
+        let count = await checker.checks; XCTAssertEqual(count, 1)
+        await checker.finish(); await first.value; await second.value
+        XCTAssertEqual(controller.state, .missing)
+    }
+    @MainActor func testInstallerHandoffIsNotSuccessAndCannotBeCancelled() async throws {
+        let (defaults, name) = isolatedDefaults(); defer { defaults.removePersistentDomain(forName: name) }
+        let started = expectation(description: "Preparation"), opened = expectation(description: "Installer handoff")
+        let packages = HomebrewTestPackages(started: { _ in started.fulfill() })
+        var refreshes = 0
+        let controller = HomebrewSetupController(checker: HomebrewTestChecker(), packages: packages, defaults: defaults, openInstaller: { _ in opened.fulfill() }, becameAvailable: { refreshes += 1 })
+        controller.install(); await fulfillment(of: [started], timeout: 3)
+        await packages.finishSuccessfully(); await fulfillment(of: [opened], timeout: 3)
+        XCTAssertEqual(controller.state, .awaitingInstaller); XCTAssertFalse(controller.canCancel)
+        controller.cancel(); await controller.refreshAvailability()
+        XCTAssertEqual(controller.state, .awaitingInstaller); XCTAssertEqual(refreshes, 0)
+        let validations = await packages.validations; XCTAssertEqual(validations, 1)
+        let discards = await packages.discards; XCTAssertEqual(discards, 0)
+    }
+    @MainActor func testControllerRefusesUnusableHomebrewWithoutReinstallation() async throws {
+        let (defaults, name) = isolatedDefaults(); defer { defaults.removePersistentDomain(forName: name) }
+        let checker = HomebrewTestChecker(); await checker.configure(.unusable(executable: root, reason: "Probe failed"))
+        let packages = HomebrewTestPackages()
+        let controller = HomebrewSetupController(checker: checker, packages: packages, defaults: defaults, openInstaller: { _ in XCTFail() }, becameAvailable: {})
+        await controller.refreshAvailability(); controller.install()
+        XCTAssertFalse(controller.canInstall)
+        guard case .failed = controller.state else { return XCTFail("An unusable installation needs its own error") }
+        let count = await packages.preparations; XCTAssertEqual(count, 0)
+    }
+    @MainActor func testOpenFailureDiscardsPackageAndOffersRetry() async throws {
+        let (defaults, name) = isolatedDefaults(); defer { defaults.removePersistentDomain(forName: name) }
+        let started = expectation(description: "Preparation"), discarded = expectation(description: "Refused handoff cleaned")
+        let packages = HomebrewTestPackages(started: { _ in started.fulfill() }, discarded: { discarded.fulfill() })
+        let controller = HomebrewSetupController(checker: HomebrewTestChecker(), packages: packages, defaults: defaults, openInstaller: { _ in throw CocoaError(.fileReadNoPermission) }, becameAvailable: {})
+        controller.install(); await fulfillment(of: [started], timeout: 3)
+        await packages.finishSuccessfully(); await fulfillment(of: [discarded], timeout: 3)
+        guard case .failed = controller.state else { return XCTFail("Handoff failure remains visible") }
+        XCTAssertTrue(controller.canInstall)
+    }
+    @MainActor func testHiddenSuggestionPersistsAndCanBeRestored() async throws {
+        let (defaults, name) = isolatedDefaults(); defer { defaults.removePersistentDomain(forName: name) }
+        func make() -> HomebrewSetupController { HomebrewSetupController(checker: HomebrewTestChecker(), packages: HomebrewTestPackages(), defaults: defaults, openInstaller: { _ in XCTFail() }, becameAvailable: {}) }
+        let controller = make(); XCTAssertFalse(controller.suggestionHidden)
+        controller.setSuggestionHidden(true)
+        let relaunched = make(); XCTAssertTrue(relaunched.suggestionHidden)
+        await relaunched.refreshAvailability(); XCTAssertEqual(relaunched.state, .missing)
+        relaunched.setSuggestionHidden(false); XCTAssertFalse(defaults.bool(forKey: "HomebrewSuggestionHidden"))
+    }
+}

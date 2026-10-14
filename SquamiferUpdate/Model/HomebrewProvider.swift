@@ -144,6 +144,8 @@ actor HomebrewProvider {
         cached = (Date(), result.0, result.1, result.2)
         return result
     }
+    func invalidateInventory() { cached = nil }
+
     func plan(for app: App.Bundle) async throws -> HomebrewPlan? {
         let (executable, room, casks) = try await snapshot()
         let matches = casks.filter { $0.owns(app, caskroom: room) }
