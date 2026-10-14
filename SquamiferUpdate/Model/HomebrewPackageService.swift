@@ -164,9 +164,12 @@ actor HomebrewPackageService: HomebrewPackagePreparing {
             String(decoding: result.stdout + result.stderr, as: UTF8.self).split(separator: "\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         }
         let signed = lines(signature), assessed = lines(assessment)
+        if status.exitStatus == 0, lines(status) == ["assessments disabled"] { throw HomebrewSetupError.assessmentDisabled }
+        let trustedSignature = signed.contains("Status: signed by a certificate trusted by macOS") ||
+            (signed.contains("Status: signed by a developer certificate issued by Apple for distribution") && signed.contains("Notarization: trusted by the Apple notary service"))
         guard signature.exitStatus == 0, assessment.exitStatus == 0, status.exitStatus == 0,
               lines(status) == ["assessments enabled"],
-              signed.contains("Status: signed by a certificate trusted by macOS"),
+              trustedSignature,
               signed.contains(where: { $0.hasPrefix("1. Developer ID Installer: ") }),
               signed.contains(where: { $0.hasSuffix("Developer ID Certification Authority") }),
               signed.contains(where: { $0.hasSuffix("Apple Root CA") }),

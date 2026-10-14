@@ -412,3 +412,4 @@
 "BrewSetupVersionFailed" = "Homebrew a été détecté, mais la vérification de son fonctionnement a échoué. Consultez la documentation officielle, puis revérifiez.";
 "BrewSetupOpenFailed" = "L’installeur macOS n’a pas pu être ouvert. Réessayez ou consultez la documentation officielle.";
 "BrewSetupNetworkFailed" = "La préparation de Homebrew a échoué. Vérifiez votre connexion et réessayez. La documentation officielle propose aussi les étapes d’installation.";
+"BrewSetupAssessmentDisabled" = "L’évaluation de sécurité des installations est désactivée dans macOS. Ce paquet reste fermé. Réactivez cette protection dans macOS, puis réessayez.";

@@ -31,12 +31,13 @@ protocol HomebrewPackagePreparing: Sendable {
 }
 
 enum HomebrewSetupError: LocalizedError {
-    case invalidRelease, invalidDownload, invalidPackage, untrustedPackage
+    case invalidRelease, invalidDownload, invalidPackage, untrustedPackage, assessmentDisabled
     var errorDescription: String? {
         switch self {
         case .invalidRelease: return NSLocalizedString("BrewSetupInvalidRelease", comment: "Invalid official Homebrew release")
         case .invalidDownload: return NSLocalizedString("BrewSetupInvalidDownload", comment: "Incomplete or invalid package download")
         case .invalidPackage: return NSLocalizedString("BrewSetupInvalidPackage", comment: "Package integrity or ownership changed")
+        case .assessmentDisabled: return NSLocalizedString("BrewSetupAssessmentDisabled", comment: "macOS installation assessment is disabled")
         case .untrustedPackage: return NSLocalizedString("BrewSetupUntrustedPackage", comment: "macOS could not verify the installer")
         }
     }

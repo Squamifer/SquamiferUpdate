@@ -183,7 +183,10 @@ import AppKit
     override func render() {
         heading.stringValue = brewText("BrewSetupTitle")
         message.stringValue = brewText("BrewSetupPrepareBody")
-        progress.isHidden = false; progress.isIndeterminate = true; bytes.isHidden = true
+        progress.isHidden = false; bytes.isHidden = true
+        let indeterminate: Bool
+        if case .downloading(_, let total) = setup.state, let total, total > 0 { indeterminate = false } else { indeterminate = true }
+        if progress.isIndeterminate != indeterminate { progress.isIndeterminate = indeterminate }
         primary.isHidden = true; primary.isEnabled = true; primary.title = brewText("BrewSetupRecheck")
         cancel.isHidden = !setup.canCancel; close.isHidden = setup.canCancel; retry.isHidden = true
         switch setup.state {
@@ -193,7 +196,7 @@ import AppKit
         case .preparing: break
         case .downloading(let received, let total):
             heading.stringValue = brewText("BrewSetupDownloading")
-            if let total, total > 0 { progress.isIndeterminate = false; progress.maxValue = Double(total); progress.doubleValue = Double(received) }
+            if let total, total > 0 { progress.maxValue = Double(total); progress.doubleValue = Double(received) }
             bytes.isHidden = false
             let formatter = ByteCountFormatter(); formatter.countStyle = .file
             bytes.stringValue = formatter.string(fromByteCount: received) + (total.map { " / " + formatter.string(fromByteCount: $0) } ?? "")

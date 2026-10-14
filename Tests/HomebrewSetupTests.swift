@@ -472,8 +472,34 @@ extension HomebrewSetupTests {
         let changed = expectation(forNotification: HomebrewSetupController.didChange, object: setup) { _ in setup.state == .downloading(received: 25, total: 100) }
         await packages.emit(.downloading(received: 25, total: 100)); await fulfillment(of: [changed], timeout: 3)
         XCTAssertFalse(progress.isIndeterminate); XCTAssertEqual(progress.doubleValue, 25); XCTAssertEqual(progress.maxValue, 100)
+        let modes = HomebrewProgressModes()
+        let observation = progress.observe(\.isIndeterminate, options: [.new]) { indicator, _ in modes.record(indicator.isIndeterminate) }
+        defer { observation.invalidate() }
+        let advanced = expectation(forNotification: HomebrewSetupController.didChange, object: setup) { _ in setup.state == .downloading(received: 50, total: 100) }
+        await packages.emit(.downloading(received: 50, total: 100)); await fulfillment(of: [advanced], timeout: 3)
+        XCTAssertFalse(modes.values.contains(true), "A byte update must not restart indeterminate animation")
         await packages.finishSuccessfully(); await fulfillment(of: [opened], timeout: 3)
         XCTAssertTrue(cancel.isHidden); XCTAssertTrue(progress.isHidden)
         let primary: NSButton = try control("homebrew.primary", in: sheet.view); XCTAssertFalse(primary.isHidden)
     }
+}
+
+extension HomebrewSetupTests {
+    func testMacOS27SignatureFormatAndDisabledAssessmentRemainDistinct() throws {
+        func result(_ text: String) -> CommandResult { CommandResult(stdout: Data(text.utf8), stderr: Data(), exitStatus: 0) }
+        let signature = result("Status: signed by a developer certificate issued by Apple for distribution\nNotarization: trusted by the Apple notary service\nCertificate Chain:\n1. Developer ID Installer: Patrick Linnane (927JGANW46)\n2. Developer ID Certification Authority\n3. Apple Root CA\n")
+        let assessment = result("/fixture/Homebrew.pkg: accepted\nsource=Notarized Developer ID\norigin=Developer ID Installer: Patrick Linnane (927JGANW46)\n")
+        XCTAssertNoThrow(try HomebrewPackageService.validateTrust(signature: signature, assessment: assessment, status: result("assessments enabled\n")))
+        do {
+            try HomebrewPackageService.validateTrust(signature: signature, assessment: result("/fixture: accepted\nsource=Notarized Developer ID\noverride=security disabled\n"), status: result("assessments disabled\n"))
+            XCTFail("A security-disabled override cannot approve an installer")
+        } catch HomebrewSetupError.assessmentDisabled {} catch { XCTFail("Disabled validation must have an actionable reason: \(error)") }
+    }
+}
+
+private final class HomebrewProgressModes: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: [Bool] = []
+    var values: [Bool] { lock.withLock { storage } }
+    func record(_ value: Bool) { lock.withLock { storage.append(value) } }
 }
