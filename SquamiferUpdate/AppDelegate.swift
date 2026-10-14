@@ -15,6 +15,7 @@ import os
 @MainActor class AppDelegate: NSObject, NSApplicationDelegate {
     private var selfUpdater: SelfUpdateController?
     private var activity: BackgroundActivityController?
+    private var homebrewSetup: HomebrewSetupController?
     private var mainController: MainWindowController?
     #if DEBUG
     private var previewController: NSWindowController?
@@ -25,6 +26,8 @@ import os
         GeneralSettingsViewController.applyAppearance()
         mainController = NSApp.windows.compactMap { $0.windowController as? MainWindowController }.first
         if NSClassFromString("XCTestCase") == nil && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            homebrewSetup = .shared
+            homebrewSetup?.start()
             activity = BackgroundActivityController()
             activity?.showWindow = { [weak self] in self?.showMainWindow() }
             activity?.showSettings = { [weak self] in self?.showMainWindow(); self?.mainController?.showSettings(nil) }
@@ -81,7 +84,10 @@ import os
         mainController?.showWindow(nil)
         mainController?.window?.makeKeyAndOrderFront(nil)
     }
-    func applicationDidBecomeActive(_ notification: Notification) { UpdateCheckCoordinator.shared.applicationDidBecomeActive() }
+    func applicationDidBecomeActive(_ notification: Notification) {
+        UpdateCheckCoordinator.shared.applicationDidBecomeActive()
+        Task { await homebrewSetup?.refreshAvailability() }
+    }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag { showMainWindow() }; return true
     }

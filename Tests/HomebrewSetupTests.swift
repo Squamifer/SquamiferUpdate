@@ -397,3 +397,75 @@ extension HomebrewSetupTests {
         relaunched.setSuggestionHidden(false); XCTAssertFalse(defaults.bool(forKey: "HomebrewSuggestionHidden"))
     }
 }
+
+private final class HomebrewFixtureTable: NSObject, NSTableViewDataSource {
+    func numberOfRows(in tableView: NSTableView) -> Int { 2 }
+}
+extension HomebrewSetupTests {
+    @MainActor func control<T: NSView>(_ identifier: String, in view: NSView, as type: T.Type = T.self) throws -> T {
+        if view.identifier?.rawValue == identifier, let result = view as? T { return result }
+        for child in view.subviews + ((view as? NSStackView)?.detachedViews ?? []) {
+            if let found: T = try? control(identifier, in: child, as: type) { return found }
+        }
+        throw XCTUnwrapError(identifier: identifier)
+    }
+    private struct XCTUnwrapError: Error { let identifier: String }
+    @MainActor func testNativeRootKeepsBothPanelsAndSelectionAtMinimumAndNormalSizes() async throws {
+        let (defaults, name) = isolatedDefaults(); defer { defaults.removePersistentDomain(forName: name) }
+        let checker = HomebrewTestChecker()
+        let setup = HomebrewSetupController(checker: checker, packages: HomebrewTestPackages(), defaults: defaults, openInstaller: { _ in XCTFail() }, becameAvailable: {})
+        let table = NSTableView(), dataSource = HomebrewFixtureTable(); table.dataSource = dataSource
+        table.addTableColumn(NSTableColumn(identifier: .init("fixture"))); table.reloadData(); table.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
+        let list = NSViewController(); list.view = table
+        let detail = NSViewController(); detail.view = NSView()
+        let split = NSSplitViewController()
+        let left = NSSplitViewItem(sidebarWithViewController: list); left.minimumThickness = 300
+        let right = NSSplitViewItem(viewController: detail); right.minimumThickness = 440
+        split.addSplitViewItem(left); split.addSplitViewItem(right)
+        let root = HomebrewSetupRootViewController(split: split, setup: setup)
+        let window = NSWindow(contentViewController: root); defer { window.orderOut(nil) }
+        await setup.refreshAvailability()
+        for size in [NSSize(width: 820, height: 540), NSSize(width: 960, height: 660)] {
+            window.setContentSize(size); root.view.layoutSubtreeIfNeeded(); split.splitView.setPosition(330, ofDividerAt: 0); root.view.layoutSubtreeIfNeeded()
+            let banner: NSView = try control("homebrew.banner", in: root.view)
+            XCTAssertFalse(banner.isHidden); XCTAssertGreaterThan(banner.frame.height, 40); XCTAssertLessThan(banner.frame.height, 140)
+            let install: NSButton = try control("homebrew.install", in: root.view)
+            XCTAssertTrue(install.isEnabled); XCTAssertGreaterThan(install.frame.width, 80)
+            XCTAssertGreaterThanOrEqual(list.view.frame.width, 300); XCTAssertGreaterThanOrEqual(detail.view.frame.width, 440)
+            XCTAssertTrue(root.split === split); XCTAssertTrue(split.splitViewItems[0].viewController === list); XCTAssertTrue(split.splitViewItems[1].viewController === detail)
+            XCTAssertEqual(table.selectedRow, 1)
+        }
+        setup.setSuggestionHidden(true); root.view.layoutSubtreeIfNeeded()
+        let banner: NSView = try control("homebrew.banner", in: root.view); XCTAssertTrue(banner.isHidden)
+        setup.setSuggestionHidden(false); XCTAssertFalse(banner.isHidden); XCTAssertEqual(table.selectedRow, 1)
+        await checker.configure(.ready(executable: URL(fileURLWithPath: "/fixture/brew"), version: "7.0.9")); await setup.refreshAvailability()
+        XCTAssertTrue(banner.isHidden)
+    }
+    @MainActor func testSettingsRestoreSuggestionWithoutDisablingDetection() async throws {
+        let (defaults, name) = isolatedDefaults(); defer { defaults.removePersistentDomain(forName: name) }
+        let setup = HomebrewSetupController(checker: HomebrewTestChecker(), packages: HomebrewTestPackages(), defaults: defaults, openInstaller: { _ in XCTFail() }, becameAvailable: {})
+        setup.setSuggestionHidden(true); await setup.refreshAvailability()
+        let settings = HomebrewSettingsViewController(setup: setup); _ = settings.view
+        let suggestion: NSButton = try control("homebrew.suggestion", in: settings.view)
+        XCTAssertEqual(suggestion.state, .off); suggestion.performClick(nil)
+        XCTAssertFalse(setup.suggestionHidden); XCTAssertTrue(setup.showSuggestion)
+        let configure: NSButton = try control("homebrew.configure", in: settings.view); XCTAssertTrue(configure.isEnabled)
+    }
+    @MainActor func testProgressUsesRealBytesAndOffersCancellationOnlyBeforeHandoff() async throws {
+        let (defaults, name) = isolatedDefaults(); defer { defaults.removePersistentDomain(forName: name) }
+        let started = expectation(description: "Preparing"), opened = expectation(description: "Handed off")
+        let packages = HomebrewTestPackages(started: { _ in started.fulfill() })
+        let setup = HomebrewSetupController(checker: HomebrewTestChecker(), packages: packages, defaults: defaults, openInstaller: { _ in opened.fulfill() }, becameAvailable: {})
+        let sheet = HomebrewSetupViewController(setup: setup); _ = sheet.view
+        setup.install(); await fulfillment(of: [started], timeout: 3)
+        let progress: NSProgressIndicator = try control("homebrew.progress", in: sheet.view)
+        let cancel: NSButton = try control("homebrew.cancel", in: sheet.view)
+        XCTAssertTrue(progress.isIndeterminate); XCTAssertFalse(cancel.isHidden)
+        let changed = expectation(forNotification: HomebrewSetupController.didChange, object: setup) { _ in setup.state == .downloading(received: 25, total: 100) }
+        await packages.emit(.downloading(received: 25, total: 100)); await fulfillment(of: [changed], timeout: 3)
+        XCTAssertFalse(progress.isIndeterminate); XCTAssertEqual(progress.doubleValue, 25); XCTAssertEqual(progress.maxValue, 100)
+        await packages.finishSuccessfully(); await fulfillment(of: [opened], timeout: 3)
+        XCTAssertTrue(cancel.isHidden); XCTAssertTrue(progress.isHidden)
+        let primary: NSButton = try control("homebrew.primary", in: sheet.view); XCTAssertFalse(primary.isHidden)
+    }
+}

@@ -42,6 +42,10 @@ class SettingsTabViewController: NSTabViewController {
         checks.label = NSLocalizedString("ChecksTab", comment: "Checks settings")
         checks.image = NSImage(systemSymbolName: "arrow.clockwise.circle", accessibilityDescription: nil)
         addTabViewItem(checks)
+        let homebrew = NSTabViewItem(viewController: HomebrewSettingsViewController(setup: .shared))
+        homebrew.label = "Homebrew"
+        homebrew.image = NSImage(systemSymbolName: "shippingbox", accessibilityDescription: nil)
+        addTabViewItem(homebrew)
     }
 	
 	// MARK: - View Lifecycle

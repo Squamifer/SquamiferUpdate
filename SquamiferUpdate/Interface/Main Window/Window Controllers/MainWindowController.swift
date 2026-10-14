@@ -16,7 +16,9 @@ import Cocoa
 class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDelegate, UpdateCheckProgressReporting {
     private var historyWindowController: NSWindowController?
     private var needsInitialSplit = false
-    var mainSplitViewController: NSSplitViewController? { contentViewController as? NSSplitViewController }
+    var mainSplitViewController: NSSplitViewController? {
+        (contentViewController as? HomebrewSetupRootViewController)?.split ?? (contentViewController as? NSSplitViewController)
+    }
     private var inventory: [App] = []
     private var settingsController: NSWindowController?
     private var queueObserver: NSObjectProtocol?
@@ -28,7 +30,7 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
     
     /// The list view holding the apps
     lazy var listViewController : UpdateTableViewController = {
-		let splitViewController = self.contentViewController as? NSSplitViewController
+		let splitViewController = self.mainSplitViewController
         guard let firstItem = splitViewController?.splitViewItems[0], let controller = firstItem.viewController as? UpdateTableViewController else {
                 return UpdateTableViewController()
         }
@@ -41,7 +43,7 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
     
     /// The detail view controller holding the release notes
     lazy var releaseNotesViewController : ReleaseNotesViewController = {
-        guard let splitViewController = self.contentViewController as? NSSplitViewController,
+        guard let splitViewController = self.mainSplitViewController,
             let secondItem = splitViewController.splitViewItems[1].viewController as? ReleaseNotesViewController else {
                 return ReleaseNotesViewController()
         }
@@ -87,6 +89,7 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
         _ = listViewController.view
         _ = releaseNotesViewController.view
         listViewController.releaseNotesViewController = releaseNotesViewController
+        contentViewController = HomebrewSetupRootViewController(split: split, setup: .shared)
         let toolbar = NSToolbar(identifier: "fr.squamifer.Update.macOS27.toolbar")
         toolbar.delegate = self; toolbar.displayMode = .iconOnly
         window.toolbar = toolbar
@@ -322,7 +325,7 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
     // MARK: - Private Methods
     	
     private func showReleaseNotes(_ show: Bool, animated: Bool) {
-        guard let splitViewController = self.contentViewController as? NSSplitViewController else {
+        guard let splitViewController = self.mainSplitViewController else {
             return
         }
         
