@@ -160,6 +160,46 @@ final class V11Tests: XCTestCase {
         XCTAssertTrue(UpdateCheckCoordinator.requiresRepository(for: [bundle(source: .none)]))
         XCTAssertFalse(UpdateCheckCoordinator.requiresRepository(for: [bundle(source: .sparkle), bundle(source: .appStore)]))
     }
+    func testProviderReadinessRechecksActiveBundlesOnceAfterTheirBatch() async throws {
+        let store = AppDataStore(defaults: defaults)
+        let candidate = bundle(identifier: "fr.fixture.candidate")
+        let blocker = App.Bundle(version: Version(versionNumber: "1", buildNumber: nil), name: "Blocker", bundleIdentifier: "fr.fixture.blocker", fileURL: root.appendingPathComponent("Blocker.app"), source: .sparkle)
+        _ = store.set(appBundles: [candidate, blocker])
+        let checkedUnavailable = expectation(description: "Candidate checked before provider readiness")
+        let holdingBatch = expectation(description: "Other operation keeps original batch active")
+        let finishedBatches = expectation(description: "Original and follow-up batches finished")
+        finishedBatches.expectedFulfillmentCount = 2
+        let fixture = ProviderRefreshFixture()
+        defer { fixture.release.signal() }
+        let coordinator = UpdateCheckCoordinator(dataStore: store) { bundle, _, completion in
+            BlockOperation {
+                let attempt = fixture.record(bundle.identifier)
+                if bundle.identifier == blocker.identifier && attempt == 1 {
+                    holdingBatch.fulfill()
+                    guard fixture.release.wait(timeout: .now() + 5) == .success else { XCTFail("Fixture batch was not released"); return }
+                }
+                let action: App.Update.Action = attempt == 1 ? .checkOnly : .builtIn { _ in XCTFail("Never update a real application") }
+                completion(.success(App.Update(app: bundle, remoteVersion: Version(versionNumber: "2", buildNumber: nil), minimumOSVersion: nil, source: bundle.source, date: nil, releaseNotes: nil, updateAction: action)))
+                if bundle.identifier == candidate.identifier && attempt == 1 { checkedUnavailable.fulfill() }
+            }
+        }
+        let observer = NotificationCenter.default.addObserver(forName: UpdateCheckCoordinator.didFinish, object: nil, queue: .main) { note in
+            if let checked = note.object as? UpdateCheckCoordinator, checked === coordinator { finishedBatches.fulfill() }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        coordinator.runUpdateCheck(on: [candidate, blocker])
+        await fulfillment(of: [checkedUnavailable, holdingBatch], timeout: 3)
+        XCTAssertFalse(try XCTUnwrap(store.snapshot.first { $0.identifier == candidate.identifier }).usesBuiltInUpdater)
+        coordinator.runUpdateCheck(on: [candidate, blocker]) // Ordinary duplicates remain coalesced.
+        coordinator.providerCapabilitiesDidChange()
+        coordinator.providerCapabilitiesDidChange() // Repeated readiness requests share one follow-up.
+        XCTAssertEqual(fixture.count(candidate.identifier), 1)
+        fixture.release.signal()
+        await fulfillment(of: [finishedBatches], timeout: 3)
+        XCTAssertEqual(fixture.count(candidate.identifier), 2)
+        XCTAssertEqual(fixture.count(blocker.identifier), 2)
+        XCTAssertTrue(try XCTUnwrap(store.snapshot.first { $0.identifier == candidate.identifier }).usesBuiltInUpdater)
+    }
     func testCachedHomebrewResultPreservesResolvedSource() throws {
         let original = bundle(source: .none), cache = CheckResultCache(url: root.appendingPathComponent("results.json"))
         let result = App.Update(app: original, remoteVersion: Version(versionNumber: "2", buildNumber: nil), minimumOSVersion: nil, source: .homebrew, date: nil, releaseNotes: nil, updateAction: .checkOnly)
@@ -192,4 +232,12 @@ final class V11Tests: XCTestCase {
         XCTAssertTrue(ledger.newUpdates(in: [app]).isEmpty)
     }
 
+}
+
+private final class ProviderRefreshFixture: @unchecked Sendable {
+    let release = DispatchSemaphore(value: 0)
+    private let lock = NSLock()
+    private var counts: [URL: Int] = [:]
+    func record(_ url: URL) -> Int { lock.withLock { counts[url, default: 0] += 1; return counts[url]! } }
+    func count(_ url: URL) -> Int { lock.withLock { counts[url, default: 0] } }
 }

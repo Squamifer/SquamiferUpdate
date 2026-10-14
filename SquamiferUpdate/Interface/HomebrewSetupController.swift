@@ -23,7 +23,7 @@ enum HomebrewSetupState: Equatable {
             }
         }, becameAvailable: {
             await HomebrewProvider.shared.invalidateInventory()
-            UpdateCheckCoordinator.shared.run()
+            UpdateCheckCoordinator.shared.providerCapabilitiesDidChange()
         })
 
     private let checker: any HomebrewAvailabilityChecking

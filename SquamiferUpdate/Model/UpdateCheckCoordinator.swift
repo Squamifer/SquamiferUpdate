@@ -60,7 +60,12 @@ class UpdateCheckCoordinator {
     var apps: [App] { dataStore.snapshot }
     func snooze(_ app: App, until: Date?) { dataStore.snooze(app, until: until) }
     func refreshTimeSensitiveState() { dataStore.refreshTimeSensitiveState() }
-    init() {
+    typealias OperationFactory = (App.Bundle, UpdateRepository?, @escaping UpdateCheckerOperation.UpdateCheckerCompletionBlock) -> Operation?
+    private let operationFactory: OperationFactory
+    init(dataStore: AppDataStore = AppDataStore(cache: .production()), operationFactory: @escaping OperationFactory = { bundle, repository, completion in
+        UpdateCheckCoordinator.operation(forChecking: bundle, repository: repository, completion: completion)
+    }) {
+        self.dataStore = dataStore; self.operationFactory = operationFactory
         installationObserver = NotificationCenter.default.addObserver(forName: .squamiferDidValidateInstallation, object: nil, queue: nil) { [weak self] notification in
             guard let self, let bundle = notification.object as? App.Bundle else { return }
             self.dataStore.refresh(bundle)
@@ -109,7 +114,7 @@ class UpdateCheckCoordinator {
 	}()
 	
 	/// The data store updated apps should be passed to
-	private let dataStore = AppDataStore(cache: .production())
+	private let dataStore: AppDataStore
 
     // Keep progress lifecycles ordered when a scan, refresh and post-install check overlap.
     private let checkBatchQueue = DispatchQueue(label: "fr.squamifer.Update.check-batches", qos: .utility)
@@ -143,12 +148,17 @@ class UpdateCheckCoordinator {
 	}
 	
 
+    /// Re-evaluate known applications when a provider becomes available.
+    func providerCapabilitiesDidChange() {
+        runUpdateCheck(on: dataStore.snapshot.map(\.bundle), fullCheck: true, recheckActiveBundles: true)
+    }
+
     /// Coalesce duplicate refreshes without blocking the scheduler or starting overlapping scans.
-    private func runUpdateCheck(on bundles: [App.Bundle], fullCheck: Bool = false) {
+    func runUpdateCheck(on bundles: [App.Bundle], fullCheck: Bool = false, recheckActiveBundles: Bool = false) {
         checkBatchQueue.async {
             self.pendingFullCheck = self.pendingFullCheck || fullCheck
             for bundle in bundles {
-                if let active = self.activeBundles[bundle.identifier], active == bundle,
+                if !recheckActiveBundles, let active = self.activeBundles[bundle.identifier], active == bundle,
                    active.modificationDate == bundle.modificationDate, active.bundleIdentifier == bundle.bundleIdentifier, active.source == bundle.source { continue }
                 self.pendingBundles[bundle.identifier] = bundle
             }
@@ -169,7 +179,7 @@ class UpdateCheckCoordinator {
         let start = Date()
         let repository = Self.requiresRepository(for: bundles) ? UpdateRepository.newRepository() : nil
         let operations = bundles.compactMap { bundle in
-            Self.operation(forChecking: bundle, repository: repository) { result in self.didCheck(bundle, result) }
+            self.operationFactory(bundle, repository) { result in self.didCheck(bundle, result) }
         }
         DispatchQueue.main.async {
             self.progressDelegate?.updateCheckerDidStartScanningForApps(self)
