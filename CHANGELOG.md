@@ -2,6 +2,11 @@
 
 ## Unreleased — local refinements
 
+- Detect functional, missing and unusable Homebrew installations; offer a dismissible native banner and a dedicated settings tab.
+- Prepare the official Homebrew installer on request, with bounded streaming, SHA-256, Apple installer signature and notarization verification, cancellation and pre-open revalidation.
+- Support verified setup with Gatekeeper disabled or All Sources, without changing system security settings; active Gatekeeper additionally requires its normal approval.
+- Hand off to macOS Installer for administrator authentication; refresh existing managed-app capabilities only after Homebrew actually works. No new-application catalogue or automatic adoption is added.
+
 - Search local operations by application, identifier, provider, version or result, with case/accent-insensitive matching.
 - “Needs attention” isolates failed and interrupted operations; intentional cancellation and external handoffs remain distinct.
 - Scrollable, selectable operation details put errors first and redact legacy diagnostic text again before display.

@@ -16,6 +16,12 @@ Implemented on 2026-09-22: search, an attention filter, scrollable error details
 
 Implemented on 2026-09-22: a local preview before copying or saving a diagnostic, optional inventory/history details, and explicit cached/check/snooze states. Every output uses the same snapshot. Validation evidence: [diagnostic preview](DIAGNOSTIC_PREVIEW.md).
 
+## Small next phase — Homebrew setup (local, unreleased)
+
+Implemented on 2026-10-14: functional local detection, dismissible banner, Homebrew settings, official package preparation, cancellation, independent Apple signature/notarization checks and native Installer handoff. Gatekeeper disabled/All Sources is supported by explicit user request, without changing OS settings. Only already managed compatible applications are eligible for subsequent updates.
+
+198 tests pass. The official 7.0.9 package was downloaded, verified and opened in macOS Installer on this Mac. The administrator installation and real post-install availability/inventory transition remain a distinct human trial. See [Homebrew setup validation](HOMEBREW_SETUP_VALIDATION.md).
+
 ## Remaining validation and future work
 
 - Developer ID and notarization require the creator's future paid Apple Developer membership. No such identity is currently available.
