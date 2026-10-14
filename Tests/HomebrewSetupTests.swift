@@ -199,15 +199,15 @@ extension HomebrewSetupTests {
         await assertThrows { _ = try await service.prepare(progress: { _ in }) }
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("cache").path), [])
     }
-    func testSystemTrustPolicyRejectsOverridesDisabledAssessmentAndUnknownOutput() throws {
+    func testSystemTrustPolicyRequiresIndependentTrustAndNormalEnabledAssessment() throws {
         func result(_ value: String, code: Int32 = 0) -> CommandResult { CommandResult(stdout: Data(value.utf8), stderr: Data(), exitStatus: code) }
-        let signature = result("Status: signed by a certificate trusted by macOS\nCertificate Chain:\n 1. Developer ID Installer: Homebrew (ABCDEFGHIJ)\n 2. Developer ID Certification Authority\n 3. Apple Root CA\n")
+        let signature = result("Status: signed by a certificate trusted by macOS\nNotarization: trusted by the Apple notary service\nCertificate Chain:\n 1. Developer ID Installer: Homebrew (ABCDEFGHIJ)\n 2. Developer ID Certification Authority\n 3. Apple Root CA\n")
         let accepted = result("/fixture/Homebrew.pkg: accepted\nsource=Notarized Developer ID\norigin=Developer ID Installer: Homebrew (ABCDEFGHIJ)\n")
         XCTAssertNoThrow(try HomebrewPackageService.validateTrust(signature: signature, assessment: accepted, status: result("assessments enabled\n")))
         for output in ["accepted\nsource=local override", "/fixture: accepted\nsource=Developer ID", "/fixture: accepted\nsource=Notarized Developer ID\norigin=other", "", "assessments disabled"] {
             XCTAssertThrowsError(try HomebrewPackageService.validateTrust(signature: signature, assessment: result(output), status: result("assessments enabled\n")))
         }
-        XCTAssertThrowsError(try HomebrewPackageService.validateTrust(signature: signature, assessment: accepted, status: result("assessments disabled\n")))
+        XCTAssertNoThrow(try HomebrewPackageService.validateTrust(signature: signature, assessment: accepted, status: result("assessments disabled\n")))
         XCTAssertThrowsError(try HomebrewPackageService.validateTrust(signature: result("unsigned"), assessment: accepted, status: result("assessments enabled\n")))
         XCTAssertThrowsError(try HomebrewPackageService.validateTrust(signature: signature, assessment: result("accepted", code: 1), status: result("assessments enabled\n")))
     }
@@ -478,6 +478,10 @@ extension HomebrewSetupTests {
         let advanced = expectation(forNotification: HomebrewSetupController.didChange, object: setup) { _ in setup.state == .downloading(received: 50, total: 100) }
         await packages.emit(.downloading(received: 50, total: 100)); await fulfillment(of: [advanced], timeout: 3)
         XCTAssertFalse(modes.values.contains(true), "A byte update must not restart indeterminate animation")
+        let large = expectation(forNotification: HomebrewSetupController.didChange, object: setup) { _ in setup.state == .downloading(received: 25_000_000, total: 100_000_000) }
+        await packages.emit(.downloading(received: 25_000_000, total: 100_000_000)); await fulfillment(of: [large], timeout: 3)
+        XCTAssertEqual(progress.maxValue, 100, "Use the native percentage range for large packages")
+        XCTAssertEqual(progress.doubleValue, 25)
         await packages.finishSuccessfully(); await fulfillment(of: [opened], timeout: 3)
         XCTAssertTrue(cancel.isHidden); XCTAssertTrue(progress.isHidden)
         let primary: NSButton = try control("homebrew.primary", in: sheet.view); XCTAssertFalse(primary.isHidden)
@@ -485,15 +489,21 @@ extension HomebrewSetupTests {
 }
 
 extension HomebrewSetupTests {
-    func testMacOS27SignatureFormatAndDisabledAssessmentRemainDistinct() throws {
+    func testMacOS27SignatureFormatSupportsDisabledGatekeeperWithIndependentTrust() throws {
         func result(_ text: String) -> CommandResult { CommandResult(stdout: Data(text.utf8), stderr: Data(), exitStatus: 0) }
         let signature = result("Status: signed by a developer certificate issued by Apple for distribution\nNotarization: trusted by the Apple notary service\nCertificate Chain:\n1. Developer ID Installer: Patrick Linnane (927JGANW46)\n2. Developer ID Certification Authority\n3. Apple Root CA\n")
         let assessment = result("/fixture/Homebrew.pkg: accepted\nsource=Notarized Developer ID\norigin=Developer ID Installer: Patrick Linnane (927JGANW46)\n")
         XCTAssertNoThrow(try HomebrewPackageService.validateTrust(signature: signature, assessment: assessment, status: result("assessments enabled\n")))
-        do {
-            try HomebrewPackageService.validateTrust(signature: signature, assessment: result("/fixture: accepted\nsource=Notarized Developer ID\noverride=security disabled\n"), status: result("assessments disabled\n"))
-            XCTFail("A security-disabled override cannot approve an installer")
-        } catch HomebrewSetupError.assessmentDisabled {} catch { XCTFail("Disabled validation must have an actionable reason: \(error)") }
+        let disabled = result("assessments disabled\n")
+        let override = result("/fixture: accepted\nsource=Notarized Developer ID\noverride=security disabled\n")
+        XCTAssertNoThrow(try HomebrewPackageService.validateTrust(signature: signature, assessment: override, status: disabled))
+        XCTAssertNoThrow(try HomebrewPackageService.validateTrust(signature: signature, assessment: nil, status: disabled))
+        XCTAssertThrowsError(try HomebrewPackageService.validateTrust(signature: signature, assessment: nil, status: result("assessments enabled\n")))
+        XCTAssertThrowsError(try HomebrewPackageService.validateTrust(signature: signature, assessment: override, status: result("assessments enabled\n")))
+        for invalid in ["unsigned", "Status: revoked signature", String(decoding: signature.stdout, as: UTF8.self).replacingOccurrences(of: "Notarization: trusted by the Apple notary service", with: "Notarization: unknown")] {
+            XCTAssertThrowsError(try HomebrewPackageService.validateTrust(signature: result(invalid), assessment: override, status: disabled))
+        }
+        XCTAssertThrowsError(try HomebrewPackageService.validateTrust(signature: signature, assessment: override, status: result("unknown policy")))
     }
 }
 

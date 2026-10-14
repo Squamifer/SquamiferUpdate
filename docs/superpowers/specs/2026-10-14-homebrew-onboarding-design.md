@@ -4,6 +4,8 @@ Conception du 14 octobre 2026. Le parcours graphique a été validé par Squamif
 
 ## Objectif et périmètre
 
+Amendement explicitement demandé par Squamifer le 14 octobre : autoriser aussi le paquet vérifié lorsque Gatekeeper est désactivé ou réglé sur Toutes les sources. La signature Developer ID Installer et la notarisation doivent alors être reconnues indépendamment par pkgutil, avec le digest officiel. Un override spctl ne sert jamais de preuve. Si Gatekeeper est actif, son acceptation normale reste exigée. Aucun réglage système n’est modifié.
+
 Lorsque Homebrew est absent, Squamifer Update propose son installation et explique le bénéfice pour les mises à jour. L’application télécharge et vérifie le paquet officiel, puis ouvre l’installeur macOS. L’utilisateur termine les étapes et la validation administrateur dans cette interface système. Squamifer Update vérifie ensuite Homebrew et actualise les applications compatibles.
 
 Le parcours ne fournit pas de catalogue d’installation de nouvelles applications. Il ne rattache pas automatiquement les applications existantes à Homebrew et ne gère pas les outils en ligne de commande. Les mises à jour continuent d’utiliser les conditions d’éligibilité du fournisseur Homebrew existant : preuve locale de gestion, identité exacte, destination accessible, paquet compatible et validation du résultat.
@@ -40,7 +42,7 @@ La première version acceptée pour ce parcours est 7.0.4. Cette limite exclut l
 
 Les métadonnées sont limitées à 2 Mio et le paquet à 256 Mio. Le transfert écrit progressivement dans un fichier de cache privé ; le paquet complet n’est pas chargé en mémoire. Les réponses HTTP, la taille annoncée, la taille reçue et le digest sont contrôlés. Le téléchargement accepte uniquement HTTPS depuis le chemin de release correspondant exactement au dépôt, au tag et au nom d’asset attendus. Les redirections sont limitées aux hôtes GitHub nécessaires à cette distribution : `github.com`, `release-assets.githubusercontent.com` et `objects.githubusercontent.com`, avec au plus cinq redirections.
 
-Le digest lie les octets aux métadonnées de la release officielle. Une vérification indépendante exige une chaîne Developer ID Installer reconnue par Apple et une évaluation macOS valable pour l’installation du paquet. Une acceptation due à une protection désactivée ou à une dérogation locale ne constitue pas une preuve de validation. Si ces contrôles ne peuvent pas aboutir, le paquet n’est pas ouvert ; l’erreur reste visible avec un lien vers les instructions officielles.
+Le digest lie les octets aux métadonnées de la release officielle. Une vérification indépendante exige une chaîne Developer ID Installer reconnue par Apple et une notarisation déclarée fiable par pkgutil. Lorsque Gatekeeper est actif, une évaluation normale spctl pour l’installation est également exigée, sans dérogation locale. Lorsqu’il est désactivé ou sur Toutes les sources, la signature et la notarisation indépendantes, avec le digest officiel, autorisent l’ouverture. Une politique inconnue, une signature ou une notarisation invalide bloque l’ouverture ; l’erreur reste visible avec un lien vers les instructions officielles.
 
 La mise en quarantaine du téléchargement est conservée ou ajoutée normalement. Aucun réglage Gatekeeper, certificat, permission système ou attribut de quarantaine n’est désactivé. Le paquet est revalidé juste avant son ouverture. Le chemin temporaire est créé par l’application et ne provient ni d’une entrée utilisateur ni des métadonnées distantes.
 

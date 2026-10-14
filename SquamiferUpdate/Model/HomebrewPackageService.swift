@@ -156,24 +156,34 @@ actor HomebrewPackageService: HomebrewPackagePreparing {
         let env = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "LANG": "en_US.UTF-8", "LC_ALL": "C", "HOME": FileManager.default.homeDirectoryForCurrentUser.path]
         let status = try await CommandRunner().run(executable: URL(fileURLWithPath: "/usr/sbin/spctl"), arguments: ["--status"], environment: env, timeout: 10)
         let signature = try await CommandRunner().run(executable: URL(fileURLWithPath: "/usr/sbin/pkgutil"), arguments: ["--check-signature", url.path], environment: env, timeout: 60)
-        let assessment = try await CommandRunner().run(executable: URL(fileURLWithPath: "/usr/sbin/spctl"), arguments: ["--assess", "--type", "install", "--verbose=4", url.path], environment: env, timeout: 120)
+        let policy = String(decoding: status.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        let assessment: CommandResult?
+        if status.exitStatus == 0, policy == "assessments disabled" {
+            // The user permits this configuration. An override is not trust evidence: pkgutil must independently prove signature AND notarization.
+            assessment = nil
+        } else {
+            assessment = try await CommandRunner().run(executable: URL(fileURLWithPath: "/usr/sbin/spctl"), arguments: ["--assess", "--type", "install", "--verbose=4", url.path], environment: env, timeout: 120)
+        }
         try validateTrust(signature: signature, assessment: assessment, status: status)
     }
-    nonisolated static func validateTrust(signature: CommandResult, assessment: CommandResult, status: CommandResult) throws {
+    nonisolated static func validateTrust(signature: CommandResult, assessment: CommandResult?, status: CommandResult) throws {
         func lines(_ result: CommandResult) -> [String] {
             String(decoding: result.stdout + result.stderr, as: UTF8.self).split(separator: "\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         }
-        let signed = lines(signature), assessed = lines(assessment)
-        if status.exitStatus == 0, lines(status) == ["assessments disabled"] { throw HomebrewSetupError.assessmentDisabled }
+        let signed = lines(signature), policy = lines(status)
         let trustedSignature = signed.contains("Status: signed by a certificate trusted by macOS") ||
-            (signed.contains("Status: signed by a developer certificate issued by Apple for distribution") && signed.contains("Notarization: trusted by the Apple notary service"))
-        guard signature.exitStatus == 0, assessment.exitStatus == 0, status.exitStatus == 0,
-              lines(status) == ["assessments enabled"],
-              trustedSignature,
+            signed.contains("Status: signed by a developer certificate issued by Apple for distribution")
+        guard signature.exitStatus == 0, status.exitStatus == 0,
+              policy == ["assessments enabled"] || policy == ["assessments disabled"],
+              trustedSignature, signed.contains("Notarization: trusted by the Apple notary service"),
               signed.contains(where: { $0.hasPrefix("1. Developer ID Installer: ") }),
               signed.contains(where: { $0.hasSuffix("Developer ID Certification Authority") }),
-              signed.contains(where: { $0.hasSuffix("Apple Root CA") }),
-              assessed.first?.hasSuffix(": accepted") == true,
+              signed.contains(where: { $0.hasSuffix("Apple Root CA") }) else { throw HomebrewSetupError.untrustedPackage }
+        // Explicit product policy: the independently verified official package also works with Gatekeeper off / All Sources.
+        if policy == ["assessments disabled"] { return }
+        guard let assessment else { throw HomebrewSetupError.untrustedPackage }
+        let assessed = lines(assessment)
+        guard assessment.exitStatus == 0, assessed.first?.hasSuffix(": accepted") == true,
               assessed.contains("source=Notarized Developer ID"),
               assessed.contains(where: { $0.hasPrefix("origin=Developer ID Installer: ") }),
               !assessed.contains(where: { $0.localizedCaseInsensitiveContains("override") || $0.localizedCaseInsensitiveContains("disabled") }) else { throw HomebrewSetupError.untrustedPackage }

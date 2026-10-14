@@ -463,4 +463,3 @@
 "BrewSetupVersionFailed" = "Homebrew was found, but its version check failed. Consult the official documentation, then check again.";
 "BrewSetupOpenFailed" = "macOS Installer could not be opened. Try again or consult the official documentation.";
 "BrewSetupNetworkFailed" = "Homebrew preparation failed. Check your connection and try again. Installation steps are also available in the official documentation.";
-"BrewSetupAssessmentDisabled" = "Installation security assessment is disabled in macOS. This package remains closed. Re-enable this protection in macOS, then try again.";
