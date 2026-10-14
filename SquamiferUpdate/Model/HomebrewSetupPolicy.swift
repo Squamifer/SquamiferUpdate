@@ -27,6 +27,7 @@ enum HomebrewPackageProgress: Equatable, Sendable {
 protocol HomebrewPackagePreparing: Sendable {
     func prepare(progress: @escaping @Sendable (HomebrewPackageProgress) -> Void) async throws -> PreparedHomebrewPackage
     func validateForOpening(_ package: PreparedHomebrewPackage) async throws
+    func discard(_ package: PreparedHomebrewPackage) async
 }
 
 enum HomebrewSetupError: LocalizedError {

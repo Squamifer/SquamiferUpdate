@@ -65,6 +65,7 @@ enum HomebrewPackageProgress: Equatable, Sendable {
 protocol HomebrewPackagePreparing: Sendable {
     func prepare(progress: @escaping @Sendable (HomebrewPackageProgress) -> Void) async throws -> PreparedHomebrewPackage
     func validateForOpening(_ package: PreparedHomebrewPackage) async throws
+    func discard(_ package: PreparedHomebrewPackage) async
 }
 ```
 
@@ -108,7 +109,7 @@ XCTAssertFalse(HomebrewSetupPolicy.acceptsRedirect(URL(string: "https://release-
 - [ ] Implémenter `validateForOpening` en relisant l’intégrité, le type de fichier et la validation du paquet à son chemin attendu. Tester un remplacement, un lien symbolique et un échec de validation. Définir les helpers de test `replaceWithDifferentFixture(_ url: URL) throws` et `assertThrows(_ operation: () async throws -> Void) async` dans Tests/HomebrewSetupTests.swift :
 
 ```swift
-let prepared = try await service.prepare(progress: { _, _ in })
+let prepared = try await service.prepare(progress: { _ in })
 try replaceWithDifferentFixture(prepared.fileURL)
 await assertThrows { try await service.validateForOpening(prepared) }
 ```
