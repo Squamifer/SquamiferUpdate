@@ -1,7 +1,7 @@
 <p align="center"><img src="design/github-header.svg" alt="Squamifer Update — Vos applications, simplement à jour" width="920"></p>
 
 <p align="center">
-  <a href="https://github.com/Squamifer/SquamiferUpdate/releases/latest"><strong>Télécharger la V1.1</strong></a> ·
+  <a href="https://github.com/Squamifer/SquamiferUpdate/releases/latest"><strong>Télécharger la V1.2</strong></a> ·
   <a href="https://squamifer.fr">Site de Squamifer</a> ·
   <a href="docs/README.en.md">English</a> ·
   <a href="https://github.com/Squamifer/SquamiferUpdate/issues">Signaler un problème</a>
@@ -13,13 +13,15 @@ Un gestionnaire de mises à jour d’applications pour **macOS 27 sur Apple Sili
 
 Squamifer Update est un logiciel libre modifié basé sur **[Latest de Max Langer](https://github.com/mangerlahn/Latest)**. Il conserve sa licence **GNU GPL v3**, son historique et ses attributions.
 
-## Dans la V1.1
+## Dans la V1.2
 
 - **Une interface macOS simple.** Recherche, filtres Mises à jour / Toutes, détails, versions et nouveautés. Contrôles Liquid Glass natifs et icône originale en couches pour Icon Composer.
 - **Des actions explicites.** Les applications du Mac App Store affichent « Mettre à jour », puis « dans Mac App Store » lorsqu’une mise à jour est disponible. Le bouton ouvre leur fiche officielle.
-- **Homebrew facultatif.** Les casks réellement gérés par Homebrew peuvent être mis à jour depuis l’application. Sans Homebrew, un second bouton affiche l’édition Mac App Store lorsqu’une correspondance exacte existe.
+- **Homebrew facultatif, guidé depuis l’application.** Une bannière explique son intérêt lorsqu’il est absent. Le bouton prépare le paquet officiel vérifié puis ouvre l’installeur macOS ; l’authentification reste dans macOS. La proposition peut être masquée et retrouvée dans les réglages. Seuls les casks compatibles déjà gérés par Homebrew peuvent ensuite être mis à jour ; aucun rattachement automatique ni catalogue de nouvelles applications. Sans Homebrew, une édition Mac App Store peut être proposée par correspondance exacte.
 - **Une liste qui reste réactive.** Transition discrète entre les filtres, désactivable dans Réglages → Général. Elle s’efface aussi avec Réduire les animations ou le mode économie d’énergie.
 - **Le suivi des opérations.** Progression, annulation lorsque possible, nouvel essai, historique local, versions ou applications ignorées et nouvelle vérification après une installation.
+- **Un historique plus pratique.** Recherche par application, version, source ou résultat, filtre des opérations nécessitant une attention et détails lisibles qui conservent leur sélection.
+- **Des diagnostics maîtrisés.** Un aperçu local précède toute copie ou sauvegarde. L’inventaire et les détails d’historique restent facultatifs et désactivés par défaut.
 - **Une mise à jour plus lisible.** État, date de vérification, pourcentage et étapes de téléchargement, installation et validation. « Me rappeler demain » permet de reporter une version sans ignorer l’application.
 - **Des vérifications mieux suivies.** Derniers résultats mémorisés, actualisation ciblée au retour d’un logiciel externe, requêtes regroupées et priorité aux résultats les plus anciens. Un résultat mémorisé doit être revérifié avant une installation.
 - **À votre rythme.** Vérifications quotidiennes ou hebdomadaires, notifications des nouvelles versions et mode barre des menus, tous facultatifs dans Réglages → Vérifications. Les contrôles programmés s’exécutent pendant que l’application est ouverte ; aucune installation silencieuse.
@@ -68,7 +70,7 @@ cd SquamiferUpdate
 
 Le workflow construit et lance un vrai bundle `.app`. Il détecte une identité Apple Development locale ; le build Debug peut aussi utiliser une signature ad hoc. Le test d’identité de l’appelant nécessite un hôte signé Apple Development, certificat disponible avec un compte Apple de développement gratuit. Aucun identifiant distant n’est requis par les scripts.
 
-**160 tests passent sur macOS 27 / Apple Silicon**, sans échec ni test ignoré. Un test Sparkle supplémentaire remplace réellement une application jetable et vérifie le refus des signatures altérées, l’interruption du téléchargement et l’annulation. Les applications installées ne sont pas modifiées par les tests. Voir [la validation V1.1](docs/V1.1.md) et [la V1 historique](docs/V1.md). Un second Mac, Homebrew réel et l’écoute VoiceOver restent hors du périmètre des essais effectués ici.
+**199 tests passent sur macOS 27 / Apple Silicon**, sans échec ni test ignoré. Un test Sparkle supplémentaire remplace réellement une application jetable et vérifie le refus des signatures altérées, l’interruption du téléchargement et l’annulation. Le paquet officiel Homebrew a été vérifié et ouvert dans Installer ; sa disponibilité réelle a ensuite été confirmée dans l’application. Aucune mise à jour d’une application tierce réelle n’a été lancée pendant ces essais. Un second Mac, une mise à jour réelle de cask géré et l’écoute VoiceOver restent à qualifier. Voir [Homebrew](docs/HOMEBREW_SETUP_VALIDATION.md), [l’historique](docs/HISTORY_REFINEMENT.md), [les diagnostics](docs/DIAGNOSTIC_PREVIEW.md) et [la validation V1.1](docs/V1.1.md).
 
 [Contribuer](CONTRIBUTING.md) · [Construire un DMG](docs/RELEASE.md) · [Architecture](docs/ARCHITECTURE.md) · [Changelog](CHANGELOG.md)
 

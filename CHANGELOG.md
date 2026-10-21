@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — local refinements
+## 1.2.0 — 2026-10-21
 
 - Detect functional, missing and unusable Homebrew installations; offer a dismissible native banner and a dedicated settings tab.
 - Prepare the official Homebrew installer on request, with bounded streaming, SHA-256, Apple installer signature and notarization verification, cancellation and pre-open revalidation.
@@ -15,6 +15,8 @@
 - Preview a local diagnostic before copying or saving; application inventory and history details are optional and off by default.
 - Diagnostics distinguish checked, failed, unknown and cached results, including check dates and snoozed updates.
 - Preview, clipboard and saved file share one immutable snapshot; legacy errors are redacted and long reports remain complete.
+- Re-evaluate provider capabilities after an active scan when Homebrew becomes ready; repeated requests share one follow-up batch.
+- 199 automated tests pass on macOS 27 / Apple Silicon. Public packages retain the signed Sparkle feed, GNU GPL v3 source and ad hoc, unnotarized distribution mode.
 
 ## 1.1.0 — 2026-09-21
 

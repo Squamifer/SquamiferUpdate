@@ -1,6 +1,6 @@
-# Public release workflow — V1.1
+# Public release workflow — V1.2
 
-V1.0.0 and its original assets are immutable; see [V1 evidence](V1.md). V1.1 adds a signed Sparkle channel. The creator authorized public distribution through `Squamifer/SquamiferUpdate`. Packages remain **ad hoc signed and not notarized** until a Developer ID membership is available. No Gatekeeper setting is changed.
+V1.0.0, V1.1.0 and their original assets are immutable; see [V1 evidence](V1.md) and [V1.1 evidence](V1.1.md). V1.1 introduced the signed Sparkle channel, retained by V1.2. The creator authorized public distribution through `Squamifer/SquamiferUpdate`. Packages remain **ad hoc signed and not notarized** until a Developer ID membership is available. No Gatekeeper setting is changed.
 
 Use Python 3.10+ for the Finder metadata tools (not included in the app):
 
@@ -10,7 +10,7 @@ python3 -m venv .local/dmg-tools
 ./script/build_and_run.sh --test
 ./script/test_sparkle_install.sh
 # Commit the reviewed source first.
-./script/release.sh --unsigned 1.1.0 2
+./script/release.sh --unsigned 1.2.0 3
 ./script/generate_update_feed.sh '/absolute/path/Payload/Squamifer Update.app' '/absolute/path/release-output'
 ```
 

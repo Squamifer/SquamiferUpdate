@@ -8,15 +8,15 @@ V1.0.0 established the public macOS 27 / Apple Silicon fork, native two-pane UI,
 
 Implemented: clearer update state/progress, last-check dates, persistent display-only results, coalesced checks, targeted external-return refresh, per-version snooze, optional scheduled checks/notifications/menu bar, and signed GitHub/Sparkle self-update. The real isolated Sparkle exercise also corrected the application termination/relaunch target. See [V1.1](V1.1.md).
 
-## Small next phase — history refinement (local, unreleased)
+## V1.2 — history refinement
 
 Implemented on 2026-09-22: search, an attention filter, scrollable error details, stable selection/reading position and immediate retention after operations finish. The change adds no installation source or historical retry action. The public V1.1.0 tag and artifacts remain unchanged. Validation evidence: [history refinement](HISTORY_REFINEMENT.md).
 
-## Small next phase — diagnostic preview (local, unreleased)
+## V1.2 — diagnostic preview
 
 Implemented on 2026-09-22: a local preview before copying or saving a diagnostic, optional inventory/history details, and explicit cached/check/snooze states. Every output uses the same snapshot. Validation evidence: [diagnostic preview](DIAGNOSTIC_PREVIEW.md).
 
-## Small next phase — Homebrew setup (local, unreleased)
+## V1.2 — Homebrew setup
 
 Implemented on 2026-10-14: functional local detection, dismissible banner, Homebrew settings, official package preparation, cancellation, independent Apple signature/notarization checks and native Installer handoff. Gatekeeper disabled/All Sources is supported by explicit user request, without changing OS settings. Only already managed compatible applications are eligible for subsequent updates.
 
