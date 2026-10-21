@@ -38,7 +38,7 @@ Use Xcode 27 / Swift 6.4. The code currently uses Swift 5 language mode.
 ./script/build_and_run.sh --test
 ```
 
-199 tests pass on macOS 27 / Apple Silicon. The signed-caller test requires a local Apple Development identity. A separate real Sparkle installation exercise uses a disposable app and covers successful replacement, modified feed/archive signatures, download interruption and cancellation. The official Homebrew package was verified and opened in Installer, and working Homebrew was subsequently detected by the application. No real third-party application was upgraded. A second Mac, a real managed-cask upgrade and VoiceOver listening remain untested. See [Homebrew evidence](HOMEBREW_SETUP_VALIDATION.md), [history](HISTORY_REFINEMENT.md), [diagnostics](DIAGNOSTIC_PREVIEW.md) and [V1.1 evidence](V1.1.md).
+199 tests pass on macOS 27 / Apple Silicon. The signed-caller test requires a local Apple Development identity. A separate real Sparkle installation exercise uses a disposable app and covers successful replacement, modified feed/archive signatures, download interruption and cancellation. The public Squamifer Update 1.1.0 to 1.2.0 update was also installed and relaunched through Sparkle on the creator’s Mac. The official Homebrew package was verified and opened in Installer, and working Homebrew was subsequently detected by the application. No real third-party application was upgraded. A second Mac, a real managed-cask upgrade and VoiceOver listening remain untested. See [V1.2 evidence](V1.2.md), [Homebrew](HOMEBREW_SETUP_VALIDATION.md), [history](HISTORY_REFINEMENT.md) and [diagnostics](DIAGNOSTIC_PREVIEW.md).
 
 [Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md) · [Release process](RELEASE.md) · [V1 evidence](V1.md)
 
