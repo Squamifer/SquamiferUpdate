@@ -14,7 +14,7 @@ python3 -m venv .local/dmg-tools
 ./script/generate_update_feed.sh '/absolute/path/Payload/Squamifer Update.app' '/absolute/path/release-output'
 ```
 
-The second script signs an app-only ZIP and `appcast.xml` using Sparkle 2.9.6 and the dedicated `fr.squamifer.Update` Keychain account. It refuses a public-key mismatch or existing output files. The private key is never exported. Release notes are embedded in the signed feed; editing the feed after signing invalidates it. Preserve the signing key securely using your normal encrypted Mac/Keychain backup process; losing it can require manual reinstallation.
+The second script signs an app-only ZIP and `appcast.xml` with the Sparkle tools from the pinned build and the dedicated `fr.squamifer.Update` Keychain account. It refuses a public-key mismatch or existing output files. The private key is never exported. Release notes are embedded in the signed feed. Editing the feed after signing invalidates it. Preserve the signing key using your normal encrypted Mac and Keychain backup process.
 
 Upload the DMG, app-only ZIP, signed appcast, exact application and Sparkle source ZIPs, and SHA-256 checksums to a GitHub release draft. Confirm all bytes against the packaged payload, launch the exact app from the final DMG, inspect Finder, then publish the new version/tag. Verify the anonymous latest-release endpoint, download and compare all public assets, and test the in-app check. Never move an existing tag or replace a released binary.
 
@@ -38,7 +38,7 @@ These scripts build from a clean Git commit and retain logs, an `.xcarchive`, va
 
 The app and helper target arm64: Xcode 27 deprecates x86_64 for the macOS 27 deployment target. Prebuilt Sparkle components may retain an additional Intel slice. DMG creation uses macOS 27 `diskutil image create from` (APFS volume, UDZO compression); verification remains read-only.
 
-The certificate is selected from the local keychain; optional `SQUAMIFER_SIGNING_IDENTITY` specifies its SHA-1 fingerprint. No team is committed. Build products/staging live under `~/Library/Caches/fr.squamifer.Update` to avoid Finder metadata acquired in Documents. Distinct runs retain separate staging/output paths; nothing overwrites an earlier package. `.local`, `.build` and `dist` are ignored by Git.
+The certificate is selected from the local keychain. Optional `SQUAMIFER_SIGNING_IDENTITY` specifies its SHA-1 fingerprint. Build products and staging live under `~/Library/Caches/fr.squamifer.Update` by default. Set `SQUAMIFER_RELEASE_WORK_ROOT` to an isolated local directory for a release trial. Each run uses separate staging and output paths. Git ignores `.local`, `.build` and `dist`.
 
 Each DMG includes the application, an Applications alias, GPL text, legal and Sparkle notices, the exact fork source commit and the exact Sparkle source revision recorded in Package.resolved. The archive and DMG are retained at the paths printed by the script. `release.json` records those paths and the source commit. `validate_release.py` checks actual files, every Mach-O signature/team/runtime/Apple Silicon architecture, release entitlements, private-framework dependencies, identity, pinned signed-feed configuration, launchd constraints, licences, DMG integrity/signature and hash.
 

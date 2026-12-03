@@ -17,7 +17,7 @@ sign_app() {
   local app="$1" mode="$2" framework="$1/Contents/Frameworks/Sparkle.framework"
   local args=(--force --sign "$SIGNING_HASH" --options runtime)
   if [[ "$mode" == local || "$mode" == unsigned ]]; then args+=(--timestamp=none); else args+=(--timestamp); fi
-  # Sparkle 2.9.6 prebuilt nested code must be signed inside out. Preserve its sandbox entitlements.
+  # Sign the pinned Sparkle framework inside out and preserve its downloader sandbox entitlements.
   codesign "${args[@]}" "$framework/Versions/B/XPCServices/Installer.xpc"
   codesign "${args[@]}" --preserve-metadata=entitlements "$framework/Versions/B/XPCServices/Downloader.xpc"
   codesign "${args[@]}" "$framework/Versions/B/Autoupdate"

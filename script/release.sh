@@ -20,7 +20,7 @@ VERSION="${2:-}"; BUILD="${3:-}"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$BUILD" =~ ^[1-9][0-9]*$ ]] || die 'Supply a numeric version (e.g. 0.1.0) and positive integer build.'
 [[ -z "$(git status --porcelain)" ]] || die 'Commit reviewed source changes first; the packaged source must match the build.'
 COMMIT="$(git rev-parse HEAD)"
-CACHE_ROOT="$HOME/Library/Caches/fr.squamifer.Update"
+CACHE_ROOT="${SQUAMIFER_RELEASE_WORK_ROOT:-$HOME/Library/Caches/fr.squamifer.Update}"
 mkdir -p "$CACHE_ROOT" "$ROOT_DIR/dist" "$ROOT_DIR/.build/logs"
 WORK="$(mktemp -d "$CACHE_ROOT/Release.XXXXXX")"
 STAMP="$(date +%Y%m%d-%H%M%S)-${WORK##*.}"

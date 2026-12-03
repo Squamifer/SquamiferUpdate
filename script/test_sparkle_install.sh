@@ -1,14 +1,16 @@
 #!/bin/bash
 # Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
-# Runs Sparkle 2.9.6 against a throwaway, non-running bundle on localhost.
+# Runs the pinned Sparkle against throwaway, non-running bundles on localhost.
 set -euo pipefail
 umask 077
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 DATA_DIR="${SQUAMIFER_DERIVED_DATA:-$HOME/Library/Caches/fr.squamifer.Update/DerivedData}"
 SPARKLE="$DATA_DIR/SourcePackages/artifacts/sparkle/Sparkle"
 FRAMEWORK="$SPARKLE/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
-WORK="$(mktemp -d "$HOME/Library/Caches/fr.squamifer.Update/SparkleProbe.XXXXXX")"
-mkdir -p "$WORK/Feed" "$WORK/Installed" "$WORK/Harness.app/Contents/MacOS" "$WORK/Harness.app/Contents/Frameworks"
+PROBE_DIRECTORY="${SQUAMIFER_PROBE_DIRECTORY:-$ROOT_DIR/.build}"
+mkdir -p "$PROBE_DIRECTORY"
+WORK="$(mktemp -d "$PROBE_DIRECTORY/SparkleProbe.XXXXXX")"
+mkdir -p "$WORK/Feed" "$WORK/Recette été" "$WORK/Harness.app/Contents/MacOS" "$WORK/Harness.app/Contents/Frameworks"
 SERVER_PID=
 cleanup() {
   if [[ -n "$SERVER_PID" ]]; then kill "$SERVER_PID" 2>/dev/null || true; wait "$SERVER_PID" 2>/dev/null || true; fi
@@ -45,7 +47,7 @@ ditto "$FRAMEWORK" "$WORK/Harness.app/Contents/Frameworks/Sparkle.framework"
 xcrun swiftc "$ROOT_DIR/script/fixtures/SparkleInstallProbe.swift" -F "$WORK/Harness.app/Contents/Frameworks" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks -o "$WORK/Harness.app/Contents/MacOS/Probe"
 # The framework is official prebuilt code. The disposable harness needs the same main-only ad hoc library exception as the public package.
 codesign --force --sign - --options runtime --timestamp=none --entitlements "$ROOT_DIR/config/UnsignedRelease.entitlements" "$WORK/Harness.app"
-for scenario in install tampered-feed tampered-archive interrupted cancel; do
+for scenario in install tampered-feed tampered-archive interrupted cancel unicode-notes; do
   python3 - "$WORK" "$scenario" <<'PYFIXTURE'
 import pathlib, plistlib, sys
 root = pathlib.Path(sys.argv[1])
@@ -57,11 +59,26 @@ for directory in ['Original', 'New']:
 PYFIXTURE
   codesign --force --sign - --options runtime --timestamp=none "$WORK/Original/Fixture.app"
   codesign --force --sign - --options runtime --timestamp=none "$WORK/New/Fixture.app"
-  rm -rf "$WORK/Installed/Fixture.app"
-  ditto "$WORK/Original/Fixture.app" "$WORK/Installed/Fixture.app"
-  rm -f "$WORK/Feed/Fixture.zip" "$WORK/Feed/appcast.xml"
+  rm -rf "$WORK/Recette été/Fixture.app"
+  ditto "$WORK/Original/Fixture.app" "$WORK/Recette été/Fixture.app"
+  rm -f "$WORK/Feed/Fixture.zip" "$WORK/Feed/appcast.xml" "$WORK/Feed/Fixture.html"
   ditto -c -k --keepParent "$WORK/New/Fixture.app" "$WORK/Feed/Fixture.zip"
-  "$SPARKLE/bin/generate_appcast" --ed-key-file "$WORK/key" --maximum-deltas 0 --download-url-prefix "http://localhost:$PORT/" "$WORK/Feed"
+  if [[ "$scenario" == unicode-notes ]]; then
+    printf '<p>Recette SU-121 — mise à jour</p>\n' > "$WORK/Feed/Fixture.html"
+  fi
+  "$SPARKLE/bin/generate_appcast" --ed-key-file "$WORK/key" --maximum-deltas 0 --embed-release-notes --download-url-prefix "http://localhost:$PORT/" "$WORK/Feed"
+  if [[ "$scenario" == unicode-notes ]]; then
+    # A signed feed with an indented notes link exercises Sparkle's URL parsing.
+    python3 - "$WORK/Feed/appcast.xml" "$PORT" <<'PYNOTES'
+import pathlib, sys
+path = pathlib.Path(sys.argv[1])
+feed = path.read_text()
+assert feed.count('</item>') == 1
+link = f'<sparkle:releaseNotesLink>\n    http://localhost:{sys.argv[2]}/Fixture.html\n</sparkle:releaseNotesLink>'
+path.write_text(feed.replace('</item>', link + '\n</item>'))
+PYNOTES
+    "$SPARKLE/bin/sign_update" --ed-key-file "$WORK/key" "$WORK/Feed/appcast.xml"
+  fi
   printf '%s' "$scenario" > "$WORK/scenario"
   if [[ "$scenario" == tampered-feed ]]; then /usr/bin/sed -i '' 's/<title>2.0<\//<title>9.0<\//' "$WORK/Feed/appcast.xml"; fi
   if [[ "$scenario" == tampered-archive ]]; then printf 'tampered' >> "$WORK/Feed/Fixture.zip"; fi

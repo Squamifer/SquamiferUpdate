@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 — local release candidate
+
+- Update Sparkle to 2.10.1 for Unicode installation paths and release notes parsing.
+
 ## 1.2.0 — 2026-10-21
 
 - Detect functional, missing and unusable Homebrew installations; offer a dismissible native banner and a dedicated settings tab.
