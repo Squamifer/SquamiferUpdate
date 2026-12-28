@@ -3,7 +3,10 @@
   <desc id="description">Vos applications, simplement à jour. Créé par Squamifer pour macOS 27 et Apple Silicon.</desc>
   <defs>
     <linearGradient id="canvas" x2="1" y2="1"><stop stop-color="#effbfc"/><stop offset="1" stop-color="#cce6f1"/></linearGradient>
-    <linearGradient id="icon" x2="0.8" y2="1"><stop stop-color="#80d0eb"/><stop offset="1" stop-color="#185776"/></linearGradient>
+    <linearGradient id="icon" x2="0" y2="1"><stop stop-color="#1c7099"/><stop offset="1" stop-color="#052445"/></linearGradient>
+    <linearGradient id="core" x2="0" y2="1"><stop stop-color="#38e099"/><stop offset="1" stop-color="#0c9f7b"/></linearGradient>
+    <linearGradient id="lens" x2="0" y2="1"><stop stop-color="#c9e2e6" stop-opacity=".75"/><stop offset="1" stop-color="#46dcae" stop-opacity=".95"/></linearGradient>
+    <radialGradient id="glow"><stop offset=".6" stop-color="#46f0b8" stop-opacity=".6"/><stop offset="1" stop-color="#46f0b8" stop-opacity="0"/></radialGradient>
     <linearGradient id="light" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient>
   </defs>
   <rect width="1200" height="380" rx="32" fill="url(#canvas)"/>
@@ -15,12 +18,14 @@
     <text x="82" y="288" font-size="17" font-weight="500">macOS 27 · Apple Silicon · Libre</text>
   </g>
   <g transform="translate(886 76)">
-    <rect width="224" height="224" rx="54" fill="url(#icon)"/>
-    <rect x="1" y="1" width="222" height="222" rx="53" fill="none" stroke="url(#light)" stroke-width="2"/>
-    <path d="M62 88 A58 58 0 0 1 164 83" fill="none" stroke="white" stroke-width="18" stroke-linecap="round"/>
-    <path d="M148 76 L177 85 L166 55" fill="white" stroke="white" stroke-width="6" stroke-linejoin="round"/>
-    <path d="M162 136 A58 58 0 0 1 60 141" fill="none" stroke="#a8ffe1" stroke-width="18" stroke-linecap="round"/>
-    <path d="M76 148 L47 139 L58 169" fill="#a8ffe1" stroke="#a8ffe1" stroke-width="6" stroke-linejoin="round"/>
-    <path d="M101 107 Q112 115 123 107 Q121 121 112 124 Q103 121 101 107" fill="white"/>
+    <clipPath id="shape"><rect width="224" height="224" rx="54"/></clipPath>
+    <g clip-path="url(#shape)">
+      <rect width="224" height="224" fill="url(#icon)"/>
+      <circle cx="112" cy="142" r="88" fill="url(#glow)"/>
+      <circle cx="112" cy="112" r="82" fill="url(#lens)" stroke="#d6fff1" stroke-opacity=".7"/>
+      <circle cx="112" cy="112" r="58.5" fill="url(#core)"/>
+    </g>
+    <rect x="1" y="1" width="222" height="222" rx="53" fill="none" stroke="url(#light)" stroke-width="1.5" stroke-opacity=".5"/>
+    <g transform="translate(112 112) scale(.24)"><path d="M-153.6 -10.7A154 154 0 0 1 103 -114.4" fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round"/><path d="M65.4 -84.8L137.7 -61.6L148.5 -136.7Z" fill="#fff" stroke="#fff" stroke-width="24" stroke-linejoin="round"/><g transform="rotate(180)"><path d="M-153.6 -10.7A154 154 0 0 1 103 -114.4" fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round"/><path d="M65.4 -84.8L137.7 -61.6L148.5 -136.7Z" fill="#fff" stroke="#fff" stroke-width="24" stroke-linejoin="round"/></g></g>
   </g>
 </svg>
