@@ -4,6 +4,7 @@
 
 - Fix the Shortcuts and Spotlight actions, which waited in vain and ended with an error. macOS starts the application but refuses App Intents connections from ad hoc code, which has no team. The local installation is now signed with a team.
 - Leave these actions out of `--unsigned` packages, where they cannot work, and make the validator enforce it.
+- Answer in under a second instead of 25: a check requested during launch lost the results of applications not listed yet, and the action waited for them until its time limit.
 
 ## 1.4.0 — local release candidate
 

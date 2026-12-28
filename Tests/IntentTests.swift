@@ -1,5 +1,6 @@
 // Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
 import AppIntents
+import os
 import XCTest
 @testable import SquamiferUpdate
 
@@ -34,6 +35,20 @@ import XCTest
         let bundle = app("Recent").bundle; _ = store.set(appBundles: [bundle])
         _ = store.set(.failure(UpdateError.updateInfoUnavailable), for: bundle)
         let recent = await coordinator.checkAll(timeout: 0); XCTAssertTrue(recent, "A failed check is an answer too")
+    }
+    /// A shortcut asks for a check while the launch is still listing the applications.
+    func testCheckRequestedBeforeTheFirstScanKeepsEveryAnswer() async throws {
+        let suite = "fr.squamifer.intent." + UUID().uuidString, defaults = UserDefaults(suiteName: suite)!; defer { defaults.removePersistentDomain(forName: suite) }
+        let store = AppDataStore(defaults: defaults), bundle = app("Early").bundle, checks = OSAllocatedUnfairLock(initialState: 0)
+        let coordinator = UpdateCheckCoordinator(dataStore: store) { _, _, completion in
+            BlockOperation { checks.withLock { $0 += 1 }; completion(.failure(UpdateError.updateInfoUnavailable)) }
+        }
+        let early = expectation(forNotification: UpdateCheckCoordinator.didFinish, object: coordinator)
+        coordinator.runUpdateCheck(on: [bundle]); await fulfillment(of: [early], timeout: 3)
+        XCTAssertEqual(checks.withLock { $0 }, 0, "Its answer could not be stored")
+        let listed = expectation(forNotification: UpdateCheckCoordinator.didFinish, object: coordinator)
+        coordinator.runUpdateCheck(on: store.set(appBundles: [bundle]).map(\.bundle)); await fulfillment(of: [listed], timeout: 3)
+        XCTAssertEqual(checks.withLock { $0 }, 1); XCTAssertNotNil(store.snapshot.first?.checkedAt)
     }
     func testShortcutsAreDeclaredAndTranslated() throws {
         XCTAssertEqual(UpdateShortcuts.appShortcuts.count, 2)

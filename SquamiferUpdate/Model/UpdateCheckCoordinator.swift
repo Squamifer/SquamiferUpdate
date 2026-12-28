@@ -173,7 +173,9 @@ class UpdateCheckCoordinator {
     private func startNextBatch() {
         let full = pendingFullCheck; pendingFullCheck = false
         let ages = Dictionary(uniqueKeysWithValues: dataStore.snapshot.map { ($0.identifier, $0.checkedAt ?? .distantPast) })
-        let bundles = pendingBundles.values.sorted { (ages[$0.identifier] ?? .distantPast) < (ages[$1.identifier] ?? .distantPast) }
+        // A result can only be stored for a listed application. A check asked for before the first scan is delivered would
+        // lose its fastest answers, and that scan would then skip those applications as already being checked.
+        let bundles = pendingBundles.values.filter { ages[$0.identifier] != nil }.sorted { (ages[$0.identifier] ?? .distantPast) < (ages[$1.identifier] ?? .distantPast) }
         pendingBundles.removeAll()
         activeBundles = Dictionary(uniqueKeysWithValues: bundles.map { ($0.identifier, $0) })
         checking = true
