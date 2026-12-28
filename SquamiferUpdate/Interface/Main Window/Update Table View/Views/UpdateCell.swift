@@ -59,13 +59,14 @@ final class UpdateCell: NSTableCellView {
         case .error(let error): symbol = "exclamationmark.circle"; status.toolTip = error.localizedDescription; status.contentTintColor = .systemOrange
         case .none:
             if app.isSnoozed { symbol = "clock"; status.contentTintColor = .secondaryLabelColor }
+            else if app.publisherChange != nil { symbol = "person.crop.circle.badge.exclamationmark"; status.contentTintColor = .systemOrange }
             else if app.isCachedResult { symbol = "clock.arrow.circlepath"; status.contentTintColor = .secondaryLabelColor }
             else if app.hasCheckError { symbol = "exclamationmark.circle"; status.contentTintColor = .systemOrange }
             else if app.isCriticalUpdate { symbol = "exclamationmark.shield"; status.contentTintColor = .systemRed }
             else if app.updateAvailable { symbol = "arrow.down.circle"; status.contentTintColor = .secondaryLabelColor }
             else if app.hasUpdateInformation { symbol = "checkmark"; status.contentTintColor = .tertiaryLabelColor }
             else { symbol = "minus"; status.contentTintColor = .tertiaryLabelColor }
-            status.toolTip = app.isSnoozed ? NSLocalizedString("SnoozedSection", comment: "Snoozed") : (app.isCachedResult ? NSLocalizedString("CachedResultLabel", comment: "Saved result") : (app.hasCheckError ? app.error?.localizedDescription : (app.isCriticalUpdate ? NSLocalizedString("CriticalUpdateStatus", comment: "Critical update") : app.capability.label)))
+            status.toolTip = app.isSnoozed ? NSLocalizedString("SnoozedSection", comment: "Snoozed") : app.publisherChange != nil ? NSLocalizedString("PublisherChangedTitle", comment: "Another publisher") : (app.isCachedResult ? NSLocalizedString("CachedResultLabel", comment: "Saved result") : (app.hasCheckError ? app.error?.localizedDescription : (app.isCriticalUpdate ? NSLocalizedString("CriticalUpdateStatus", comment: "Critical update") : app.capability.label)))
         default: status.isHidden = true; spinner.isHidden = false; spinner.startAnimation(nil); return
         }
         // System symbol images may be shared; the description belongs to this individual view.

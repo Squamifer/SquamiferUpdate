@@ -6,7 +6,7 @@
 //  Copyright © 2018 Max Langer. All rights reserved.
 //
 
-// Modified for Squamifer Update, 2026-09-21. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+// Modified for Squamifer Update, 2026-12-28. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
 
 import Foundation
 
@@ -43,7 +43,8 @@ class AppDataStore: AppProviding {
 	
     private let defaults: UserDefaults
     private let cache: CheckResultCache?
-    init(defaults: UserDefaults = .standard, cache: CheckResultCache? = nil) { self.defaults = defaults; self.cache = cache }
+    private let publishers: PublisherMonitor?
+    init(defaults: UserDefaults = .standard, cache: CheckResultCache? = nil, publishers: PublisherMonitor? = nil) { self.defaults = defaults; self.cache = cache; self.publishers = publishers }
     var snapshot: [App] { updateQueue.sync { Array(apps) } }
     private var pendingNotification: DispatchWorkItem?
     deinit { pendingNotification?.cancel() }
@@ -68,10 +69,10 @@ class AppDataStore: AppProviding {
 		}
 	}
 	
-	/// A subset of apps that can be updated. Ignored apps are not part of this list.
+	/// A subset of apps that can be updated together. Ignored apps, and apps whose new publisher the user has not seen yet, are not part of this list.
 	var updatableApps: [App] {
 		updateQueue.sync {
-			return self.apps.filter({ $0.updateAvailable && $0.usesBuiltInUpdater && !$0.isIgnored && !$0.isSnoozed })
+			return self.apps.filter({ $0.updateAvailable && $0.usesBuiltInUpdater && !$0.isIgnored && !$0.isSnoozed && $0.publisherChange == nil })
 		}
 	}
 		
@@ -86,7 +87,8 @@ class AppDataStore: AppProviding {
 	///
 	/// It returns a set with matching app objects, containing the given bundles with their associated updates.
 	func set(appBundles: Set<App.Bundle>) -> Set<App> {
-		self.updateQueue.sync {
+		defer { inspectPublishers(of: Array(appBundles)) }
+		return self.updateQueue.sync {
 			let oldApps = self.apps
             let byID = Dictionary(uniqueKeysWithValues: oldApps.map { ($0.identifier, $0) })
 			self.apps = Set(appBundles.map({ bundle in
@@ -120,7 +122,7 @@ class AppDataStore: AppProviding {
             let ignored = isIdentifierIgnored(bundle.bundleIdentifier) || (remote.map { ignoredVersions[bundle.bundleIdentifier] == Self.versionKey($0) } ?? false)
 			let checked = Date()
             if case .success(let result) = update { cache?.record(result, checked: checked) }
-            let app = App(bundle: bundle, update: update, isIgnored: ignored, checkedAt: checked, snoozedUntil: snoozeDate(for: bundle.bundleIdentifier, version: remote))
+            let app = App(bundle: bundle, update: update, isIgnored: ignored, checkedAt: checked, snoozedUntil: snoozeDate(for: bundle.bundleIdentifier, version: remote), publisherChange: oldApp.publisherChange)
 			self.update(app)
 			
 			return app
@@ -132,6 +134,31 @@ class AppDataStore: AppProviding {
         updateQueue.sync {
             guard let old = apps.first(where: { $0.identifier == bundle.identifier }) else { return }
             update(old.with(bundle: bundle))
+        }
+        inspectPublishers(of: [bundle])
+    }
+
+    // MARK: - Publishers
+
+    /// Runs beside the update check, which never waits for it.
+    private func inspectPublishers(of bundles: [App.Bundle]) {
+        publishers?.inspect(bundles) { [weak self] changes in
+            guard let self else { return }
+            let inspected = Dictionary(bundles.map { ($0.identifier, $0) }) { $1 }
+            self.updateQueue.async {
+                for app in self.apps where app.publisherChange != changes[app.identifier] {
+                    // A newer copy of the application gets its own inspection.
+                    guard let bundle = inspected[app.identifier], bundle == app.bundle, bundle.modificationDate == app.bundle.modificationDate else { continue }
+                    self.update(app.with(publisherChange: changes[app.identifier]))
+                }
+            }
+        }
+    }
+    func acknowledgePublisher(of app: App) {
+        updateQueue.sync {
+            guard let current = apps.first(where: { $0.identifier == app.identifier }), let change = current.publisherChange, change == app.publisherChange else { return }
+            publishers?.acknowledge(change, for: current.bundle)
+            update(current.with(publisherChange: nil))
         }
     }
 

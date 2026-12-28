@@ -26,6 +26,8 @@ final class ReleaseNotesViewController: NSViewController {
     private let storeAlternativeExplanation = NSTextField(wrappingLabelWithString: "")
     private let storeAlternativeGroup = NSStackView()
     private let explanation = NSTextField(wrappingLabelWithString: "")
+    private let publisherExplanation = NSTextField(wrappingLabelWithString: "")
+    private let publisherGroup = NSStackView()
     private let progress = NSProgressIndicator()
     private let progressLabel = NSTextField(wrappingLabelWithString: "")
     private let notesTitle = NSTextField(labelWithString: NSLocalizedString("Design_WhatsNew", comment: "Release notes heading"))
@@ -136,6 +138,16 @@ final class ReleaseNotesViewController: NSViewController {
         storeAlternativeGroup.addArrangedSubview(storeAlternativeButton); storeAlternativeGroup.addArrangedSubview(storeAlternativeExplanation)
         storeAlternativeExplanation.widthAnchor.constraint(equalTo: storeAlternativeGroup.widthAnchor).isActive = true
         storeAlternativeGroup.isHidden = true
+        let publisherTitle = NSTextField(labelWithString: NSLocalizedString("PublisherChangedTitle", comment: "Another publisher"))
+        publisherTitle.font = .systemFont(ofSize: 13, weight: .medium); publisherTitle.textColor = .systemOrange
+        publisherExplanation.font = .systemFont(ofSize: 12); publisherExplanation.textColor = .secondaryLabelColor; publisherExplanation.isSelectable = true
+        publisherExplanation.identifier = .init("detail.publisher")
+        let acknowledge = NSButton(title: NSLocalizedString("PublisherAcknowledge", comment: "Accept the new publisher"), target: self, action: #selector(acknowledgePublisher(_:)))
+        acknowledge.bezelStyle = .rounded; acknowledge.controlSize = .small; acknowledge.identifier = .init("detail.acknowledgePublisher")
+        publisherGroup.orientation = .vertical; publisherGroup.alignment = .leading; publisherGroup.spacing = 6
+        [publisherTitle, publisherExplanation, acknowledge].forEach { publisherGroup.addArrangedSubview($0) }
+        publisherExplanation.widthAnchor.constraint(equalTo: publisherGroup.widthAnchor).isActive = true
+        publisherGroup.isHidden = true
         explanation.font = .systemFont(ofSize: 12); explanation.textColor = .secondaryLabelColor
         explanation.maximumNumberOfLines = 3
         progress.identifier = .init("detail.progress")
@@ -149,13 +161,14 @@ final class ReleaseNotesViewController: NSViewController {
         let separator = NSBox(); separator.boxType = .separator
 
         body.orientation = .vertical; body.alignment = .leading; body.spacing = 12
-        for child in [header, versions, statusLabel, freshness, actionGroup, explanation, storeAlternativeGroup, steps, progress, progressLabel, separator, notesHeader] {
+        for child in [header, versions, statusLabel, freshness, publisherGroup, actionGroup, explanation, storeAlternativeGroup, steps, progress, progressLabel, separator, notesHeader] {
             body.addArrangedSubview(child)
             child.widthAnchor.constraint(equalTo: body.widthAnchor).isActive = true
         }
         body.setCustomSpacing(4, after: versions)
         body.setCustomSpacing(4, after: statusLabel)
         body.setCustomSpacing(16, after: freshness)
+        body.setCustomSpacing(16, after: publisherGroup)
         body.setCustomSpacing(14, after: progressLabel)
         body.setCustomSpacing(20, after: separator)
 
@@ -233,6 +246,8 @@ final class ReleaseNotesViewController: NSViewController {
         freshness.stringValue = [app.isCachedResult ? NSLocalizedString("CachedResultLabel", comment: "Saved result") : nil, checked].compactMap { $0 }.joined(separator: " · ")
         freshness.isHidden = freshness.stringValue.isEmpty
         updateStatusLabel()
+        publisherGroup.isHidden = app.publisherChange == nil
+        publisherExplanation.stringValue = app.publisherChange?.explanation ?? ""
         snoozeButton.title = NSLocalizedString(app.isSnoozed ? "UnsnoozeAction" : "SnoozeAction", comment: "Snooze update")
         if app.isCachedResult { explanation.stringValue = NSLocalizedString("CachedResultExplanation", comment: "Verify saved version before installation") }
         else if app.hasCheckError { explanation.stringValue = app.error?.localizedDescription ?? "" }
@@ -371,6 +386,10 @@ final class ReleaseNotesViewController: NSViewController {
     @objc private func snooze(_ sender: Any?) {
         guard let app else { return }
         UpdateCheckCoordinator.shared.snooze(app, until: app.isSnoozed ? nil : Calendar.current.date(byAdding: .day, value: 1, to: Date()))
+    }
+    @objc private func acknowledgePublisher(_ sender: Any?) {
+        guard let app else { return }
+        UpdateCheckCoordinator.shared.acknowledgePublisher(of: app)
     }
     @objc private func recheck(_ sender: Any?) {
         guard let app else { return }; UpdateCheckCoordinator.shared.refresh(app)

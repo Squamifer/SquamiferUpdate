@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 — local release candidate
+
+- Redraw the application icon for Liquid Glass: two fine update arrows on a green disc, inside a glass lens over a plain deep blue background. It adapts to the default, dark, clear and tinted appearances.
+- Point out applications signed by another publisher than before: a section at the top of the list, an explanation in the details and one notification. They stay out of “Update All” until you confirm that you checked. The first publisher seen is accepted silently; the signature is described, not fully verified.
+- Add two actions to Shortcuts, Spotlight and Siri: check for updates in the background and get the names of the applications concerned, or show the list. Neither installs anything.
+
 ## 1.3.1 — local release candidate
 
 - Keep the window closed when macOS opens the application at login. The first check still runs, and the Dock or menu bar icon opens the window. Opening the application yourself is unchanged.

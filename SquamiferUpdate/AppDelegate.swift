@@ -26,7 +26,7 @@ import os
         GeneralSettingsViewController.applyAppearance()
         mainController = NSApp.windows.compactMap { $0.windowController as? MainWindowController }.first
         // At login, stay out of the way: the first check runs, and the Dock or menu bar icon opens the window.
-        mainController?.finishLaunching(showingWindow: !LoginItem.opened(by: NSAppleEventManager.shared().currentAppleEvent))
+        finishLaunching(atLogin: LoginItem.opened(by: NSAppleEventManager.shared().currentAppleEvent))
         if NSClassFromString("XCTestCase") == nil && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
             homebrewSetup = .shared
             homebrewSetup?.start()
@@ -81,7 +81,19 @@ import os
     }
     #endif
 
-    private func showMainWindow() {
+    /// Set by a shortcut that must not open the window.
+    static var isServingBackgroundIntent = false
+    /// Nothing tells an application started for a shortcut apart from one opened in the background, except the
+    /// request itself, which follows immediately. Only a launch in the background waits for it.
+    private func finishLaunching(atLogin: Bool) {
+        guard !atLogin, !NSApp.isActive else { mainController?.finishLaunching(showingWindow: !atLogin); return }
+        Task {
+            for _ in 0..<20 where !NSApp.isActive && !Self.isServingBackgroundIntent { try? await Task.sleep(for: .milliseconds(50)) }
+            mainController?.finishLaunching(showingWindow: NSApp.isActive || !Self.isServingBackgroundIntent)
+        }
+    }
+
+    func showMainWindow() {
         NSApp.activate(ignoringOtherApps: true)
         mainController?.showWindow(nil)
         mainController?.window?.makeKeyAndOrderFront(nil)

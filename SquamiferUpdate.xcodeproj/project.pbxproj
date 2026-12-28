@@ -128,6 +128,11 @@
 		C52364EE817038C654F3107C /* LoginItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1178E4D9B9E94DA957641A47; };
 		FB4928F882D805B93817503E /* LoginItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03D6E15F075B1CA65ECF1045; };
 		1F8FC122C576F80890E15420 /* CriticalUpdateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99EF87619F4487C884E80CA7; };
+		55471F2986630527FF0DC018 /* PublisherMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8AEA907821FB131AD5D19A3; };
+		7EC40E7061E46DDCD6A313A3 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 122BE6CE133C5BC3864E8B8D /* AppShortcuts.strings */; };
+		044369E1323AC06FF618D779 /* UpdateIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81ABE772F10E17916C04A61; };
+		7B4EDEACA44B353E8753C4C8 /* PublisherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC1668E201F3FA12E24A7056; };
+		D36F80A1AB523624C6D36F5F /* IntentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 864B13B27637C71A31136B4B; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -472,6 +477,12 @@
 		1178E4D9B9E94DA957641A47 /* LoginItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/LoginItem.swift"; sourceTree = SOURCE_ROOT; };
 		03D6E15F075B1CA65ECF1045 /* LoginItemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/LoginItemTests.swift"; sourceTree = SOURCE_ROOT; };
 		99EF87619F4487C884E80CA7 /* CriticalUpdateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/CriticalUpdateTests.swift"; sourceTree = SOURCE_ROOT; };
+		E8AEA907821FB131AD5D19A3 /* PublisherMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/PublisherMonitor.swift"; sourceTree = SOURCE_ROOT; };
+		97EC6ABECCD10C9D4D3CE457 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		C72F829EDF7C26DCA69C9513 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		E81ABE772F10E17916C04A61 /* UpdateIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/UpdateIntents.swift"; sourceTree = SOURCE_ROOT; };
+		FC1668E201F3FA12E24A7056 /* PublisherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/PublisherTests.swift"; sourceTree = SOURCE_ROOT; };
+		864B13B27637C71A31136B4B /* IntentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/IntentTests.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -514,6 +525,10 @@
 		50290E681E53EB6A00133E3D = {
 			isa = PBXGroup;
 			children = (
+				864B13B27637C71A31136B4B /* IntentTests.swift */,
+				FC1668E201F3FA12E24A7056 /* PublisherTests.swift */,
+				E81ABE772F10E17916C04A61 /* UpdateIntents.swift */,
+				E8AEA907821FB131AD5D19A3 /* PublisherMonitor.swift */,
 				99EF87619F4487C884E80CA7 /* CriticalUpdateTests.swift */,
 				03D6E15F075B1CA65ECF1045 /* LoginItemTests.swift */,
 				1178E4D9B9E94DA957641A47 /* LoginItem.swift */,
@@ -773,6 +788,7 @@
 				50290E781E53EB6A00133E3D /* Assets.xcassets */,
 				50290E7D1E53EB6A00133E3D /* Info.plist */,
 				502217992804BB330043366B /* InfoPlist.strings */,
+				122BE6CE133C5BC3864E8B8D /* AppShortcuts.strings */,
 				5094823327C19F5800EC6B6B /* SquamiferUpdate Bridging_Header.h */,
 				501EA98C1EB1BD8B00D05821 /* Localizable.stringsdict */,
 				501EA9841EB1BA4400D05821 /* Localizable.strings */,
@@ -1134,6 +1150,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				50BC19E328230D41005945E8 /* InfoPlist.strings in Resources */,
+				7EC40E7061E46DDCD6A313A3 /* AppShortcuts.strings in Resources */,
 				50290E791E53EB6A00133E3D /* Assets.xcassets in Resources */,
 				50FEB8812B1D2402006FB75D /* ExcludedAppIdentifiers.plist in Resources */,
 				501EA9821EB1BA4400D05821 /* Localizable.strings in Resources */,
@@ -1181,6 +1198,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				044369E1323AC06FF618D779 /* UpdateIntents.swift in Sources */,
+				55471F2986630527FF0DC018 /* PublisherMonitor.swift in Sources */,
 				C52364EE817038C654F3107C /* LoginItem.swift in Sources */,
 				705918218B0997422666C56B /* HomebrewSetupViews.swift in Sources */,
 				89923BB52BC7A5A764A3D7D0 /* HomebrewSetupController.swift in Sources */,
@@ -1287,6 +1306,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D36F80A1AB523624C6D36F5F /* IntentTests.swift in Sources */,
+				7B4EDEACA44B353E8753C4C8 /* PublisherTests.swift in Sources */,
 				1F8FC122C576F80890E15420 /* CriticalUpdateTests.swift in Sources */,
 				FB4928F882D805B93817503E /* LoginItemTests.swift in Sources */,
 				1A90151B72112C330278AB7F /* OptimizationTests.swift in Sources */,
@@ -1497,6 +1518,15 @@
 			name = Main.storyboard;
 			sourceTree = "<group>";
 		};
+		122BE6CE133C5BC3864E8B8D /* AppShortcuts.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				97EC6ABECCD10C9D4D3CE457 /* en */,
+				C72F829EDF7C26DCA69C9513 /* fr */,
+			);
+			name = AppShortcuts.strings;
+			sourceTree = "<group>";
+		};
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
@@ -1642,8 +1672,8 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/Frameworks",
 				);
-				CURRENT_PROJECT_VERSION = 7;
-                MARKETING_VERSION = 1.3.1;
+				CURRENT_PROJECT_VERSION = 8;
+                MARKETING_VERSION = 1.4.0;
                 SQUAMIFER_SELF_UPDATE_ENABLED = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = "fr.squamifer.Update";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1678,8 +1708,8 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/Frameworks",
 				);
-				CURRENT_PROJECT_VERSION = 7;
-                MARKETING_VERSION = 1.3.1;
+				CURRENT_PROJECT_VERSION = 8;
+                MARKETING_VERSION = 1.4.0;
                 SQUAMIFER_SELF_UPDATE_ENABLED = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = "fr.squamifer.Update";
 				PRODUCT_NAME = "$(TARGET_NAME)";

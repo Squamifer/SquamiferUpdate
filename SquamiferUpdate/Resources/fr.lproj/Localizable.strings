@@ -418,3 +418,20 @@
 "BrewSetupVersionFailed" = "Homebrew a été détecté, mais la vérification de son fonctionnement a échoué. Consultez la documentation officielle, puis revérifiez.";
 "BrewSetupOpenFailed" = "L’installeur macOS n’a pas pu être ouvert. Réessayez ou consultez la documentation officielle.";
 "BrewSetupNetworkFailed" = "La préparation de Homebrew a échoué. Vérifiez votre connexion et réessayez. La documentation officielle propose aussi les étapes d’installation.";
+
+"PublisherSection" = "Éditeur à vérifier";
+"PublisherChangedTitle" = "Éditeur différent";
+"PublisherNameFormat" = "« %@ »";
+"PublisherTeamFormat" = "l’équipe %@";
+"PublisherChangedFormat" = "Cette application était signée par %1$@. Elle l’est maintenant par %2$@. C’est normal après un rachat ou un changement de nom. Sinon, vérifiez d’où vient cette version avant de l’utiliser.";
+"PublisherMissingFormat" = "Cette application était signée par %@. Elle n’indique plus d’éditeur identifié. Vérifiez d’où vient cette version avant de l’utiliser.";
+"PublisherAcknowledge" = "J’ai vérifié";
+"PublisherNotificationFormat" = "À vérifier : %@";
+
+"IntentCheckTitle" = "Rechercher les mises à jour";
+"IntentCheckDescription" = "Vérifie vos applications en arrière-plan et renvoie le nom de celles qui ont une mise à jour. Rien n’est installé.";
+"IntentShowTitle" = "Afficher les mises à jour";
+"IntentShowDescription" = "Ouvre la liste des mises à jour disponibles.";
+"IntentNoUpdate" = "Aucune mise à jour disponible";
+"IntentListSeparator" = " : ";
+"IntentIncomplete" = "La vérification n’est pas terminée. Ouvrez Squamifer Update pour voir la suite.";

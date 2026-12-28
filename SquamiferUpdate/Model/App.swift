@@ -24,35 +24,41 @@ class App {
     let checkedAt: Date?
     let isCachedResult: Bool
     let snoozedUntil: Date?
+    /// Set while another publisher than the known one signs the installed app.
+    let publisherChange: PublisherChange?
     var isSnoozed: Bool { snoozedUntil.map { $0 > Date() } ?? false }
 	
 	
 	// MARK: - Initialization
 	
 	/// Initializes the app with the given parameters.
-	init(bundle: App.Bundle, update: Result<Update, Error>?, isIgnored: Bool, checkedAt: Date? = nil, isCachedResult: Bool = false, snoozedUntil: Date? = nil) {
+	init(bundle: App.Bundle, update: Result<Update, Error>?, isIgnored: Bool, checkedAt: Date? = nil, isCachedResult: Bool = false, snoozedUntil: Date? = nil, publisherChange: PublisherChange? = nil) {
 		self.bundle = bundle
 		self.updateResult = Self.sanitize(update: update, for: bundle)
 		self.isIgnored = isIgnored
         self.checkedAt = checkedAt
         self.isCachedResult = isCachedResult
         self.snoozedUntil = snoozedUntil
+        self.publisherChange = publisherChange
 	}
 	
 	/// Returns a new app object with an updated bundle.
 	func with(bundle: Bundle) -> App {
 		let unchanged = self.bundle == bundle && self.bundle.bundleIdentifier == bundle.bundleIdentifier && self.bundle.source == bundle.source && self.bundle.modificationDate == bundle.modificationDate
-        return App(bundle: bundle, update: unchanged ? updateResult : nil, isIgnored: isIgnored, checkedAt: unchanged ? checkedAt : nil, isCachedResult: unchanged && isCachedResult, snoozedUntil: snoozedUntil)
+        return App(bundle: bundle, update: unchanged ? updateResult : nil, isIgnored: isIgnored, checkedAt: unchanged ? checkedAt : nil, isCachedResult: unchanged && isCachedResult, snoozedUntil: snoozedUntil, publisherChange: publisherChange)
 	}
 	
 	/// Returns a new app object with an updated ignored state.
 	func with(ignoredState: Bool) -> App {
-		return App(bundle: bundle, update: updateResult, isIgnored: ignoredState, checkedAt: checkedAt, isCachedResult: isCachedResult, snoozedUntil: snoozedUntil)
+		return App(bundle: bundle, update: updateResult, isIgnored: ignoredState, checkedAt: checkedAt, isCachedResult: isCachedResult, snoozedUntil: snoozedUntil, publisherChange: publisherChange)
 	}
 	
 	
 	func with(snoozedUntil: Date?) -> App {
-        App(bundle: bundle, update: updateResult, isIgnored: isIgnored, checkedAt: checkedAt, isCachedResult: isCachedResult, snoozedUntil: snoozedUntil)
+        App(bundle: bundle, update: updateResult, isIgnored: isIgnored, checkedAt: checkedAt, isCachedResult: isCachedResult, snoozedUntil: snoozedUntil, publisherChange: publisherChange)
+    }
+    func with(publisherChange: PublisherChange?) -> App {
+        App(bundle: bundle, update: updateResult, isIgnored: isIgnored, checkedAt: checkedAt, isCachedResult: isCachedResult, snoozedUntil: snoozedUntil, publisherChange: publisherChange)
     }
 
     // MARK: - Sanitization

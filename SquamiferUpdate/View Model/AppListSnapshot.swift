@@ -1,4 +1,4 @@
-// Modified for Squamifer Update, 2026-09-21. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+// Modified for Squamifer Update, 2026-12-28. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
 
 import AppKit
 //
@@ -55,7 +55,7 @@ struct AppListSnapshot {
 			}
 
             switch scope {
-            case .updates: return app.isUpdating || (!app.isIgnored && !app.isSnoozed && (app.updateAvailable || app.hasCheckError))
+            case .updates: return app.isUpdating || (!app.isIgnored && !app.isSnoozed && (app.updateAvailable || app.hasCheckError || app.publisherChange != nil))
             case .ignored: return app.isIgnored
             case .allApps: break
             }
@@ -75,10 +75,11 @@ struct AppListSnapshot {
 		
 
         // Partition once after sorting; a cached “current” result is never presented as verified.
-        var available: [Entry] = [], current: [Entry] = [], unresolved: [Entry] = [], snoozed: [Entry] = [], ignored: [Entry] = []
+        var review: [Entry] = [], available: [Entry] = [], current: [Entry] = [], unresolved: [Entry] = [], snoozed: [Entry] = [], ignored: [Entry] = []
         for app in filteredApps {
             if app.isIgnored { ignored.append(.app(app)) }
             else if app.isSnoozed { snoozed.append(.app(app)) }
+            else if app.publisherChange != nil { review.append(.app(app)) }
             else if app.updateAvailable { available.append(.app(app)) }
             else if app.hasUpdateInformation && !app.isCachedResult { current.append(.app(app)) }
             else { unresolved.append(.app(app)) }
@@ -86,7 +87,8 @@ struct AppListSnapshot {
         func section(_ entries: [Entry], _ title: String) -> [Entry] {
             entries.isEmpty ? [] : [.section(Section(title: title, shortTitle: title, numberOfApps: entries.count))] + entries
         }
-        return section(available, Self.updatableAppsSection(withCount: available.count).title)
+        return section(review, NSLocalizedString("PublisherSection", comment: "Apps with another publisher"))
+            + section(available, Self.updatableAppsSection(withCount: available.count).title)
             + section(current, Self.updatedAppsSection(withCount: current.count).title)
             + section(unresolved, NSLocalizedString("UnresolvedAppsSection", comment: "Unverified apps"))
             + section(snoozed, NSLocalizedString("SnoozedSection", comment: "Remind later"))

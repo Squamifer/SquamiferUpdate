@@ -6,7 +6,7 @@
 //  Copyright © 2017 Max Langer. All rights reserved.
 //
 
-// Modified for Squamifer Update, 2026-09-21. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+// Modified for Squamifer Update, 2026-12-28. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
 
 import AppKit
 import os
@@ -59,10 +59,11 @@ class UpdateCheckCoordinator {
     private var pendingExternal: [URL: App.Bundle] = [:]
     var apps: [App] { dataStore.snapshot }
     func snooze(_ app: App, until: Date?) { dataStore.snooze(app, until: until) }
+    func acknowledgePublisher(of app: App) { dataStore.acknowledgePublisher(of: app) }
     func refreshTimeSensitiveState() { dataStore.refreshTimeSensitiveState() }
     typealias OperationFactory = (App.Bundle, UpdateRepository?, @escaping UpdateCheckerOperation.UpdateCheckerCompletionBlock) -> Operation?
     private let operationFactory: OperationFactory
-    init(dataStore: AppDataStore = AppDataStore(cache: .production()), operationFactory: @escaping OperationFactory = { bundle, repository, completion in
+    init(dataStore: AppDataStore = AppDataStore(cache: .production(), publishers: PublisherMonitor()), operationFactory: @escaping OperationFactory = { bundle, repository, completion in
         UpdateCheckCoordinator.operation(forChecking: bundle, repository: repository, completion: completion)
     }) {
         self.dataStore = dataStore; self.operationFactory = operationFactory

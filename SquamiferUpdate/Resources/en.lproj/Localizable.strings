@@ -469,3 +469,20 @@
 "BrewSetupVersionFailed" = "Homebrew was found, but its version check failed. Consult the official documentation, then check again.";
 "BrewSetupOpenFailed" = "macOS Installer could not be opened. Try again or consult the official documentation.";
 "BrewSetupNetworkFailed" = "Homebrew preparation failed. Check your connection and try again. Installation steps are also available in the official documentation.";
+
+"PublisherSection" = "Publisher to Review";
+"PublisherChangedTitle" = "Different publisher";
+"PublisherNameFormat" = "“%@”";
+"PublisherTeamFormat" = "team %@";
+"PublisherChangedFormat" = "This application was signed by %1$@. It is now signed by %2$@. This is normal after an acquisition or a change of name. Otherwise, check where this version comes from before using it.";
+"PublisherMissingFormat" = "This application was signed by %@. It no longer names an identified publisher. Check where this version comes from before using it.";
+"PublisherAcknowledge" = "I Checked";
+"PublisherNotificationFormat" = "To review: %@";
+
+"IntentCheckTitle" = "Check for Updates";
+"IntentCheckDescription" = "Checks your applications in the background and returns the names of those with an available update. Nothing is installed.";
+"IntentShowTitle" = "Show Updates";
+"IntentShowDescription" = "Opens the list of available updates.";
+"IntentNoUpdate" = "No update available";
+"IntentListSeparator" = ": ";
+"IntentIncomplete" = "The check is not finished. Open Squamifer Update to see the rest.";

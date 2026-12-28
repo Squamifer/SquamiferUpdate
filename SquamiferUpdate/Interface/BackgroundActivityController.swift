@@ -18,7 +18,7 @@ import UserNotifications
         super.init()
         UNUserNotificationCenter.current().delegate = self
         UpdateCheckCoordinator.shared.appProvider.addObserver(self) { [weak self] apps in
-            self?.inventory = apps; self?.updateStatus(); self?.configureTimer()
+            self?.inventory = apps; self?.updateStatus(); self?.configureTimer(); self?.reportPublishers()
         }
         observers.append(NotificationCenter.default.addObserver(forName: Self.preferencesChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.configure() }
@@ -81,8 +81,28 @@ import UserNotifications
         // No sound, automatic installation or per-app notification flood.
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "availableUpdates", content: content, trigger: nil))
     }
+    /// Announces each new publisher of an application once, even across launches.
+    private func reportPublishers() {
+        let defaults = UserDefaults.standard, changed = inventory.filter { $0.publisherChange != nil && !$0.isIgnored }
+        let known = defaults.dictionary(forKey: "NotifiedPublishers") as? [String: String] ?? [:]
+        // The inventory is empty until the first scan ends: that says nothing about these applications.
+        guard !inventory.isEmpty else { return }
+        let seen = Dictionary(changed.map { ($0.identifier.path, $0.publisherChange?.current?.team ?? "") }) { $1 }
+        let new = changed.filter { known[$0.identifier.path] != seen[$0.identifier.path] }
+        guard !new.isEmpty else { return }
+        defaults.set(known.merging(seen) { $1 }, forKey: "NotifiedPublishers")
+        guard defaults.bool(forKey: "UpdateNotifications") else { return }
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "publisherChanges", content: Self.publisherNotification(for: new), trigger: nil))
+    }
+    static func publisherNotification(for apps: [App]) -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.title = NSLocalizedString("PublisherChangedTitle", comment: "Another publisher")
+        content.body = String(format: NSLocalizedString("PublisherNotificationFormat", comment: "Apps to look at"), names(apps))
+        content.threadIdentifier = "publisherChanges"
+        return content
+    }
+    private static func names(_ apps: [App]) -> String { apps.prefix(3).map(\.name).joined(separator: ", ") + (apps.count > 3 ? "…" : "") }
     static func notification(for new: [App]) -> UNMutableNotificationContent {
-        func names(_ apps: [App]) -> String { apps.prefix(3).map(\.name).joined(separator: ", ") + (apps.count > 3 ? "…" : "") }
         let content = UNMutableNotificationContent()
         content.title = String(format: NSLocalizedString("MenuUpdateCount", comment: "Update count"), new.count)
         let critical = new.filter(\.isCriticalUpdate)
