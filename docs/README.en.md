@@ -18,7 +18,7 @@ A native application update manager for **macOS 27 and Apple Silicon**, created 
 - Optional list transitions that respect Reduce Motion and Low Power Mode.
 - Clear update stages, percentages and last-check dates; “Remind me tomorrow” for individual versions.
 - Display-only persistent results, targeted checks after external updates and coalesced scan requests.
-- Optional daily/weekly checking, deduplicated notifications, menu bar mode and quiet opening at login. Updates marked critical by their publisher stand out, and so do applications signed by another publisher than before. Shortcuts and Spotlight can check for updates or show the list. Checks run while the app is open. No silent installations.
+- Optional daily/weekly checking, deduplicated notifications, menu bar mode and quiet opening at login. Updates marked critical by their publisher stand out, and so do applications signed by another publisher than before. Shortcuts and Spotlight can check for updates or show the list in team-signed builds; macOS refuses these actions from ad hoc code, so the public package leaves them out. Checks run while the app is open. No silent installations.
 - User-initiated Sparkle self-updates from GitHub with a dedicated Ed25519 key, signed feeds and archives. V1.0 users first install V1.1 using the DMG.
 
 ## Installation and signing

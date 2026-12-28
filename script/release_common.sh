@@ -26,6 +26,8 @@ sign_app() {
   if [[ "$mode" == unsigned ]]; then
     # No authenticated team exists in this mode. Omit the inactive privileged service entirely.
     rm -f "$app/Contents/Library/HelperTools/SquamiferUpdateUpdateInstaller" "$app/Contents/Library/LaunchDaemons/fr.squamifer.Update.UpdateInstaller.plist"
+    # macOS starts such a copy for an App Intent, then refuses its connection: Shortcuts and Spotlight would wait in vain.
+    rm -rf "$app/Contents/Resources/Metadata.appintents"
   else
     codesign "${args[@]}" --identifier fr.squamifer.Update.UpdateInstaller "$app/Contents/Library/HelperTools/SquamiferUpdateUpdateInstaller"
   fi

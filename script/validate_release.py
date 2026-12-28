@@ -64,6 +64,9 @@ def validate(app, mode):
         require(daemon['SpawnConstraint'] == {'signing-identifier': 'fr.squamifer.Update.UpdateInstaller', 'team-identifier': team}, 'Wrong helper spawn constraint')
         require((app / daemon['BundleProgram']).is_file(), 'Missing helper')
     require(not (app / 'Contents/Resources/SquamiferUpdateUpdateInstaller').exists(), 'Stale helper in Resources')
+    # macOS refuses App Intents connections from code without a team, so only signed packages may offer the actions.
+    offers_actions = (app / 'Contents/Resources/Metadata.appintents/extract.actionsdata').is_file()
+    require(offers_actions == (mode != 'unsigned'), 'Shortcuts actions must be offered by team-signed packages only')
     binaries = []
     magic = {bytes.fromhex(x) for x in ('feedface', 'cefaedfe', 'feedfacf', 'cffaedfe', 'cafebabe', 'bebafeca', 'cafebabf', 'bfbafeca')}
     for path in sorted(app.rglob('*')):

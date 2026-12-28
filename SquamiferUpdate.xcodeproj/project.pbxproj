@@ -1672,8 +1672,8 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/Frameworks",
 				);
-				CURRENT_PROJECT_VERSION = 8;
-                MARKETING_VERSION = 1.4.0;
+				CURRENT_PROJECT_VERSION = 9;
+                MARKETING_VERSION = 1.4.1;
                 SQUAMIFER_SELF_UPDATE_ENABLED = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = "fr.squamifer.Update";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1708,8 +1708,8 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/Frameworks",
 				);
-				CURRENT_PROJECT_VERSION = 8;
-                MARKETING_VERSION = 1.4.0;
+				CURRENT_PROJECT_VERSION = 9;
+                MARKETING_VERSION = 1.4.1;
                 SQUAMIFER_SELF_UPDATE_ENABLED = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = "fr.squamifer.Update";
 				PRODUCT_NAME = "$(TARGET_NAME)";

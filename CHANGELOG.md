@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1 — local release candidate
+
+- Fix the Shortcuts and Spotlight actions, which waited in vain and ended with an error. macOS starts the application but refuses App Intents connections from ad hoc code, which has no team. The local installation is now signed with a team.
+- Leave these actions out of `--unsigned` packages, where they cannot work, and make the validator enforce it.
+
 ## 1.4.0 — local release candidate
 
 - Redraw the application icon for Liquid Glass: two fine update arrows on a green disc, inside a glass lens over a plain deep blue background. It adapts to the default, dark, clear and tinted appearances.
