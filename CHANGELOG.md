@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.2 — local release candidate
+
+- Fix Homebrew catalogue checks: the published file passed the 20 MB limit in December 2026 and was rejected as a whole, leaving apps known only to the catalogue unverified. The catalogue now has its own 64 MB limit; other responses keep theirs.
+- Keep a 1 MB copy holding only the fields used for matching instead of the full 20 MB file, and remove the full copy left by earlier versions.
+- Revalidate an expired copy with its entity tag, so an unchanged catalogue is not downloaded again. A failed check still reports an error rather than presenting expired data as current.
+- Build with the macOS 27.3 SDK.
+
 ## 1.2.1 — local release candidate
 
 - Update Sparkle to 2.10.1 for Unicode installation paths and release notes parsing.
