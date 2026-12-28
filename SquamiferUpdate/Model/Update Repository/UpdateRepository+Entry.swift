@@ -6,6 +6,7 @@
 //  Copyright © 2023 Max Langer. All rights reserved.
 //
 
+// Modified for Squamifer Update, 2026-12-28. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
 import AppKit
 
 extension UpdateRepository {
@@ -96,6 +97,33 @@ extension UpdateRepository {
 			return VersionParser.parse(combinedVersionNumber: rawVersion)
 		}
 		
+	}
+
+}
+
+extension UpdateRepository.Entry {
+
+	/// The fields kept in the local cache, already extracted from the publisher format.
+	struct Cached: Codable {
+		struct MinimumOS: Codable { let major: Int, minor: Int, patch: Int }
+		let token: String
+		let version: String
+		let names: Set<String>
+		let identifiers: Set<String>
+		let minimumOS: MinimumOS?
+	}
+
+	var cached: Cached {
+		Cached(token: token, version: rawVersion, names: names, identifiers: bundleIdentifiers,
+			   minimumOS: minimumOSVersion.map { .init(major: $0.majorVersion, minor: $0.minorVersion, patch: $0.patchVersion) })
+	}
+
+	init(cached: Cached) {
+		token = cached.token
+		rawVersion = cached.version
+		names = cached.names
+		bundleIdentifiers = cached.identifiers
+		minimumOSVersion = cached.minimumOS.map { OperatingSystemVersion(majorVersion: $0.major, minorVersion: $0.minor, patchVersion: $0.patch) }
 	}
 
 }
