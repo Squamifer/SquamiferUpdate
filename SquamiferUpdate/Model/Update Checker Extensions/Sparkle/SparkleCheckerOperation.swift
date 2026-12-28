@@ -6,6 +6,8 @@
 //  Copyright © 2019 Max Langer. All rights reserved.
 //
 
+// Modified for Squamifer Update, 2026-12-28. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+
 import Cocoa
 import Sparkle
 
@@ -56,7 +58,8 @@ class SparkleUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation, 
 
 	/// The updater used to check for updates to this app.
 	private var updater: SPUUpdater?
-    private var publisherTeam: String?
+    /// Declared by the installed application; not verified yet.
+    var publisherTeam: String?
     private var timeout: DispatchWorkItem?
     private var cancellation: (() -> Void)?
 
@@ -70,7 +73,7 @@ class SparkleUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation, 
 			return
 		}
 		
-        publisherTeam = try? InstallationValidator.teamIdentifier(at: app.fileURL)
+        publisherTeam = InstallationValidator.declaredTeamIdentifier(at: app.fileURL)
 		DispatchQueue.main.async { [self] in
 			guard !self.isCancelled, !self.isFinished else { self.finish(); return }
             let timeout = DispatchWorkItem { [weak self] in self?.finish(with: URLError(.timedOut)) }
@@ -122,26 +125,45 @@ class SparkleUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation, 
 			releaseNotes = .url(url: url)
 		}
 		
-        let action: App.Update.Action
-        if let host = Bundle(url: app.fileURL), let publisherTeam,
-           SparkleInstallationPolicy.canInstall(url: appcastItem.fileURL, publicKey: host.object(forInfoDictionaryKey: "SUPublicEDKey") as? String, publisherTeam: publisherTeam, isMajorUpgrade: appcastItem.isMajorUpgrade) {
-            action = .builtIn(block: { app in
-                let op = SparkleUpdateOperation(bundleIdentifier: app.bundleIdentifier, appIdentifier: app.identifier)
-                op.expectedVersion = version
-                op.originalVersion = app.version
-                op.provider = .sparkle
-                op.expectedTeamIdentifier = publisherTeam
-                UpdateQueue.shared.addOperation(op)
-            })
-        } else {
-            action = .external(label: app.name, block: { $0.open() })
+        let publicKey = Bundle(url: app.fileURL)?.object(forInfoDictionaryKey: "SUPublicEDKey") as? String
+        let archive = appcastItem.fileURL, isMajorUpgrade = appcastItem.isMajorUpgrade, date = appcastItem.date
+        let makeUpdate = { [app] (team: String?) -> App.Update in
+            let action: App.Update.Action
+            if let team, SparkleInstallationPolicy.canInstall(url: archive, publicKey: publicKey, publisherTeam: team, isMajorUpgrade: isMajorUpgrade) {
+                action = .builtIn(block: { app in
+                    let op = SparkleUpdateOperation(bundleIdentifier: app.bundleIdentifier, appIdentifier: app.identifier)
+                    op.expectedVersion = version
+                    op.originalVersion = app.version
+                    op.provider = .sparkle
+                    op.expectedTeamIdentifier = team
+                    UpdateQueue.shared.addOperation(op)
+                })
+            } else {
+                action = .external(label: app.name, block: { $0.open() })
+            }
+            return App.Update(app: app, remoteVersion: version, minimumOSVersion: minimumOSVersion, source: .sparkle, date: date, releaseNotes: releaseNotes, updateAction: action)
         }
-        self.update = App.Update(app: self.app, remoteVersion: version, minimumOSVersion: minimumOSVersion, source: .sparkle, date: appcastItem.date, releaseNotes: releaseNotes, updateAction: action)
-
-		DispatchQueue.main.async(execute: {
-			self.finish()
-		})
+        let candidate = makeUpdate(publisherTeam)
+        // Only an installation offered now needs the complete check. It hashes the whole application, so keep it
+        // off the main thread. SparkleUpdateOperation repeats it right before and after replacing anything.
+        guard candidate.usesBuiltInUpdater, candidate.updateAvailable || candidate.sanitized(for: app).updateAvailable else {
+            complete(with: candidate); return
+        }
+        // The answer has arrived, so the network timeout no longer applies. Until the check ends, the safe action stands.
+        timeout?.cancel(); timeout = nil
+        self.update = makeUpdate(nil)
+        DispatchQueue.global(qos: .utility).async { [self] in
+            let verified = try? InstallationValidator.teamIdentifier(at: app.fileURL)
+            let update = verified == publisherTeam ? candidate : makeUpdate(nil)
+            DispatchQueue.main.async { self.complete(with: update) }
+        }
 	}
+
+    private func complete(with update: App.Update) {
+        guard !isFinished, !isCancelled else { return }
+        self.update = update
+        DispatchQueue.main.async { self.finish() }
+    }
 }
 
 // MARK: - Driver Implementation

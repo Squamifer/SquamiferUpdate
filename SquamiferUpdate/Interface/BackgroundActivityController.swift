@@ -4,7 +4,7 @@ import UserNotifications
 
 @MainActor final class BackgroundActivityController: NSObject, NSMenuDelegate, UNUserNotificationCenterDelegate {
     static let preferencesChanged = Notification.Name("fr.squamifer.Update.backgroundPreferencesChanged")
-    private var timer: Timer?
+    private lazy var timer = DueTimer { [weak self] in self?.checkIfDue() }
     private var statusItem: NSStatusItem?
     private var observers: [NSObjectProtocol] = []
     private var wakeObserver: NSObjectProtocol?
@@ -24,7 +24,10 @@ import UserNotifications
             MainActor.assumeIsolated { self?.configure() }
         })
         observers.append(NotificationCenter.default.addObserver(forName: UpdateCheckCoordinator.didFinish, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.checked() }
+            MainActor.assumeIsolated { self?.checked(); self?.configureTimer() }
+        })
+        observers.append(NotificationCenter.default.addObserver(forName: .NSSystemClockDidChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkIfDue() }
         })
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.checkIfDue() }
@@ -44,14 +47,11 @@ import UserNotifications
         configureTimer()
     }
     private func configureTimer() {
-        let scheduled = (CheckFrequency(rawValue: UserDefaults.standard.integer(forKey: "CheckFrequency")) ?? .manual) != .manual
-        let needed = scheduled || inventory.contains { $0.isSnoozed }
-        guard needed else { timer?.invalidate(); timer = nil; return }
-        guard timer == nil else { return }
-        timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.checkIfDue() }
-        }
-        timer?.tolerance = 20
+        let defaults = UserDefaults.standard
+        timer.schedule(BackgroundSchedule.nextDate(
+            frequency: CheckFrequency(rawValue: defaults.integer(forKey: "CheckFrequency")) ?? .manual,
+            lastCheck: defaults.object(forKey: "LastFullCheck") as? Date, lastAttempt: lastAttempt,
+            snoozedUntil: inventory.compactMap(\.snoozedUntil)))
     }
 
     private func updateStatus() {
@@ -60,12 +60,14 @@ import UserNotifications
         statusItem?.button?.toolTip = String(format: NSLocalizedString("MenuUpdateCount", comment: "Available updates"), count)
     }
     private func checkIfDue() {
+        timer.reset()
+        defer { configureTimer() }
         UpdateCheckCoordinator.shared.refreshTimeSensitiveState()
         checked()
         let defaults = UserDefaults.standard
         let frequency = CheckFrequency(rawValue: defaults.integer(forKey: "CheckFrequency")) ?? .manual
         guard frequency.isDue(last: defaults.object(forKey: "LastFullCheck") as? Date),
-              lastAttempt.map({ Date().timeIntervalSince($0) > 300 }) ?? true else { return }
+              lastAttempt.map({ !(0..<BackgroundSchedule.retryInterval).contains(Date().timeIntervalSince($0)) }) ?? true else { return }
         lastAttempt = Date()
         UpdateCheckCoordinator.shared.run()
     }

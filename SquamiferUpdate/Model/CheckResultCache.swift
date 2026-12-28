@@ -59,7 +59,7 @@ final class CheckResultCache {
                           installed: [bundle.version.versionNumber, bundle.version.buildNumber], modified: bundle.modificationDate,
                           source: bundle.source.rawValue, resultSource: update.source.rawValue, remote: [update.remoteVersion.versionNumber, update.remoteVersion.buildNumber],
                           minimumOS: update.minimumOSVersion.map { [$0.majorVersion, $0.minorVersion, $0.patchVersion] }, checked: checked)
-        queue.async {
+        queue.async { [self] in
             self.entries[entry.path] = entry
             self.entries = self.entries.filter { checked.timeIntervalSince($0.value.checked) < Self.maximumAge }
             if self.entries.count > 2_000 {

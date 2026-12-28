@@ -30,12 +30,26 @@ enum InstallationValidator {
         return bundle
     }
 
+    /// Team written in the signature, without checking that the bundle still matches it.
+    ///
+    /// Reads one small file where `teamIdentifier(at:)` hashes the whole application. Good enough to describe an
+    /// application, never to decide that one may be replaced.
+    static func declaredTeamIdentifier(at url: URL) -> String? {
+        var code: SecStaticCode?
+        guard url.isFileURL, SecStaticCodeCreateWithPath(url as CFURL, [], &code) == errSecSuccess, let code else { return nil }
+        return try? signingTeam(of: code)
+    }
+
     static func teamIdentifier(at url: URL) throws -> String {
         var code: SecStaticCode?
         guard url.isFileURL, SecStaticCodeCreateWithPath(url as CFURL, [], &code) == errSecSuccess, let code,
               SecStaticCodeCheckValidity(code, SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckAllArchitectures | kSecCSCheckNestedCode), nil) == errSecSuccess else {
             throw InstallationValidationError.invalidSignature
         }
+        return try signingTeam(of: code)
+    }
+
+    private static func signingTeam(of code: SecStaticCode) throws -> String {
         var information: CFDictionary?
         guard SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation), &information) == errSecSuccess,
               let values = information as? [String: Any], let team = values[kSecCodeInfoTeamIdentifier as String] as? String,

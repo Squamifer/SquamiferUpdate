@@ -6,7 +6,7 @@
 //  Copyright © 2017 Max Langer. All rights reserved.
 //
 
-// Modified for Squamifer Update, 2026-09-21. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+// Modified for Squamifer Update, 2026-12-28. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
 
 import Cocoa
 
@@ -128,7 +128,7 @@ extension App {
 extension App.Update {
 	
 	/// Provides several types of release notes.
-	enum ReleaseNotes {
+	enum ReleaseNotes: Equatable {
 		
 		/// The url from which release notes can be fetched.
 		case url(url: URL)

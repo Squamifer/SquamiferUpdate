@@ -6,17 +6,22 @@
 //  Copyright © 2024 Max Langer. All rights reserved.
 //
 
-// Modified for Squamifer Update, 2026-09-11. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+// Modified for Squamifer Update, 2026-12-28. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
 
 import Foundation
 
 /// Reads fresh on-disk metadata without private CFBundle cache flushing.
 enum BundleCollector {
+    /// Deepest level searched below an application folder. Unity installs its editors at level 5; past that, development
+    /// tools keep tens of thousands of support files and unusable application templates.
+    static let maximumDepth = 6
+
     static func collectBundles(at url: URL) -> [App.Bundle] {
         let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles, .skipsPackageDescendants])
         var results: [URL: App.Bundle] = [:]
         while let candidate = enumerator?.nextObject() as? URL {
             if candidate.lastPathComponent == "Setapp" { enumerator?.skipDescendants(); continue }
+            if let enumerator, enumerator.level >= maximumDepth { enumerator.skipDescendants() }
             if let bundle = bundle(forAppAt: candidate) { results[bundle.identifier] = bundle }
         }
         return Array(results.values)

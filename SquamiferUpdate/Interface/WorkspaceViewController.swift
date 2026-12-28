@@ -169,7 +169,7 @@ struct DiagnosticReport {
         let panel = NSSavePanel(); panel.allowedContentTypes = [.plainText]
         panel.nameFieldStringValue = "Squamifer-Update-diagnostic.txt"
         save.isEnabled = false
-        panel.beginSheetModal(for: window) { [weak self] response in
+        panel.beginSheetModal(for: window) { [weak self, weak window] response in
             guard response == .OK, let destination = panel.url else { self?.save.isEnabled = true; return }
             DispatchQueue.global(qos: .utility).async {
                 let result = Result { try DiagnosticReport.write(contents, to: destination) }

@@ -124,6 +124,7 @@
 		89923BB52BC7A5A764A3D7D0 /* HomebrewSetupController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77ECC7A5802E8813C5BD3EB0; };
 		705918218B0997422666C56B /* HomebrewSetupViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1349D274DF691A52C8F372E2; };
 		E4B4D871B4638C7C82318A24 /* CatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0616693E7A8FDD7B4310B5B; };
+		1A90151B72112C330278AB7F /* OptimizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6F60B85B111D09216690D25; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -464,6 +465,7 @@
 		77ECC7A5802E8813C5BD3EB0 /* HomebrewSetupController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Interface/HomebrewSetupController.swift"; sourceTree = SOURCE_ROOT; };
 		1349D274DF691A52C8F372E2 /* HomebrewSetupViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Interface/HomebrewSetupViews.swift"; sourceTree = SOURCE_ROOT; };
 		A0616693E7A8FDD7B4310B5B /* CatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/CatalogTests.swift"; sourceTree = SOURCE_ROOT; };
+		E6F60B85B111D09216690D25 /* OptimizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/OptimizationTests.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -506,6 +508,7 @@
 		50290E681E53EB6A00133E3D = {
 			isa = PBXGroup;
 			children = (
+				E6F60B85B111D09216690D25 /* OptimizationTests.swift */,
 				A0616693E7A8FDD7B4310B5B /* CatalogTests.swift */,
 				3425198436ED4896B5F272EA /* V11Tests.swift */,
 				069791582F9943F096E1ABF2 /* BackgroundActivityController.swift */,
@@ -1274,6 +1277,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1A90151B72112C330278AB7F /* OptimizationTests.swift in Sources */,
 				E4B4D871B4638C7C82318A24 /* CatalogTests.swift in Sources */,
 				A3902D68B9038DE67E1AE759 /* HomebrewSetupTests.swift in Sources */,
 				90DC7F8A2CE2A183091080DA /* GitHubReleaseTests.swift in Sources */,
@@ -1833,7 +1837,7 @@
 			repositoryURL = "https://github.com/sparkle-project/Sparkle";
 			requirement = {
 				kind = exactVersion;
-				version = 2.10.1;
+				version = 2.11.1;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

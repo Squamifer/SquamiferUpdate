@@ -6,12 +6,12 @@
 //  Copyright © 2017 Max Langer. All rights reserved.
 //
 
-// Modified for Squamifer Update, 2026-09-22. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+// Modified for Squamifer Update, 2026-12-28. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
 
 import Cocoa
 import os
 
-@NSApplicationMain
+@main
 @MainActor class AppDelegate: NSObject, NSApplicationDelegate {
     private var selfUpdater: SelfUpdateController?
     private var activity: BackgroundActivityController?

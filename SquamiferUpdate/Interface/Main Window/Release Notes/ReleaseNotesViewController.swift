@@ -6,7 +6,7 @@
 //  Copyright © 2017 Max Langer. All rights reserved.
 //
 
-// Modified for Squamifer Update, 2026-09-15. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+// Modified for Squamifer Update, 2026-12-28. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
 import AppKit
 
 /// A quiet, native detail pane. The only prominent action names what will actually happen.
@@ -36,8 +36,23 @@ final class ReleaseNotesViewController: NSViewController {
     private var notesHeight: NSLayoutConstraint!
     private let body = NSStackView()
     private let empty = NSStackView()
-    private let releaseNotesProvider = ReleaseNotesProvider()
+    private let releaseNotesProvider: ReleaseNotesProvider
     private var requestID = UUID()
+    /// What the notes area currently shows or is loading. Every check creates new `App` values, most often with the same notes.
+    private struct NotesContent: Equatable {
+        let app: App.Bundle.Identifier
+        let version: [String?]
+        let notes: App.Update.ReleaseNotes?
+        let error: String?
+        init(_ app: App) {
+            self.app = app.identifier
+            version = [app.version.versionNumber, app.version.buildNumber, app.remoteVersion?.versionNumber, app.remoteVersion?.buildNumber]
+            notes = app.releaseNotes
+            error = app.error?.localizedDescription
+        }
+    }
+    private var notesContent: NotesContent?
+    private var notesRequestID = UUID()
     private var loadingTask: DispatchWorkItem?
     private var state = UpdateOperation.ProgressState.none
     private(set) var app: App?
@@ -46,12 +61,14 @@ final class ReleaseNotesViewController: NSViewController {
     private var storeLookupTask: Task<Void, Never>?
     private var storeAlternative: AppStoreEntry?
 
-    init(storeResolver: AppStoreAlternativeResolver = .shared) {
+    init(storeResolver: AppStoreAlternativeResolver = .shared, releaseNotesProvider: ReleaseNotesProvider = ReleaseNotesProvider()) {
         self.storeResolver = storeResolver
+        self.releaseNotesProvider = releaseNotesProvider
         super.init(nibName: nil, bundle: nil)
     }
     required init?(coder: NSCoder) {
         storeResolver = .shared
+        releaseNotesProvider = ReleaseNotesProvider()
         super.init(coder: coder)
     }
 
@@ -192,19 +209,22 @@ final class ReleaseNotesViewController: NSViewController {
         guard isViewLoaded else { _ = view; display(releaseNotesFor: newApp); return }
         if let app { UpdateQueue.shared.removeObserver(self, for: app.identifier) }
         requestID = UUID(); let request = requestID
-        loadingTask?.cancel()
+        let isSameApp = newApp != nil && newApp?.identifier == app?.identifier && newApp?.bundleIdentifier == app?.bundleIdentifier
         storeLookupTask?.cancel(); storeLookupTask = nil
-        storeAlternative = nil; storeAlternativeGroup.isHidden = true
+        // The resolver answers again from its cache; hiding the group in between would only make it blink.
+        if !isSameApp || newApp.map({ $0.isCachedResult || !AppStoreAlternativeResolver.isEligible($0) }) ?? true {
+            storeAlternative = nil; storeAlternativeGroup.isHidden = true
+        }
         app = newApp
         body.isHidden = newApp == nil; scroll.isHidden = newApp == nil; empty.isHidden = newApp != nil
-        guard let app = newApp else { return }
+        guard let app = newApp else { loadingTask?.cancel(); notesContent = nil; return }
         actionPresentation = UpdateActionPresentation(app: app)
         name.stringValue = app.name
         source.stringValue = app.source == .homebrew && !app.usesBuiltInUpdater ? NSLocalizedString("Design_HomebrewCatalog", comment: "Version catalog only") : (app.source.sourceName ?? NSLocalizedString("UnknownSource", comment: "Unknown source"))
         source.toolTip = app.fileURL.path
         versions.stringValue = app.localizedVersionInformation?.combined(includeNew: app.updateAvailable) ?? HistoryEntry.version(app.version)
         versions.toolTip = versions.stringValue
-        icon.image = nil
+        if !isSameApp { icon.image = nil }
         IconCache.shared.icon(for: app) { [weak self] image in
             guard let self, self.requestID == request else { return }; self.icon.image = image
         }
@@ -234,30 +254,42 @@ final class ReleaseNotesViewController: NSViewController {
                 }
             }
         }
+        loadNotes(for: app)
+        render(UpdateQueue.shared.state(for: app.identifier))
+        UpdateQueue.shared.addObserver(self, to: app.identifier) { [weak self] state in
+            guard self?.requestID == request else { return }
+            self?.render(state)
+        }
+    }
+
+    /// Keeps the text and the reading position when a check returns the notes already on screen.
+    private func loadNotes(for app: App) {
+        let content = NotesContent(app)
+        guard content != notesContent else { return }
+        notesContent = content
+        notesRequestID = UUID(); let request = notesRequestID
+        loadingTask?.cancel()
         notes.string = ""
         let task = DispatchWorkItem { [weak self] in
-            guard let self, self.requestID == request else { return }
+            guard let self, self.notesRequestID == request else { return }
             self.setNotes(NSLocalizedString("Design_LoadingNotes", comment: "Loading release notes"), secondary: true)
         }
         loadingTask = task
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(180), execute: task)
         releaseNotesProvider.releaseNotes(for: app) { [weak self] result in
-            guard let self, self.requestID == request else { return }
+            guard let self, self.notesRequestID == request, self.notesContent == content else { return }
             self.loadingTask?.cancel()
             switch result {
             case .success(let text): self.setNotes(text.string, secondary: false)
             case .failure(let error):
+                // A download can succeed next time; the other failures depend only on the content itself.
+                if case .url = content.notes { self.notesContent = nil }
                 if case UpdateError.releaseNotesUnavailable = error {
                     self.setNotes(NSLocalizedString("Design_NoNotes", comment: "No release notes"), secondary: true)
                 } else {
                     self.setNotes(String(format: NSLocalizedString("Design_NotesError", comment: "Release notes loading error"), error.localizedDescription), secondary: true)
                 }
             }
-        }
-        render(UpdateQueue.shared.state(for: app.identifier))
-        UpdateQueue.shared.addObserver(self, to: app.identifier) { [weak self] state in
-            guard self?.requestID == request else { return }
-            self?.render(state)
         }
     }
 
