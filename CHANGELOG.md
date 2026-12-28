@@ -7,6 +7,7 @@
 - Read only the declared publisher during a check. The complete signature check now runs off the main thread, only when an integrated update is about to be offered, and still runs right before and after installation.
 - Keep the release notes and the reading position when a check returns the same notes; download them again only if they changed or failed to load.
 - Wake up at the time of the next automatic check or reminder instead of every minute. Sleep, wake and clock changes recompute it.
+- Offer an optional “Open at login” setting, off by default. macOS keeps the setting; the application shows its real state and explains when approval is needed in System Settings.
 - Update Sparkle to 2.11.1, which hardens delta updates and signature decoding.
 - Build with Xcode 27.3 and Swift 6.4.4 without project warnings.
 

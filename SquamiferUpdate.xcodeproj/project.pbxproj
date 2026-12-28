@@ -125,6 +125,8 @@
 		705918218B0997422666C56B /* HomebrewSetupViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1349D274DF691A52C8F372E2; };
 		E4B4D871B4638C7C82318A24 /* CatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0616693E7A8FDD7B4310B5B; };
 		1A90151B72112C330278AB7F /* OptimizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6F60B85B111D09216690D25; };
+		C52364EE817038C654F3107C /* LoginItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1178E4D9B9E94DA957641A47; };
+		FB4928F882D805B93817503E /* LoginItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03D6E15F075B1CA65ECF1045; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -466,6 +468,8 @@
 		1349D274DF691A52C8F372E2 /* HomebrewSetupViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Interface/HomebrewSetupViews.swift"; sourceTree = SOURCE_ROOT; };
 		A0616693E7A8FDD7B4310B5B /* CatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/CatalogTests.swift"; sourceTree = SOURCE_ROOT; };
 		E6F60B85B111D09216690D25 /* OptimizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/OptimizationTests.swift"; sourceTree = SOURCE_ROOT; };
+		1178E4D9B9E94DA957641A47 /* LoginItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SquamiferUpdate/Model/LoginItem.swift"; sourceTree = SOURCE_ROOT; };
+		03D6E15F075B1CA65ECF1045 /* LoginItemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/LoginItemTests.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -508,6 +512,8 @@
 		50290E681E53EB6A00133E3D = {
 			isa = PBXGroup;
 			children = (
+				03D6E15F075B1CA65ECF1045 /* LoginItemTests.swift */,
+				1178E4D9B9E94DA957641A47 /* LoginItem.swift */,
 				E6F60B85B111D09216690D25 /* OptimizationTests.swift */,
 				A0616693E7A8FDD7B4310B5B /* CatalogTests.swift */,
 				3425198436ED4896B5F272EA /* V11Tests.swift */,
@@ -1172,6 +1178,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C52364EE817038C654F3107C /* LoginItem.swift in Sources */,
 				705918218B0997422666C56B /* HomebrewSetupViews.swift in Sources */,
 				89923BB52BC7A5A764A3D7D0 /* HomebrewSetupController.swift in Sources */,
 				CA28B23E899668DC0C8E1EB2 /* HomebrewPackageService.swift in Sources */,
@@ -1277,6 +1284,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FB4928F882D805B93817503E /* LoginItemTests.swift in Sources */,
 				1A90151B72112C330278AB7F /* OptimizationTests.swift in Sources */,
 				E4B4D871B4638C7C82318A24 /* CatalogTests.swift in Sources */,
 				A3902D68B9038DE67E1AE759 /* HomebrewSetupTests.swift in Sources */,

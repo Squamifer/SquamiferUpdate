@@ -380,7 +380,10 @@
 "ChecksNotify" = "Notify me of new updates";
 "ChecksMenuBar" = "Show in the menu bar";
 "ChecksRunningHint" = "Checks run while Squamifer Update is open, including after wake. Installations never start automatically.";
-"ChecksMenuBarHint" = "Closing the window then keeps the app running. Choose Quit in its menu to stop it. The app does not launch at login.";
+"ChecksMenuBarHint" = "Closing the window then keeps the app running. Choose Quit in its menu to stop it.";
+"ChecksOpenAtLogin" = "Open at login";
+"ChecksLoginApproval" = "Allow Squamifer Update in System Settings → General → Login Items & Extensions.";
+"ChecksLoginFailed" = "macOS could not change this setting.";
 "ChecksPermissionDenied" = "Allow notifications for Squamifer Update in System Settings → Notifications.";
 "MenuUpdateCount" = "%ld update(s) available";
 "MenuOpenWindow" = "Open Squamifer Update";

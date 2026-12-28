@@ -108,7 +108,15 @@ import UserNotifications
     private let notifications = NSButton(checkboxWithTitle: NSLocalizedString("ChecksNotify", comment: "Notify new updates"), target: nil, action: nil)
     private let menuBar = NSButton(checkboxWithTitle: NSLocalizedString("ChecksMenuBar", comment: "Menu bar mode"), target: nil, action: nil)
     private let permission = NSTextField(wrappingLabelWithString: "")
-    override func loadView() { view = NSView(frame: NSRect(x: 0, y: 0, width: 520, height: 340)) }
+    private let openAtLogin = NSButton(checkboxWithTitle: NSLocalizedString("ChecksOpenAtLogin", comment: "Open the application at login"), target: nil, action: nil)
+    private let loginMessage = NSTextField(wrappingLabelWithString: "")
+    private let loginItem: LoginItem
+    private var activationObserver: NSObjectProtocol?
+
+    init(loginItem: LoginItem = .system) { self.loginItem = loginItem; super.init(nibName: nil, bundle: nil) }
+    required init?(coder: NSCoder) { loginItem = .system; super.init(coder: coder) }
+    isolated deinit { if let activationObserver { NotificationCenter.default.removeObserver(activationObserver) } }
+    override func loadView() { view = NSView(frame: NSRect(x: 0, y: 0, width: 520, height: 370)) }
     override func viewDidLoad() {
         super.viewDidLoad()
         let heading = NSTextField(labelWithString: NSLocalizedString("ChecksFrequency", comment: "Check frequency"))
@@ -122,17 +130,36 @@ import UserNotifications
         notifications.target = self; notifications.action = #selector(changeNotifications)
         menuBar.state = UserDefaults.standard.bool(forKey: "MenuBarMode") ? .on : .off
         menuBar.target = self; menuBar.action = #selector(changeMenuBar)
+        openAtLogin.target = self; openAtLogin.action = #selector(changeOpenAtLogin)
+        openAtLogin.identifier = .init("settings.openAtLogin"); loginMessage.identifier = .init("settings.openAtLoginMessage")
+        // The same setting exists in System Settings; follow it when the user comes back.
+        activationObserver = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshOpenAtLogin() }
+        }
         let hint = NSTextField(wrappingLabelWithString: NSLocalizedString("ChecksRunningHint", comment: "Only while running; no automatic installation"))
         let backgroundHint = NSTextField(wrappingLabelWithString: NSLocalizedString("ChecksMenuBarHint", comment: "Closing keeps the app running; Quit stops it"))
-        for label in [hint, backgroundHint, permission] { label.font = .systemFont(ofSize: 12); label.textColor = .secondaryLabelColor }
-        permission.isHidden = true
+        for label in [hint, backgroundHint, permission, loginMessage] { label.font = .systemFont(ofSize: 12); label.textColor = .secondaryLabelColor }
+        permission.isHidden = true; loginMessage.isHidden = true
         let separator = NSBox(); separator.boxType = .separator
-        let stack = NSStackView(views: [row, hint, notifications, permission, separator, menuBar, backgroundHint])
+        let stack = NSStackView(views: [row, hint, notifications, permission, separator, menuBar, backgroundHint, openAtLogin, loginMessage])
         stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 16
         stack.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(stack)
-        for label in [hint, backgroundHint, permission] { label.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
+        for label in [hint, backgroundHint, permission, loginMessage] { label.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
         separator.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         NSLayoutConstraint.activate([stack.topAnchor.constraint(equalTo: view.topAnchor, constant: 24), stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24), stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24)])
+    }
+    override func viewWillAppear() { super.viewWillAppear(); refreshOpenAtLogin() }
+    private func refreshOpenAtLogin() {
+        openAtLogin.state = loginItem.isEnabled ? .on : .off
+        if loginItem.isEnabled { loginMessage.isHidden = true }
+    }
+    @objc private func changeOpenAtLogin() {
+        switch loginItem.setEnabled(openAtLogin.state == .on) {
+        case .applied: loginMessage.isHidden = true
+        case .needsApproval: loginMessage.stringValue = NSLocalizedString("ChecksLoginApproval", comment: "Allow opening at login in System Settings"); loginMessage.isHidden = false
+        case .failed(let reason): loginMessage.stringValue = reason; loginMessage.isHidden = false
+        }
+        openAtLogin.state = loginItem.isEnabled ? .on : .off
     }
     private func changed() { NotificationCenter.default.post(name: BackgroundActivityController.preferencesChanged, object: nil) }
     @objc private func changeFrequency() { UserDefaults.standard.set(frequency.indexOfSelectedItem, forKey: "CheckFrequency"); changed() }

@@ -18,7 +18,7 @@ A native application update manager for **macOS 27 and Apple Silicon**, created 
 - Optional list transitions that respect Reduce Motion and Low Power Mode.
 - Clear update stages, percentages and last-check dates; “Remind me tomorrow” for individual versions.
 - Display-only persistent results, targeted checks after external updates and coalesced scan requests.
-- Optional daily/weekly checking, deduplicated notifications and menu bar mode, while the app is running. No silent installations or login item.
+- Optional daily/weekly checking, deduplicated notifications, menu bar mode and opening at login. Checks run while the app is open. No silent installations.
 - User-initiated Sparkle self-updates from GitHub with a dedicated Ed25519 key, signed feeds and archives. V1.0 users first install V1.1 using the DMG.
 
 ## Installation and signing
@@ -38,7 +38,7 @@ Use Xcode 27 / Swift 6.4. The code currently uses Swift 5 language mode.
 ./script/build_and_run.sh --test
 ```
 
-234 tests pass on macOS 27 / Apple Silicon. The signed-caller test requires a local Apple Development identity. A separate real Sparkle installation exercise uses a disposable app and covers successful replacement, modified feed/archive signatures, download interruption and cancellation. The public Squamifer Update 1.1.0 to 1.2.0 update was also installed and relaunched through Sparkle on the creator’s Mac. The official Homebrew package was verified and opened in Installer, and working Homebrew was subsequently detected by the application. No real third-party application was upgraded. A second Mac, a real managed-cask upgrade and VoiceOver listening remain untested. See [V1.2 evidence](V1.2.md), [Homebrew](HOMEBREW_SETUP_VALIDATION.md), [history](HISTORY_REFINEMENT.md) and [diagnostics](DIAGNOSTIC_PREVIEW.md).
+239 tests pass on macOS 27 / Apple Silicon. The signed-caller test requires a local Apple Development identity. A separate real Sparkle installation exercise uses a disposable app and covers successful replacement, modified feed/archive signatures, download interruption and cancellation. The public Squamifer Update 1.1.0 to 1.2.0 update was also installed and relaunched through Sparkle on the creator’s Mac. The official Homebrew package was verified and opened in Installer, and working Homebrew was subsequently detected by the application. No real third-party application was upgraded. A second Mac, a real managed-cask upgrade and VoiceOver listening remain untested. See [V1.2 evidence](V1.2.md), [Homebrew](HOMEBREW_SETUP_VALIDATION.md), [history](HISTORY_REFINEMENT.md) and [diagnostics](DIAGNOSTIC_PREVIEW.md).
 
 [Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md) · [Release process](RELEASE.md) · [V1 evidence](V1.md)
 
