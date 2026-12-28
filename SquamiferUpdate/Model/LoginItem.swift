@@ -1,10 +1,17 @@
 // Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+import AppKit
 import ServiceManagement
 
 /// Opening the application at login. macOS owns this setting, which can also be changed in System Settings,
 /// so its state is read from there each time and never stored by the application.
 @MainActor struct LoginItem {
     enum Outcome: Equatable { case applied, needsApproval, failed(String) }
+
+    /// Whether this event is macOS opening the application at login. Only readable while the application finishes launching.
+    static func opened(by event: NSAppleEventDescriptor?) -> Bool {
+        event?.eventID == AEEventID(kAEOpenApplication)
+            && event?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+    }
 
     var status: () -> SMAppService.Status
     var register: () throws -> Void

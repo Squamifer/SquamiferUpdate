@@ -38,8 +38,11 @@ extension App {
 		/// A handler performing the update action of the app.
 		let updateAction: Action
 		
+		/// Whether the publisher marks this update as critical for the installed version. Only Sparkle feeds say so.
+		let isCritical: Bool
+		
 		/// Initializes the update with the given parameters.
-		init(app: App.Bundle, remoteVersion: Version, minimumOSVersion: OperatingSystemVersion?, source: Source, date: Date?, releaseNotes: ReleaseNotes?, updateAction: Action) {
+		init(app: App.Bundle, remoteVersion: Version, minimumOSVersion: OperatingSystemVersion?, source: Source, date: Date?, releaseNotes: ReleaseNotes?, updateAction: Action, isCritical: Bool = false) {
 			self.app = app
 			self.remoteVersion = remoteVersion
 			self.minimumOSVersion = minimumOSVersion
@@ -47,6 +50,7 @@ extension App {
 			self.date = date
 			self.releaseNotes = releaseNotes
 			self.updateAction = updateAction
+			self.isCritical = isCritical
 		}
 
 		/// Whether an update is available for the given app.
@@ -110,7 +114,7 @@ extension App {
 			guard version != remoteVersion || app !== bundle else { return self }
 			
 			// Modify just the remote version
-			return Update(app: bundle, remoteVersion: version, minimumOSVersion: minimumOSVersion, source: source, date: date, releaseNotes: releaseNotes, updateAction: updateAction)
+			return Update(app: bundle, remoteVersion: version, minimumOSVersion: minimumOSVersion, source: source, date: date, releaseNotes: releaseNotes, updateAction: updateAction, isCritical: isCritical)
 		}
 		
 		
@@ -118,7 +122,7 @@ extension App {
 		
 		/// Compares the equality of UpdateInfo objects
 		static func ==(lhs: Update, rhs: Update) -> Bool {
-			return lhs.remoteVersion == rhs.remoteVersion && lhs.date == rhs.date
+			return lhs.remoteVersion == rhs.remoteVersion && lhs.date == rhs.date && lhs.isCritical == rhs.isCritical
 		}
 		
 	}

@@ -302,8 +302,8 @@ final class ReleaseNotesViewController: NSViewController {
 
     private func updateStatusLabel() {
         guard let app else { return }
-        statusLabel.stringValue = NSLocalizedString(app.isCachedResult ? "CachedStatus" : (app.hasCheckError ? "CheckFailedStatus" : (app.updateAvailable ? "AvailableStatus" : (app.hasUpdateInformation ? "CurrentStatus" : "UnverifiedStatus"))), comment: "Update status")
-        statusLabel.textColor = app.hasCheckError ? .systemOrange : .labelColor
+        statusLabel.stringValue = NSLocalizedString(app.isCachedResult ? "CachedStatus" : (app.hasCheckError ? "CheckFailedStatus" : (app.isCriticalUpdate ? "CriticalUpdateStatus" : app.updateAvailable ? "AvailableStatus" : (app.hasUpdateInformation ? "CurrentStatus" : "UnverifiedStatus"))), comment: "Update status")
+        statusLabel.textColor = app.hasCheckError ? .systemOrange : (app.isCriticalUpdate && !app.isCachedResult && !app.isSnoozed ? .systemRed : .labelColor)
         if app.isSnoozed, let until = app.snoozedUntil { statusLabel.stringValue = String(format: NSLocalizedString("SnoozedUntilFormat", comment: "Snooze expiry"), until.formatted(date: .abbreviated, time: .shortened)) }
     }
     func render(_ state: UpdateOperation.ProgressState) {

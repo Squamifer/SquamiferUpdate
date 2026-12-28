@@ -28,33 +28,52 @@ import XCTest
 
     func testIsOffAndUntouchedUntilTheUserAsks() throws {
         let system = FakeSystem(); let (_, box, message) = try open(system)
-        XCTAssertEqual(box.state, .off); XCTAssertTrue(message.isHidden); XCTAssertEqual(system.calls, [])
+        XCTAssertEqual(box.state, .off); XCTAssertEqual(message.stringValue, NSLocalizedString("ChecksLoginHint", comment: "")); XCTAssertEqual(system.calls, [])
     }
     func testCheckboxTurnsOpeningAtLoginOnAndOff() throws {
         let system = FakeSystem(); let (_, box, message) = try open(system)
         box.performClick(nil); XCTAssertEqual(system.status, .enabled); XCTAssertEqual(box.state, .on)
         box.performClick(nil); XCTAssertEqual(system.status, .notRegistered); XCTAssertEqual(box.state, .off)
-        XCTAssertEqual(system.calls, ["register", "unregister"]); XCTAssertTrue(message.isHidden)
+        XCTAssertEqual(system.calls, ["register", "unregister"]); XCTAssertEqual(message.stringValue, NSLocalizedString("ChecksLoginHint", comment: ""))
     }
     func testMissingApprovalIsExplainedAndNotShownAsActive() throws {
         let system = FakeSystem(); system.afterRegister = .requiresApproval; system.failure = NSError(domain: "denied", code: 1)
         let (_, box, message) = try open(system)
-        box.performClick(nil); XCTAssertEqual(box.state, .off); XCTAssertFalse(message.isHidden)
+        box.performClick(nil); XCTAssertEqual(box.state, .off)
         XCTAssertEqual(message.stringValue, NSLocalizedString("ChecksLoginApproval", comment: ""))
         // Approved in System Settings, then back to the application.
         system.status = .enabled; NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
-        XCTAssertEqual(box.state, .on); XCTAssertTrue(message.isHidden); 
+        XCTAssertEqual(box.state, .on); XCTAssertEqual(message.stringValue, NSLocalizedString("ChecksLoginHint", comment: "")); 
     }
     func testFailureLeavesTheRealStateVisible() throws {
         let system = FakeSystem(); system.status = .enabled; system.failure = NSError(domain: "test", code: 1, userInfo: [NSLocalizedDescriptionKey: "Refused"])
         let (_, box, message) = try open(system)
         XCTAssertEqual(box.state, .on); box.performClick(nil)
-        XCTAssertEqual(box.state, .on); XCTAssertEqual(message.stringValue, "Refused"); XCTAssertFalse(message.isHidden)
+        XCTAssertEqual(box.state, .on); XCTAssertEqual(message.stringValue, "Refused")
+    }
+    func testOnlyALoginLaunchIsRecognized() {
+        func event(_ id: some BinaryInteger, _ reason: UInt32?) -> NSAppleEventDescriptor {
+            let event = NSAppleEventDescriptor(eventClass: AEEventClass(kCoreEventClass), eventID: AEEventID(id), targetDescriptor: nil, returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
+            if let reason { event.setParam(NSAppleEventDescriptor(enumCode: reason), forKeyword: AEKeyword(keyAEPropData)) }
+            return event
+        }
+        XCTAssertTrue(LoginItem.opened(by: event(kAEOpenApplication, UInt32(keyAELaunchedAsLogInItem))))
+        XCTAssertFalse(LoginItem.opened(by: event(kAEOpenApplication, nil))); XCTAssertFalse(LoginItem.opened(by: nil))
+        XCTAssertFalse(LoginItem.opened(by: event(kAEOpenApplication, UInt32(keyAELaunchedAsServiceItem))))
+        XCTAssertFalse(LoginItem.opened(by: event(kAEReopenApplication, UInt32(keyAELaunchedAsLogInItem))))
+    }
+    func testWindowWaitsForTheLaunchReason() throws {
+        let storyboard = NSStoryboard(name: "Main", bundle: nil)
+        let controller = try XCTUnwrap(storyboard.instantiateInitialController() as? MainWindowController)
+        controller.showWindow(nil); XCTAssertEqual(controller.window?.isVisible, false)
+        controller.finishLaunching(showingWindow: false); XCTAssertEqual(controller.window?.isVisible, false)
+        controller.showWindow(nil); XCTAssertEqual(controller.window?.isVisible, true)
+        controller.window?.orderOut(nil)
     }
     func testSettingsFitTheirPaneWithEveryMessageShown() throws {
         let (controller, _, message) = try open(FakeSystem()); let view = controller.view
         let stack = try XCTUnwrap(view.subviews.first as? NSStackView)
-        for hidden in stack.arrangedSubviews.compactMap({ $0 as? NSTextField }) where hidden.isHidden { hidden.stringValue = NSLocalizedString("ChecksLoginApproval", comment: ""); hidden.isHidden = false }
+        for hidden in stack.arrangedSubviews.compactMap({ $0 as? NSTextField }) where hidden.isHidden || hidden === message { hidden.stringValue = NSLocalizedString("ChecksLoginApproval", comment: ""); hidden.isHidden = false }
         view.layoutSubtreeIfNeeded(); XCTAssertFalse(message.isHidden)
         XCTAssertGreaterThanOrEqual(stack.frame.minY, 16)
     }

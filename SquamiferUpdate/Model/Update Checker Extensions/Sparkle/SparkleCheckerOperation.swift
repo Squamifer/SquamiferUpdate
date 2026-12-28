@@ -126,7 +126,7 @@ class SparkleUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation, 
 		}
 		
         let publicKey = Bundle(url: app.fileURL)?.object(forInfoDictionaryKey: "SUPublicEDKey") as? String
-        let archive = appcastItem.fileURL, isMajorUpgrade = appcastItem.isMajorUpgrade, date = appcastItem.date
+        let archive = appcastItem.fileURL, isMajorUpgrade = appcastItem.isMajorUpgrade, date = appcastItem.date, isCritical = appcastItem.isCriticalUpdate
         let makeUpdate = { [app] (team: String?) -> App.Update in
             let action: App.Update.Action
             if let team, SparkleInstallationPolicy.canInstall(url: archive, publicKey: publicKey, publisherTeam: team, isMajorUpgrade: isMajorUpgrade) {
@@ -141,7 +141,7 @@ class SparkleUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation, 
             } else {
                 action = .external(label: app.name, block: { $0.open() })
             }
-            return App.Update(app: app, remoteVersion: version, minimumOSVersion: minimumOSVersion, source: .sparkle, date: date, releaseNotes: releaseNotes, updateAction: action)
+            return App.Update(app: app, remoteVersion: version, minimumOSVersion: minimumOSVersion, source: .sparkle, date: date, releaseNotes: releaseNotes, updateAction: action, isCritical: isCritical)
         }
         let candidate = makeUpdate(publisherTeam)
         // Only an installation offered now needs the complete check. It hashes the whole application, so keep it

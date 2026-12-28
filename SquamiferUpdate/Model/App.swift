@@ -6,7 +6,7 @@
 //  Copyright © 2022 Max Langer. All rights reserved.
 //
 
-// Modified for Squamifer Update, 2026-09-21. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+// Modified for Squamifer Update, 2026-12-28. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
 
 import Cocoa
 
@@ -136,6 +136,11 @@ extension App {
 
 	
 	// MARK: - Update Properties
+	
+	/// Whether the publisher marks the available update as critical.
+	var isCriticalUpdate: Bool {
+		return self.updateAvailable && self.update?.isCritical == true
+	}
 	
 	/// The newest version of the app available for download.
 	var remoteVersion: Version? {

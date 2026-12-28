@@ -6,7 +6,7 @@
 //  Copyright © 2017 Max Langer. All rights reserved.
 //
 
-// Modified for Squamifer Update, 2026-09-21. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
+// Modified for Squamifer Update, 2026-12-28. Copyright © 2026 Squamifer — squamifer.fr. GNU GPL v3.
 
 import Cocoa
 
@@ -63,6 +63,22 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
     /// The button that triggers an reload/recheck for updates
     @IBOutlet weak var reloadTouchBarButton: NSButton!
     
+    /// The storyboard shows this window just before the application knows how it was opened. Wait for that answer,
+    /// so a window that must stay closed never flashes on screen.
+    private var isLaunching = true
+    override func showWindow(_ sender: Any?) {
+        guard !isLaunching else { _ = window; return }
+        super.showWindow(sender)
+    }
+    func finishLaunching(showingWindow: Bool) {
+        isLaunching = false
+        guard showingWindow, let window else { return }
+        // The system shows a launch window without its opening animation.
+        let animation = window.animationBehavior; window.animationBehavior = .none
+        showWindow(nil)
+        window.animationBehavior = animation
+    }
+
     override func windowDidLoad() {
         super.windowDidLoad()
         guard let window, let split = mainSplitViewController else { return }
@@ -73,6 +89,8 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
         window.styleMask.insert(.fullSizeContentView)
         window.autorecalculatesKeyViewLoop = true
         window.delegate = self
+        // Its frame is saved separately; restoring it would reopen a window left closed at login.
+        window.isRestorable = false
         window.contentMinSize = NSSize(width: 820, height: 540)
         let frameName = "MainWindow.macOS27"
         if !window.setFrameUsingName(frameName) { window.setContentSize(NSSize(width: 960, height: 660)); window.center() }

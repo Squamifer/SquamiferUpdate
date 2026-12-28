@@ -382,6 +382,7 @@
 "ChecksRunningHint" = "Checks run while Squamifer Update is open, including after wake. Installations never start automatically.";
 "ChecksMenuBarHint" = "Closing the window then keeps the app running. Choose Quit in its menu to stop it.";
 "ChecksOpenAtLogin" = "Open at login";
+"ChecksLoginHint" = "The window stays closed. Open it from the Dock or the menu bar.";
 "ChecksLoginApproval" = "Allow Squamifer Update in System Settings → General → Login Items & Extensions.";
 "ChecksLoginFailed" = "macOS could not change this setting.";
 "ChecksPermissionDenied" = "Allow notifications for Squamifer Update in System Settings → Notifications.";
@@ -401,6 +402,8 @@
 "SnoozedUntilFormat" = "Snoozed until %@";
 "CheckFailedStatus" = "Unable to check";
 "AvailableStatus" = "Update available";
+"CriticalUpdateStatus" = "Critical update, according to its publisher";
+"NotificationCriticalFormat" = "Critical, according to the publisher: %@";
 "CurrentStatus" = "App is up to date";
 "UnverifiedStatus" = "Available version unknown";
 "UpdateStepFormat" = "Step %ld of 3 · Download → Install → Verify";

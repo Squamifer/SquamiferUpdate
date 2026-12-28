@@ -77,12 +77,19 @@ import UserNotifications
         let new = ledger.newUpdates(in: apps)
         if previous != ledger.seen { UserDefaults.standard.set(ledger.seen, forKey: "NotifiedUpdates") }
         guard UserDefaults.standard.bool(forKey: "UpdateNotifications"), !new.isEmpty else { return }
-        let content = UNMutableNotificationContent()
-        content.title = String(format: NSLocalizedString("MenuUpdateCount", comment: "Update count"), new.count)
-        content.body = new.prefix(3).map(\.name).joined(separator: ", ") + (new.count > 3 ? "…" : "")
-        content.threadIdentifier = "availableUpdates"
+        let content = Self.notification(for: new)
         // No sound, automatic installation or per-app notification flood.
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "availableUpdates", content: content, trigger: nil))
+    }
+    static func notification(for new: [App]) -> UNMutableNotificationContent {
+        func names(_ apps: [App]) -> String { apps.prefix(3).map(\.name).joined(separator: ", ") + (apps.count > 3 ? "…" : "") }
+        let content = UNMutableNotificationContent()
+        content.title = String(format: NSLocalizedString("MenuUpdateCount", comment: "Update count"), new.count)
+        let critical = new.filter(\.isCriticalUpdate)
+        if !critical.isEmpty { content.subtitle = String(format: NSLocalizedString("NotificationCriticalFormat", comment: "Critical updates"), names(critical)) }
+        content.body = names(new)
+        content.threadIdentifier = "availableUpdates"
+        return content
     }
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
@@ -109,11 +116,13 @@ import UserNotifications
     private let menuBar = NSButton(checkboxWithTitle: NSLocalizedString("ChecksMenuBar", comment: "Menu bar mode"), target: nil, action: nil)
     private let permission = NSTextField(wrappingLabelWithString: "")
     private let openAtLogin = NSButton(checkboxWithTitle: NSLocalizedString("ChecksOpenAtLogin", comment: "Open the application at login"), target: nil, action: nil)
+    /// Explains the setting, or what prevents it.
     private let loginMessage = NSTextField(wrappingLabelWithString: "")
+    private static var loginHint: String { NSLocalizedString("ChecksLoginHint", comment: "The window stays closed at login") }
     private let loginItem: LoginItem
     private var activationObserver: NSObjectProtocol?
 
-    init(loginItem: LoginItem = .system) { self.loginItem = loginItem; super.init(nibName: nil, bundle: nil) }
+    init(loginItem: LoginItem? = nil) { self.loginItem = loginItem ?? .system; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { loginItem = .system; super.init(coder: coder) }
     isolated deinit { if let activationObserver { NotificationCenter.default.removeObserver(activationObserver) } }
     override func loadView() { view = NSView(frame: NSRect(x: 0, y: 0, width: 520, height: 370)) }
@@ -139,7 +148,7 @@ import UserNotifications
         let hint = NSTextField(wrappingLabelWithString: NSLocalizedString("ChecksRunningHint", comment: "Only while running; no automatic installation"))
         let backgroundHint = NSTextField(wrappingLabelWithString: NSLocalizedString("ChecksMenuBarHint", comment: "Closing keeps the app running; Quit stops it"))
         for label in [hint, backgroundHint, permission, loginMessage] { label.font = .systemFont(ofSize: 12); label.textColor = .secondaryLabelColor }
-        permission.isHidden = true; loginMessage.isHidden = true
+        permission.isHidden = true; loginMessage.stringValue = Self.loginHint
         let separator = NSBox(); separator.boxType = .separator
         let stack = NSStackView(views: [row, hint, notifications, permission, separator, menuBar, backgroundHint, openAtLogin, loginMessage])
         stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 16
@@ -151,13 +160,13 @@ import UserNotifications
     override func viewWillAppear() { super.viewWillAppear(); refreshOpenAtLogin() }
     private func refreshOpenAtLogin() {
         openAtLogin.state = loginItem.isEnabled ? .on : .off
-        if loginItem.isEnabled { loginMessage.isHidden = true }
+        if loginItem.isEnabled { loginMessage.stringValue = Self.loginHint }
     }
     @objc private func changeOpenAtLogin() {
         switch loginItem.setEnabled(openAtLogin.state == .on) {
-        case .applied: loginMessage.isHidden = true
-        case .needsApproval: loginMessage.stringValue = NSLocalizedString("ChecksLoginApproval", comment: "Allow opening at login in System Settings"); loginMessage.isHidden = false
-        case .failed(let reason): loginMessage.stringValue = reason; loginMessage.isHidden = false
+        case .applied: loginMessage.stringValue = Self.loginHint
+        case .needsApproval: loginMessage.stringValue = NSLocalizedString("ChecksLoginApproval", comment: "Allow opening at login in System Settings")
+        case .failed(let reason): loginMessage.stringValue = reason
         }
         openAtLogin.state = loginItem.isEnabled ? .on : .off
     }

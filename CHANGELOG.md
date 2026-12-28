@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 — local release candidate
+
+- Keep the window closed when macOS opens the application at login. The first check still runs, and the Dock or menu bar icon opens the window. Opening the application yourself is unchanged.
+- Point out updates that their publisher marks as critical for the installed version: a red shield in the list, a clear status in the details and a separate line in notifications. Only Sparkle feeds carry this information; nothing is installed automatically.
+
 ## 1.3.0 — local release candidate
 
 - Search application folders down to six levels. Development tools such as Unity keep tens of thousands of support files further down, and every launch used to list them all.
@@ -9,7 +14,7 @@
 - Wake up at the time of the next automatic check or reminder instead of every minute. Sleep, wake and clock changes recompute it.
 - Offer an optional “Open at login” setting, off by default. macOS keeps the setting; the application shows its real state and explains when approval is needed in System Settings.
 - Update Sparkle to 2.11.1, which hardens delta updates and signature decoding.
-- Build with Xcode 27.3 and Swift 6.4.4 without project warnings.
+- Build with Xcode 27.3 and Swift 6.4.4, without warnings in the application code.
 
 ## 1.2.2 — local release candidate
 

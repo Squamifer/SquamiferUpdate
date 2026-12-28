@@ -25,6 +25,8 @@ import os
     func applicationDidFinishLaunching(_ aNotification: Notification) {
         GeneralSettingsViewController.applyAppearance()
         mainController = NSApp.windows.compactMap { $0.windowController as? MainWindowController }.first
+        // At login, stay out of the way: the first check runs, and the Dock or menu bar icon opens the window.
+        mainController?.finishLaunching(showingWindow: !LoginItem.opened(by: NSAppleEventManager.shared().currentAppleEvent))
         if NSClassFromString("XCTestCase") == nil && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
             homebrewSetup = .shared
             homebrewSetup?.start()

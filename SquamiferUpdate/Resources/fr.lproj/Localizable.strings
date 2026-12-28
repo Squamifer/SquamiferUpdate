@@ -331,6 +331,7 @@
 "ChecksRunningHint" = "Les vérifications ont lieu lorsque Squamifer Update est ouvert, y compris après une sortie de veille. Aucune installation ne démarre automatiquement.";
 "ChecksMenuBarHint" = "Fermer la fenêtre garde alors l’application active. Choisissez Quitter dans son menu pour l’arrêter.";
 "ChecksOpenAtLogin" = "Ouvrir à la connexion";
+"ChecksLoginHint" = "La fenêtre reste fermée. Ouvrez-la depuis le Dock ou la barre des menus.";
 "ChecksLoginApproval" = "Autorisez Squamifer Update dans Réglages Système → Général → Ouverture et extensions.";
 "ChecksLoginFailed" = "macOS n’a pas pu modifier ce réglage.";
 "ChecksPermissionDenied" = "Autorisez les notifications pour Squamifer Update dans Réglages Système → Notifications.";
@@ -350,6 +351,8 @@
 "SnoozedUntilFormat" = "Reportée au %@";
 "CheckFailedStatus" = "Vérification impossible";
 "AvailableStatus" = "Mise à jour disponible";
+"CriticalUpdateStatus" = "Mise à jour critique, selon l’éditeur";
+"NotificationCriticalFormat" = "Critique, selon l’éditeur : %@";
 "CurrentStatus" = "Application à jour";
 "UnverifiedStatus" = "Version disponible inconnue";
 "UpdateStepFormat" = "Étape %ld sur 3 · Téléchargement → Installation → Vérification";
