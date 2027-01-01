@@ -6,7 +6,7 @@ A native application update manager for **macOS 27 and Apple Silicon**, created 
 
 ## Features
 
-- Native Liquid Glass controls and an original layered app icon.
+- Native Liquid Glass controls and a redesigned app icon with a green glass lens on a deep blue background.
 - Sparkle updates with explicit eligibility, progress, cancellation, retry and post-install verification.
 - Mac App Store updates open the app's official store page for manual installation.
 - Controlled Homebrew updates for verified locally managed casks. Homebrew is optional.

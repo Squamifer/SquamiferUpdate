@@ -1,7 +1,7 @@
 <p align="center"><img src="design/github-header.svg" alt="Squamifer Update — Vos applications, simplement à jour" width="920"></p>
 
 <p align="center">
-  <a href="https://github.com/Squamifer/SquamiferUpdate/releases/latest"><strong>Télécharger la V1.2</strong></a> ·
+  <a href="https://github.com/Squamifer/SquamiferUpdate/releases/latest"><strong>Télécharger la 1.4.1</strong></a> ·
   <a href="https://squamifer.fr">Site de Squamifer</a> ·
   <a href="docs/README.en.md">English</a> ·
   <a href="https://github.com/Squamifer/SquamiferUpdate/issues">Signaler un problème</a>
@@ -13,9 +13,9 @@ Un gestionnaire de mises à jour d’applications pour **macOS 27 sur Apple Sili
 
 Squamifer Update est un logiciel libre modifié basé sur **[Latest de Max Langer](https://github.com/mangerlahn/Latest)**. Il conserve sa licence **GNU GPL v3**, son historique et ses attributions.
 
-## Dans la V1.2
+## Dans la 1.4.1
 
-- **Une interface macOS simple.** Recherche, filtres Mises à jour / Toutes, détails, versions et nouveautés. Contrôles Liquid Glass natifs et icône originale en couches pour Icon Composer.
+- **Une interface macOS simple.** Recherche, filtres Mises à jour / Toutes, détails, versions et nouveautés. Contrôles Liquid Glass natifs et nouvelle icône à la lentille verte sur fond bleu profond, conçue avec Icon Composer.
 - **Des actions explicites.** Les applications du Mac App Store affichent « Mettre à jour », puis « dans Mac App Store » lorsqu’une mise à jour est disponible. Le bouton ouvre leur fiche officielle.
 - **Homebrew facultatif, guidé depuis l’application.** Une bannière explique son intérêt lorsqu’il est absent. Le bouton prépare le paquet officiel vérifié puis ouvre l’installeur macOS ; l’authentification reste dans macOS. La proposition peut être masquée et retrouvée dans les réglages. Seuls les casks compatibles déjà gérés par Homebrew peuvent ensuite être mis à jour ; aucun rattachement automatique ni catalogue de nouvelles applications. Sans Homebrew, une édition Mac App Store peut être proposée par correspondance exacte.
 - **Une liste qui reste réactive.** Transition discrète entre les filtres, désactivable dans Réglages → Général. Elle s’efface aussi avec Réduire les animations ou le mode économie d’énergie.
